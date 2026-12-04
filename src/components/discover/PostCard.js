@@ -2,6 +2,9 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { FiHeart, FiMessageCircle, FiShare2 } from "react-icons/fi";
 import RichText from "./RichText";
+import DeletePost from "../DeletePost";
+import useLeaving from "../../utils/useLeaving";
+import { readUser } from "../../utils/currentUser";
 import "./Discover.css";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
@@ -18,8 +21,12 @@ function isVideo(item) {
 // Carte de publication simple (pages hashtag, Près de moi…)
 export default function PostCard({ post, onShare }) {
   const navigate = useNavigate();
+  const me = readUser();
+  const mine = me?.id && Number(me.id) === Number(post.userId);
+  const leave = useLeaving();
   return (
-    <article className="onvm-tagpost">
+    <article ref={leave.ref} className={`onvm-tagpost ${leave.className}`}>
+      <div className="onvm-tagpost__head">
       <button
         type="button"
         className="onvm-tagpost__author"
@@ -33,6 +40,8 @@ export default function PostCard({ post, onShare }) {
           </small>
         </span>
       </button>
+      {mine && <DeletePost postId={post.id} userId={me.id} onLeaving={leave.onLeaving} />}
+      </div>
 
       {post.content && <RichText as="p" className="onvm-tagpost__text" text={post.content} />}
 

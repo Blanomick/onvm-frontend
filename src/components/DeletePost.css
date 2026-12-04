@@ -1,0 +1,172 @@
+/* Petite croix rouge de suppression */
+.onvm-delx {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffecef;
+  color: #ff3b5c;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.onvm-delx svg {
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.onvm-delx:hover {
+  background: #ffd9e0;
+}
+
+.onvm-delx:hover svg,
+.onvm-delx.is-pop svg {
+  transform: rotate(90deg);
+}
+
+.onvm-delx:active {
+  transform: scale(0.82);
+}
+
+.onvm-delx::after {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #ff3b5c;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.onvm-delx.is-pop::after {
+  animation: onvm-delx-ring 0.45s ease-out;
+}
+
+@keyframes onvm-delx-ring {
+  0% { opacity: 0.9; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* Version posée sur une image (grille du profil) */
+.onvm-delx.is-floating {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(10, 10, 11, 0.18);
+}
+
+/* Carte qui s'en va */
+.onvm-post-leaving {
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  opacity: 0;
+  transform: scale(0.86) rotate(-2deg);
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.35s ease,
+    max-height 0.4s ease 0.15s, margin 0.4s ease 0.15s, padding 0.4s ease 0.15s;
+}
+
+/* Confirmation */
+.onvm-delsheet__back {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(10, 10, 11, 0.42);
+  animation: onvm-del-fade 0.2s ease-out;
+}
+
+.onvm-delsheet {
+  width: min(100%, 480px);
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: #fff;
+  box-sizing: border-box;
+  color: #0a0a0b;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: center;
+  animation: onvm-del-up 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.onvm-delsheet__grip {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 18px;
+  border-radius: 99px;
+  background: #dcdce2;
+}
+
+.onvm-delsheet__bin {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 12px;
+  border-radius: 20px;
+  background: #ffecef;
+}
+
+.onvm-delsheet h3 {
+  margin: 0 0 6px;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 20px;
+}
+
+.onvm-delsheet p {
+  margin: 0 0 18px;
+  color: #6b6b76;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.onvm-delsheet button {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.onvm-delsheet__red {
+  background: #ff3b5c;
+  color: #fff;
+  box-shadow: 0 10px 24px -10px rgba(255, 59, 92, 0.7);
+}
+
+.onvm-delsheet__grey {
+  background: #f3f3f5;
+  color: #0a0a0b;
+}
+
+.onvm-delsheet button:disabled {
+  opacity: 0.6;
+}
+
+@keyframes onvm-del-fade {
+  from { opacity: 0; }
+}
+
+@keyframes onvm-del-up {
+  from { transform: translateY(100%); }
+}

@@ -16,6 +16,9 @@ import './discover/Discover.css';
 import { useTranslation } from 'react-i18next';
 import BioText from "./BioText";
 import { updateSavedUser } from '../utils/currentUser';
+import { usePostRemoval, deletePublication } from '../utils/postRemoval';
+import DeletePost from './DeletePost';
+import { showToast } from '../utils/toast';
 import {
   FiArrowLeft,
   FiCamera,
@@ -104,6 +107,7 @@ useEffect(() => {
    const [ bio, setBio] = useState('Bienvenue sur mon profil!'); 
   const [followerCount, setFollowerCount] = useState(0);
   const [posts, setPosts] = useState([]);
+  usePostRemoval(setPosts);
   const [retweets, setRetweets] = useState([]);
   const [isOwner, setIsOwner] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -389,33 +393,14 @@ setLikes(likesMap);
 };
 
 const handleDeletePost = async (postId) => {
-  const confirmDelete = window.confirm("Êtes-vous sûr de vouloir supprimer cette publication ?");
-  if (!confirmDelete) return;
-
+  if (!window.confirm("Supprimer cette publication ? Elle disparaîtra partout.")) return;
   try {
-    const token = localStorage.getItem('token');
-    const response = await fetch(`${apiUrl}/api/publications/${postId}?userId=${currentUser.id}`, {
-      method: 'DELETE',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-
-    if (response.ok) {
-      alert('✅ Publication supprimée avec succès.');
-      setPosts((prevPosts) => prevPosts.filter((post) => post.id !== postId));
-    } else {
-      const error = await response.json();
-      console.error('[ERREUR] Réponse serveur:', error);
-      alert("❌ Une erreur est survenue lors de la suppression.");
-    }
+    await deletePublication(postId, currentUser?.id);
+    showToast("Publication supprimée partout", "success");
   } catch (error) {
-    console.error('[ERREUR] Erreur lors de la suppression de la publication :', error);
-    alert("❌ Impossible de supprimer la publication pour le moment.");
+    showToast(error.message, "error");
   }
 };
-
-
- 
-  
 
   const handleDeleteRetweet = async (publicationId) => {
     try {
@@ -1020,15 +1005,7 @@ console.log("🧪 Retweets :", retweets);
                       )}
                     </button>
                     {isOwner && (
-                      <button
-                        type="button"
-                        className="onvm-profile-tile-delete"
-                        onClick={() => handleDeletePost(post.id)}
-                        aria-label="Supprimer cette publication"
-                        title="Supprimer cette publication"
-                      >
-                        ✕
-                      </button>
+                      <DeletePost className="is-floating" postId={post.id} userId={currentUser?.id} />
                     )}
                     </div>
                   );

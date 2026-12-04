@@ -37,6 +37,7 @@ import {
   FiRepeat,
   FiSend,
 } from "react-icons/fi";
+import { usePostRemoval } from '../utils/postRemoval';
 
 
 const apiUrl = process.env.REACT_APP_API_URL;
@@ -125,6 +126,7 @@ function PublicationText({ text }) {
 
 const Publication = ({ user }) => {
   const [publications, setPublications] = useState([]);
+  usePostRemoval(setPublications);
   const [viewMode, setViewMode] = useState('feed');
   // Fil : « Pour toi » (classé), « Abonnements », « Récent »
   const [feedMode, setFeedMode] = useState(() => {

@@ -19,6 +19,7 @@ import BottomNav from "./BottomNav";
 import SmartVideo from "./SmartVideo";
 import "./Videos.css";
 import RichText from "./discover/RichText";
+import { usePostRemoval } from '../utils/postRemoval';
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const PAGE_SIZE = 6;
@@ -227,6 +228,7 @@ export default function Videos({ user }) {
   const loadingRef = useRef(false);
 
   const [items, setItems] = useState([]);
+  usePostRemoval(setItems);
   const [cursor, setCursor] = useState(undefined);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);

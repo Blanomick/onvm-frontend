@@ -5,6 +5,7 @@ import BottomNav from "../BottomNav";
 import ShareSheet from "../ShareSheet";
 import PostCard from "./PostCard";
 import "./Discover.css";
+import { usePostRemoval } from '../../utils/postRemoval';
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -13,6 +14,7 @@ export default function HashtagFeed({ user }) {
   const { tag } = useParams();
   const navigate = useNavigate();
   const [posts, setPosts] = useState(null);
+  usePostRemoval(setPosts);
   const [error, setError] = useState("");
   const [shareId, setShareId] = useState(null);
 

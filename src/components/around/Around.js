@@ -7,6 +7,7 @@ import PostCard from "../discover/PostCard";
 import { avatarUrl, connectLives, request } from "../live/liveSocket";
 import "./Around.css";
 import { checkSession } from "../../utils/session";
+import { usePostRemoval } from '../../utils/postRemoval';
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -66,6 +67,7 @@ export default function Around({ user }) {
   const [unread, setUnread] = useState(0);
   const [tab, setTab] = useState("nearby");
   const [posts, setPosts] = useState(null);
+  usePostRemoval(setPosts);
   const [shareId, setShareId] = useState(null);
 
   // Moment du jour

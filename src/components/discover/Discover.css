@@ -482,3 +482,9 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.onvm-tagpost__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

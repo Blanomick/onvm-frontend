@@ -5,6 +5,7 @@ import BottomNav from "../BottomNav";
 import ShareSheet from "../ShareSheet";
 import PostCard, { mediaUrl } from "./PostCard";
 import "./Discover.css";
+import { usePostRemoval } from '../../utils/postRemoval';
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const ABIDJAN = [
@@ -103,6 +104,7 @@ export default function Nearby({ user }) {
   const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState("posts");
   const [posts, setPosts] = useState(null);
+  usePostRemoval(setPosts);
   const [people, setPeople] = useState(null);
   const [error, setError] = useState("");
   const [shareId, setShareId] = useState(null);
