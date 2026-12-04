@@ -1065,3 +1065,128 @@
   color: #8a8a93;
   font-size: 12px;
 }
+
+/* ---------- Le mur du jour ---------- */
+.onvm-moment.is-dark .onvm-moment__scopes button {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.onvm-moment.is-dark .onvm-moment__scopes button.is-active {
+  background: #fff;
+  color: #0a0a0b;
+}
+
+.onvm-wall__mine {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 150px;
+  margin: 4px 0 10px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: #1c1c21;
+  cursor: pointer;
+}
+
+.onvm-wall__mine img,
+.onvm-wall__mine video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.onvm-wall__mine-label {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.onvm-wall__song {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  max-width: 60%;
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #fff;
+  color: #0a0a0b;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onvm-wall {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 150px;
+  gap: 6px;
+}
+
+.onvm-wall__tile {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #1c1c21;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.onvm-wall__tile:active {
+  transform: scale(0.96);
+}
+
+.onvm-wall__tile.is-tall {
+  grid-row: span 2;
+}
+
+.onvm-wall__tile img:not(.onvm-wall__face),
+.onvm-wall__tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.onvm-wall__face {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.onvm-wall__note,
+.onvm-wall__late {
+  position: absolute;
+  top: 6px;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.onvm-wall__note {
+  right: 6px;
+}
+
+.onvm-wall__late {
+  left: 6px;
+  background: rgba(255, 59, 92, 0.85);
+}

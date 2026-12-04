@@ -1,67 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiBell, FiChevronDown, FiMapPin, FiRadio, FiSearch, FiZap } from "react-icons/fi";
+import { FiBell, FiChevronDown, FiMapPin, FiRadio, FiSearch } from "react-icons/fi";
 import BottomNav from "../BottomNav";
 import ShareSheet from "../ShareSheet";
 import PostCard from "../discover/PostCard";
 import { avatarUrl, connectLives, request } from "../live/liveSocket";
 import "./Around.css";
-import { checkSession } from "../../utils/session";
+import MomentBubbles from "../moment/MomentBubbles";
 import { usePostRemoval } from '../../utils/postRemoval';
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
-function authHeaders() {
-  const token = localStorage.getItem("token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
-function clock(ms) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
-
-// Carte du moment du jour
-function MomentCard({ moment, now, onOpen }) {
-  if (!moment) return <div className="onvm-around__moment onvm-skeleton" style={{ height: 168 }} />;
-
-  const left = moment.onTimeUntil ? moment.onTimeUntil - now : 0;
-  let badge = null;
-  let title = "Le moment arrive aujourd’hui";
-  let text = "À une heure surprise, tout le monde reçoit le même défi. Sois prêt !";
-  let action = "Comment ça marche ?";
-
-  if (moment.state !== "waiting" && !moment.posted) {
-    badge = left > 0 ? clock(left) : "En retard";
-    title = moment.prompt;
-    text = `${moment.count} personne${moment.count > 1 ? "s ont" : " a"} déjà posté. Poste pour voir leurs moments.`;
-    action = "Je poste";
-  } else if (moment.posted) {
-    badge = moment.streak > 1 ? `Série ${moment.streak} j` : "Posté";
-    title = moment.prompt;
-    text = `${moment.count} moment${moment.count > 1 ? "s" : ""} aujourd’hui. Va voir ce que font tes cercles.`;
-    action = "Voir les moments";
-  }
-
-  return (
-    <button type="button" className="onvm-around__moment" onClick={onOpen}>
-      <span className="onvm-around__moment-head">
-        <span className="onvm-around__eyebrow">
-          <FiZap aria-hidden="true" /> Le moment du jour
-        </span>
-        {badge && <span className="onvm-around__badge">{badge}</span>}
-      </span>
-      <strong>{title}</strong>
-      <span className="onvm-around__moment-text">{text}</span>
-      <span className="onvm-around__moment-action">{action}</span>
-    </button>
-  );
-}
 
 export default function Around({ user }) {
   const navigate = useNavigate();
-  const [moment, setMoment] = useState(null);
-  const [now, setNow] = useState(Date.now());
   const [lives, setLives] = useState([]);
   const [commune, setCommune] = useState(user?.commune || null);
   const [unread, setUnread] = useState(0);
@@ -69,29 +22,6 @@ export default function Around({ user }) {
   const [posts, setPosts] = useState(null);
   usePostRemoval(setPosts);
   const [shareId, setShareId] = useState(null);
-
-  // Moment du jour
-  useEffect(() => {
-    let stopped = false;
-    // En cas de souci (hors ligne, session), la carte s'affiche quand même
-    const fallback = { state: "waiting", count: 0, streak: 0 };
-    const load = () =>
-      fetch(`${apiUrl}/api/moments/today`, { headers: authHeaders() })
-        .then((response) => {
-          if (response.status === 401) checkSession({ force: true });
-          return response.ok ? response.json() : null;
-        })
-        .then((data) => !stopped && setMoment((current) => data || current || fallback))
-        .catch(() => !stopped && setMoment((current) => current || fallback));
-    load();
-    const refresh = setInterval(load, 60000);
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      stopped = true;
-      clearInterval(refresh);
-      clearInterval(tick);
-    };
-  }, []);
 
   // Commune + notifications non lues
   useEffect(() => {
@@ -163,7 +93,7 @@ export default function Around({ user }) {
         </div>
       </header>
 
-      <MomentCard moment={moment} now={now} onOpen={() => navigate("/moment")} />
+      <MomentBubbles user={user} />
 
       <section className="onvm-around__section" aria-labelledby="around-live">
         <div className="onvm-around__section-head">

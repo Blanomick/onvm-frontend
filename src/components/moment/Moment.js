@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiBell, FiCamera, FiLock, FiRefreshCw, FiZap, FiImage, FiMusic, FiVolume2, FiVolumeX, FiX, FiShare2 } from "react-icons/fi";
 import MusicSheet, { Cover } from "./MusicSheet";
+import MomentViewer from "./MomentViewer";
 import { FiPlay, FiPause } from "react-icons/fi";
 import { playMusic, stopMusic, onMusicChange, playingKey, playProgress } from "./music";
 import BottomNav from "../BottomNav";
@@ -10,12 +11,6 @@ import { showToast } from "../../utils/toast";
 import "./Moment.css";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
-const REACTIONS = [
-  { kind: "wow", label: "Wow" },
-  { kind: "miam", label: "Miam" },
-  { kind: "haha", label: "Haha" },
-  { kind: "top", label: "Top" },
-];
 const SCOPES = [
   { id: "circles", label: "Mes cercles" },
   { id: "nearby", label: "Autour de moi" },
@@ -190,49 +185,6 @@ function SegmentPicker({ music, onChange }) {
   );
 }
 
-function PostCard({ post, big, onReact }) {
-  const total = Object.values(post.reactions || {}).reduce((sum, n) => sum + n, 0);
-  return (
-    <article className={`onvm-moment-card ${big ? "is-big" : ""}`}>
-      <div className="onvm-moment-card__media">
-        {post.mediaKind === "video" ? (
-          <video src={post.mediaUrl} playsInline muted loop autoPlay />
-        ) : (
-          <img src={post.mediaUrl} alt={post.caption || `Moment de ${post.username}`} loading="lazy" />
-        )}
-        {post.music && <MusicSticker music={post.music} playKey={`moment-${post.id}`} compact={!big} />}
-        <span className={`onvm-moment-badge ${post.late ? "is-late" : ""}`}>
-          {post.late ? `En retard de ${post.lateMinutes} min` : "À l’heure"}
-        </span>
-      </div>
-      <div className="onvm-moment-card__body">
-        <div className="onvm-moment-card__who">
-          <img src={mediaUrl(post.profilePicture)} alt="" data-avatar="true" />
-          <strong>{post.mine ? "Toi" : post.username}</strong>
-          {total > 0 && <small>{total} réaction{total > 1 ? "s" : ""}</small>}
-        </div>
-        {post.caption && <p>{post.caption}</p>}
-        {!post.mine && (
-          <div className="onvm-moment-reactions">
-            {REACTIONS.map((reaction) => (
-              <button
-                key={reaction.kind}
-                type="button"
-                className={post.myReaction === reaction.kind ? "is-active" : ""}
-                aria-pressed={post.myReaction === reaction.kind}
-                onClick={() => onReact(post, reaction.kind)}
-              >
-                {reaction.label}
-                {post.reactions?.[reaction.kind] ? <span>{post.reactions[reaction.kind]}</span> : null}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}
-
 export default function Moment() {
   const navigate = useNavigate();
   const cameraRef = useRef(null);
@@ -250,6 +202,7 @@ export default function Moment() {
   const [progress, setProgress] = useState(0);
   const [scope, setScope] = useState("circles");
   const [feed, setFeed] = useState(null);
+  const [viewerIndex, setViewerIndex] = useState(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -408,7 +361,7 @@ export default function Moment() {
   const lateMinutes = info?.onTimeUntil ? Math.max(1, Math.round((now - info.onTimeUntil) / 60000)) : 0;
 
   return (
-    <main className={`onvm-moment ${info && !info.posted ? "is-dark" : ""}`}>
+    <main className={`onvm-moment ${info ? "is-dark" : ""}`}>
       <header className="onvm-moment__top">
         <button type="button" onClick={() => navigate(-1)} aria-label="Retour">
           <FiArrowLeft />
@@ -562,7 +515,7 @@ export default function Moment() {
         <section className="onvm-moment__feed">
           <h1>{info.prompt}</h1>
           <p className="onvm-moment__sub">
-            {info.count} moment{info.count > 1 ? "s" : ""} aujourd’hui
+            {info.count} moment{info.count > 1 ? "s" : ""} aujourd’hui · touche pour voir en plein écran
           </p>
           <nav className="onvm-moment__scopes" aria-label="Voir les moments de">
             {SCOPES.map((item) => (
@@ -588,11 +541,43 @@ export default function Moment() {
           {feed && (
             <>
               {feed.posts.filter((post) => post.mine).map((post) => (
-                <PostCard key={post.id} post={post} big onReact={react} />
+                <button
+                  key={post.id}
+                  type="button"
+                  className="onvm-wall__mine"
+                  onClick={() => setViewerIndex(feed.posts.indexOf(post))}
+                >
+                  {post.mediaKind === "video" ? (
+                    <video src={post.mediaUrl} muted playsInline preload="metadata" />
+                  ) : (
+                    <img src={post.mediaUrl} alt="Ton moment" />
+                  )}
+                  <span className="onvm-wall__mine-label">
+                    Ton moment ·{" "}
+                    {Object.values(post.reactions || {}).reduce((sum, n) => sum + n, 0)} réaction
+                    {Object.values(post.reactions || {}).reduce((sum, n) => sum + n, 0) > 1 ? "s" : ""}
+                  </span>
+                  {post.music && <span className="onvm-wall__song">🎵 {post.music.title}</span>}
+                </button>
               ))}
-              <div className="onvm-moment__grid">
-                {feed.posts.filter((post) => !post.mine).map((post) => (
-                  <PostCard key={post.id} post={post} onReact={react} />
+              <div className="onvm-wall">
+                {feed.posts.filter((post) => !post.mine).map((post, i) => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    className={`onvm-wall__tile ${i % 5 === 0 ? "is-tall" : ""}`}
+                    onClick={() => setViewerIndex(feed.posts.indexOf(post))}
+                    aria-label={`Moment de ${post.username}`}
+                  >
+                    {post.mediaKind === "video" ? (
+                      <video src={post.mediaUrl} muted playsInline preload="metadata" />
+                    ) : (
+                      <img src={post.mediaUrl} alt="" loading="lazy" />
+                    )}
+                    {post.music && <span className="onvm-wall__note">🎵</span>}
+                    {post.late && <span className="onvm-wall__late">+{post.lateMinutes} min</span>}
+                    <img className="onvm-wall__face" src={mediaUrl(post.profilePicture)} alt="" data-avatar="true" />
+                  </button>
                 ))}
               </div>
               {feed.posts.filter((post) => !post.mine).length === 0 && (
@@ -601,6 +586,16 @@ export default function Moment() {
                     ? "Personne de tes cercles n’a encore posté. Regarde « Autour de moi » ou « Monde »."
                     : "Personne d’autre n’a encore posté ici. Reviens un peu plus tard !"}
                 </p>
+              )}
+              {viewerIndex !== null && feed.posts[viewerIndex] && (
+                <MomentViewer
+                  posts={feed.posts}
+                  startIndex={viewerIndex}
+                  prompt={feed.prompt}
+                  currentUser={JSON.parse(localStorage.getItem("user") || "{}")}
+                  onReact={react}
+                  onClose={() => setViewerIndex(null)}
+                />
               )}
             </>
           )}
