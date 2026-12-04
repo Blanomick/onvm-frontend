@@ -1024,3 +1024,371 @@ textarea {
     font-size: 11px;
   }
 }
+/* =====================================================================
+   NOUVEAU DESIGN ONVM (charte violette)
+   ===================================================================== */
+.profile-container.onvm-profile {
+  --profile-accent: var(--onvm-accent, #7c5cff);
+  --profile-text: var(--onvm-ink, #0a0a0b);
+  --profile-muted: var(--onvm-ink-soft, #5f5f68);
+  --profile-border: var(--onvm-line, #ececef);
+  max-width: 640px;
+  padding: 0 0 calc(110px + env(safe-area-inset-bottom));
+  font-family: var(--onvm-font, Inter, system-ui, sans-serif);
+}
+
+/* Barre du haut, posée sur le bandeau sombre */
+.onvm-profile .onvm-profile-toolbar {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0;
+}
+
+.onvm-profile .onvm-profile-icon-button,
+.onvm-profile-icon-spacer {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.onvm-profile-icon-spacer {
+  display: block;
+  background: transparent;
+}
+
+.onvm-profile .onvm-profile-icon-button:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.onvm-profile-toolbar-title {
+  overflow: hidden;
+  max-width: 60%;
+  color: #fff;
+  font-family: var(--onvm-display);
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Identité : bandeau + photo qui chevauche */
+.onvm-profile .onvm-profile-identity {
+  position: relative;
+  margin-top: -54px;
+  padding: 0 20px 22px;
+}
+
+.onvm-profile-cover {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(124, 92, 255, 0.65), rgba(124, 92, 255, 0) 55%),
+    #0a0a0b;
+}
+
+.onvm-profile .onvm-profile-avatar-area {
+  margin: 82px 0 14px;
+}
+
+.onvm-profile .onvm-profile-avatar-button {
+  width: 116px;
+  height: 116px;
+  padding: 4px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(10, 10, 11, 0.18);
+}
+
+.onvm-profile .onvm-profile-avatar-button > img {
+  background: #0b0b0b;
+}
+
+.onvm-profile .onvm-profile-camera {
+  background: var(--onvm-accent, #7c5cff);
+  color: #fff;
+  border-color: #fff;
+}
+
+.onvm-profile .onvm-profile-name {
+  font-family: var(--onvm-display);
+  font-size: 26px;
+  letter-spacing: -0.4px;
+}
+
+.onvm-profile .onvm-profile-commune {
+  background: var(--onvm-accent-soft, #efebff);
+  color: var(--onvm-accent-text, #5b3fe0);
+}
+
+.onvm-profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.onvm-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--onvm-surface, #f3f3f5);
+  color: var(--onvm-ink, #0a0a0b);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.onvm-profile-badge.is-accent {
+  background: var(--onvm-accent, #7c5cff);
+  color: #fff;
+}
+
+.onvm-profile .onvm-profile-bio {
+  max-width: 420px;
+  margin-top: 12px;
+  color: var(--onvm-ink-soft, #5f5f68);
+}
+
+/* Statistiques en cartes */
+.onvm-profile .onvm-profile-statistics {
+  gap: 8px;
+  max-width: 420px;
+  margin-top: 18px;
+}
+
+.onvm-profile .onvm-profile-statistics > div {
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--onvm-surface, #f3f3f5);
+}
+
+.onvm-profile .onvm-profile-statistics > div + div {
+  border-left: 0;
+}
+
+.onvm-profile .onvm-profile-statistics strong {
+  font-family: var(--onvm-display);
+  font-size: 20px;
+}
+
+.onvm-profile .onvm-profile-statistics span {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Boutons */
+.onvm-profile .onvm-profile-buttons {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 16px;
+}
+
+.onvm-profile .onvm-profile-edit,
+.onvm-profile .onvm-profile-follow,
+.onvm-profile .onvm-profile-message {
+  height: 46px;
+  border: 0;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.onvm-profile .onvm-profile-edit,
+.onvm-profile .onvm-profile-message {
+  background: var(--onvm-surface, #f3f3f5);
+  color: var(--onvm-ink, #0a0a0b);
+}
+
+.onvm-profile .onvm-profile-follow {
+  background: var(--onvm-accent, #7c5cff);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(124, 92, 255, 0.3);
+}
+
+.onvm-profile .onvm-profile-follow.is-following {
+  background: var(--onvm-surface, #f3f3f5);
+  color: var(--onvm-ink, #0a0a0b);
+  box-shadow: none;
+}
+
+/* Onglets */
+.onvm-profile .profile-grid > .tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0 0 2px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--onvm-line, #ececef);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.onvm-profile .tabs .tab-button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.onvm-profile .tabs .tab-button.active {
+  border: 0;
+  background: var(--onvm-ink, #0a0a0b);
+  color: #fff;
+}
+
+.onvm-profile-view-toggle {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--onvm-surface, #f3f3f5);
+}
+
+.onvm-profile-view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--onvm-ink-soft, #5f5f68);
+}
+
+.onvm-profile-view-toggle button.is-active {
+  background: #fff;
+  color: var(--onvm-ink, #0a0a0b);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Grille de publications */
+.onvm-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.onvm-profile-tile {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--onvm-surface, #f3f3f5);
+  cursor: pointer;
+}
+
+.onvm-profile-tile img,
+.onvm-profile-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 220ms ease;
+}
+
+.onvm-profile-tile:hover img {
+  transform: scale(1.04);
+}
+
+.onvm-profile-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 12px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #efebff, #f8f6ff);
+  color: var(--onvm-ink, #0a0a0b);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.onvm-profile-tile-text svg {
+  flex-shrink: 0;
+  color: var(--onvm-accent, #7c5cff);
+}
+
+.onvm-profile-tile-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(10, 10, 11, 0.6);
+  color: #fff;
+  font-size: 13px;
+}
+
+.onvm-profile-tile.is-moment figcaption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(10, 10, 11, 0.72);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.onvm-profile-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 30px 20px;
+  color: var(--onvm-ink-soft, #5f5f68);
+  text-align: center;
+}
+
+.onvm-profile-empty p {
+  margin: 0;
+}
+
+.onvm-profile-empty button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--onvm-accent, #7c5cff);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Liste détaillée : cartes plus douces */
+.onvm-profile .publication,
+.onvm-profile .profile-post {
+  margin: 12px 14px;
+  border: 1px solid var(--onvm-line, #ececef);
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+@media (min-width: 700px) {
+  .onvm-profile-cover {
+    border-radius: 0 0 28px 28px;
+  }
+}

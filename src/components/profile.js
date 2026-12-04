@@ -8,7 +8,8 @@ import 'cropperjs/dist/cropper.css';
 import BottomNav from './BottomNav';
 import { FaHome, FaSearch, FaPlus, FaBell, FaUser  , FaUsers} from 'react-icons/fa';
 import axios from 'axios'; // ✅ nécessaire pour handleComment
-import { FiSettings, FiShare2 } from 'react-icons/fi';
+import { FiSettings, FiShare2, FiGrid, FiList, FiZap, FiPlay, FiAlignLeft } from 'react-icons/fi';
+import { getShareLink } from '../utils/share';
 import { BsQrCode } from 'react-icons/bs';
 import ShareSheet from './ShareSheet';
 import './discover/Discover.css';
@@ -59,6 +60,39 @@ const resolveMediaUrl = (url) => {
 const Profile = ({ currentUser }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Nouveau design : grille / liste, moments du jour
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('onvm_profile_view') || 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+  const [momentsInfo, setMomentsInfo] = useState(null);
+  useEffect(() => {
+    if (!id) return undefined;
+    let stopped = false;
+    const token = localStorage.getItem('token');
+    setMomentsInfo(null);
+    fetch(`${process.env.REACT_APP_API_URL || ''}/api/moments/user/${id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => !stopped && setMomentsInfo(data))
+      .catch(() => undefined);
+    return () => {
+      stopped = true;
+    };
+  }, [id]);
+
+  const changeView = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('onvm_profile_view', mode);
+    } catch {
+      // ignore
+    }
+  };
   const [profileUser, setProfileUser] = useState(null);
 
   const [profileImageFailed, setProfileImageFailed] = useState(false);
@@ -582,6 +616,30 @@ console.log("🧪 Retweets :", retweets);
 
 
 
+  // Ouvre une publication (lien unique) depuis la grille
+  const openPost = async (postId) => {
+    try {
+      const url = await getShareLink('p', postId);
+      navigate(new URL(url).pathname);
+    } catch {
+      alert('Impossible d’ouvrir cette publication.');
+    }
+  };
+
+  const postThumb = (post) => {
+    const items = Array.isArray(post.media) ? post.media : post.media ? [post.media] : [];
+    const first = items.find((item) => item && (item.url || typeof item === 'string'));
+    const url = first ? resolveMediaUrl(first.url || first) : '';
+    const isVideo = Boolean(first) && (/video/i.test(first.kind || first.type || post.mediatype || '') || /\.(mp4|mov|webm|m4v)(\?|$)/i.test(url));
+    let image = url;
+    if (isVideo) {
+      image = /\/video\/upload\//.test(url)
+        ? url.replace('/video/upload/', '/video/upload/so_0,w_480,c_limit/').replace(/\.[a-z0-9]+(\?.*)?$/i, '.jpg')
+        : '';
+    }
+    return { image, isVideo, url };
+  };
+
   return (
    <div className="profile-container onvm-profile">
       {profileUser ? (
@@ -592,11 +650,13 @@ console.log("🧪 Retweets :", retweets);
   <button
     type="button"
     className="onvm-profile-icon-button"
-    onClick={() => navigate('/publication')}
-    aria-label="Retour au fil"
+    onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/autour'))}
+    aria-label="Retour"
   >
     <FiArrowLeft size={22} />
   </button>
+
+  <span className="onvm-profile-toolbar-title">{profileUser.username || 'Profil'}</span>
 
   {isOwner && (
     <button
@@ -608,9 +668,11 @@ console.log("🧪 Retweets :", retweets);
       <FiSettings size={21} />
     </button>
   )}
+  {!isOwner && <span className="onvm-profile-icon-spacer" aria-hidden="true" />}
 </div>
 
 <section className="onvm-profile-identity">
+  <div className="onvm-profile-cover" aria-hidden="true" />
   <div className="onvm-profile-avatar-area">
     <button
       type="button"
@@ -711,6 +773,18 @@ console.log("🧪 Retweets :", retweets);
     >
       📍 {profileUser.commune}
     </button>
+  )}
+  {momentsInfo && (momentsInfo.streak > 0 || momentsInfo.total > 0) && (
+    <div className="onvm-profile-badges">
+      {momentsInfo.streak > 0 && (
+        <span className="onvm-profile-badge is-accent">
+          <FiZap aria-hidden="true" /> Série {momentsInfo.streak} jour{momentsInfo.streak > 1 ? 's' : ''}
+        </span>
+      )}
+      <span className="onvm-profile-badge">
+        {momentsInfo.total} moment{momentsInfo.total > 1 ? 's' : ''} du jour
+      </span>
+    </div>
   )}
   <p className="onvm-profile-bio">
   {profileUser.bio ? (
@@ -878,15 +952,104 @@ console.log("🧪 Retweets :", retweets);
               >
                 Publications
               </button>
+              {isOwner && (
+                <button
+                  className={`tab-button ${activeTab === 'moments' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('moments')}
+                >
+                  Mes moments
+                </button>
+              )}
               <button
                 className={`tab-button ${activeTab === 'retweets' ? 'active' : ''}`}
                 onClick={() => setActiveTab('retweets')}
               >
                 Republications
               </button>
+              {activeTab === 'publications' && posts.length > 0 && (
+                <span className="onvm-profile-view-toggle" role="group" aria-label="Affichage">
+                  <button
+                    type="button"
+                    className={viewMode === 'grid' ? 'is-active' : ''}
+                    aria-pressed={viewMode === 'grid'}
+                    aria-label="Grille"
+                    onClick={() => changeView('grid')}
+                  >
+                    <FiGrid />
+                  </button>
+                  <button
+                    type="button"
+                    className={viewMode === 'list' ? 'is-active' : ''}
+                    aria-pressed={viewMode === 'list'}
+                    aria-label="Liste"
+                    onClick={() => changeView('list')}
+                  >
+                    <FiList />
+                  </button>
+                </span>
+              )}
             </div>
+
+            {activeTab === 'publications' && viewMode === 'grid' && posts.length > 0 && (
+              <div className="onvm-profile-grid">
+                {posts.map((post) => {
+                  const thumb = postThumb(post);
+                  return (
+                    <button
+                      key={post.id}
+                      type="button"
+                      className="onvm-profile-tile"
+                      onClick={() => openPost(post.id)}
+                      aria-label={post.content ? `Publication : ${String(post.content).slice(0, 60)}` : 'Publication'}
+                    >
+                      {thumb.image ? (
+                        <img src={thumb.image} alt="" loading="lazy" />
+                      ) : thumb.isVideo ? (
+                        <video src={thumb.url} muted playsInline preload="metadata" />
+                      ) : (
+                        <span className="onvm-profile-tile-text">
+                          <FiAlignLeft aria-hidden="true" />
+                          {String(post.content || '').slice(0, 90)}
+                        </span>
+                      )}
+                      {thumb.isVideo && (
+                        <span className="onvm-profile-tile-badge" aria-hidden="true">
+                          <FiPlay />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeTab === 'moments' && isOwner && (
+              <div className="onvm-profile-moments">
+                {!momentsInfo?.recent && <p className="onvm-profile-empty">Chargement…</p>}
+                {momentsInfo?.recent?.length === 0 && (
+                  <div className="onvm-profile-empty">
+                    <p>Tes moments du jour apparaîtront ici, comme un journal de ta vie.</p>
+                    <button type="button" onClick={() => navigate('/moment')}>
+                      <FiZap aria-hidden="true" /> Voir le moment du jour
+                    </button>
+                  </div>
+                )}
+                {momentsInfo?.recent?.length > 0 && (
+                  <div className="onvm-profile-grid">
+                    {momentsInfo.recent.map((moment) => (
+                      <figure key={moment.id} className="onvm-profile-tile is-moment">
+                        <img src={moment.mediaUrl} alt={moment.prompt} loading="lazy" />
+                        <figcaption>
+                          {new Date(`${moment.day}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
   
-            {activeTab === 'publications' && (
+            {activeTab === 'publications' && (viewMode === 'list' || posts.length === 0) && (
               <>
                 
 
