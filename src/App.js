@@ -18,7 +18,7 @@ import Download from './components/Download';
 import LanguageSettings from './components/LanguageSettings';
 import Chat from './components/Chat';
 import Conversations from './components/Conversations';
-import CreateStory from './components/CreateStory';
+import CreateStory from './components/story/CreateStory';
 import CreatePublication from './components/CreatePublication';
 import Videos from './components/Videos';
 import SharedLink, { AFTER_LOGIN_KEY } from './components/SharedLink';

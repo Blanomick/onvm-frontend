@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiLock, FiPlus, FiZap } from "react-icons/fi";
 import MomentViewer from "./MomentViewer";
+import StoryPlayer, { seenStories } from "../story/StoryPlayer";
 import { reactToMoment } from "./momentApi";
 import { checkSession } from "../../utils/session";
 import { showToast } from "../../utils/toast";
@@ -30,6 +31,35 @@ export default function MomentBubbles({ user }) {
   const [info, setInfo] = useState(null);
   const [now, setNow] = useState(Date.now());
   const [viewer, setViewer] = useState(null); // { posts, index }
+  const [stories, setStories] = useState([]); // groupes par personne
+  const [player, setPlayer] = useState(null);
+  const [seenTick, setSeenTick] = useState(0);
+
+  const loadStories = useCallback(() => {
+    fetch(`${API}/api/stories?viewer=${user?.id || ""}`, { headers: headers() })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => {
+        const byUser = new Map();
+        (Array.isArray(list) ? list : [])
+          .slice()
+          .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+          .forEach((story) => {
+            const key = Number(story.userId);
+            if (!byUser.has(key)) {
+              byUser.set(key, { userId: key, username: story.username, profilePicture: story.profilePicture, stories: [] });
+            }
+            byUser.get(key).stories.push(story);
+          });
+        setStories([...byUser.values()]);
+      })
+      .catch(() => undefined);
+  }, [user?.id]);
+
+  useEffect(() => {
+    loadStories();
+    const timer = setInterval(loadStories, 120000);
+    return () => clearInterval(timer);
+  }, [loadStories]);
 
   const load = useCallback(() => {
     fetch(`${API}/api/moments/today/bubbles`, { headers: headers() })
@@ -117,61 +147,110 @@ export default function MomentBubbles({ user }) {
         {badge && <span className={`onvm-mb__timer ${left <= 0 && !info.posted ? "is-late" : ""}`}>{badge}</span>}
       </button>
 
-      {open && (
-        <>
-          <div className="onvm-mb__row">
-            <button
-              type="button"
-              className="onvm-mb__bubble"
-              onClick={() => (info.posted ? openViewer(user?.id) : navigate("/moment"))}
-            >
-              <span className={`onvm-mb__ring ${info.posted ? "" : "is-me"}`}>
-                <img src={avatar(user?.profilePicture)} alt="" data-avatar="true" />
-                {!info.posted && (
-                  <span className="onvm-mb__plus">
-                    <FiPlus />
-                  </span>
-                )}
-              </span>
-              <small>{info.posted ? "Mon moment" : "Poster"}</small>
-            </button>
-
-            {people.map((person) => (
+      {(() => {
+        const seen = seenStories();
+        const myStories = stories.find((group) => Number(group.userId) === Number(user?.id));
+        const others = stories
+          .filter((group) => Number(group.userId) !== Number(user?.id))
+          .map((group) => ({ ...group, unseen: group.stories.some((story) => !seen.has(String(story.id))) }))
+          .sort((x, y) => Number(y.unseen) - Number(x.unseen));
+        const playerGroups = [...(myStories ? [myStories] : []), ...others];
+        return (
+          <>
+            <div className="onvm-mb__row" data-tick={seenTick}>
               <button
-                key={person.postId}
                 type="button"
                 className="onvm-mb__bubble"
-                onClick={() => {
-                  if (info.posted) openViewer(person.userId);
-                  else {
-                    showToast("Poste ton moment pour voir ceux de tes amis 🔒");
-                    navigate("/moment");
-                  }
-                }}
+                onClick={() => (myStories ? setPlayer({ groups: playerGroups, start: 0 }) : navigate("/create-story"))}
               >
-                <span className={`onvm-mb__ring ${info.posted ? "" : "is-locked"}`}>
-                  <img src={avatar(person.profilePicture)} alt="" data-avatar="true" />
-                  {!info.posted && (
-                    <span className="onvm-mb__lock">
-                      <FiLock />
-                    </span>
-                  )}
+                <span className={`onvm-mb__ring ${myStories ? "" : "is-me"}`}>
+                  <img src={avatar(user?.profilePicture)} alt="" data-avatar="true" />
+                  <span
+                    className="onvm-mb__plus"
+                    role="button"
+                    tabIndex={0}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      navigate("/create-story");
+                    }}
+                  >
+                    <FiPlus />
+                  </span>
                 </span>
-                <small>{person.username}</small>
+                <small>Ta story</small>
               </button>
-            ))}
 
-            {people.length === 0 && (
-              <p className="onvm-mb__empty">Personne de tes cercles n’a encore posté aujourd’hui.</p>
+              {open && info.posted && (
+                <button type="button" className="onvm-mb__bubble" onClick={() => openViewer(user?.id)}>
+                  <span className="onvm-mb__ring is-moment">
+                    <img src={avatar(user?.profilePicture)} alt="" data-avatar="true" />
+                    <span className="onvm-mb__zap"><FiZap /></span>
+                  </span>
+                  <small>Mon moment</small>
+                </button>
+              )}
+
+              {open &&
+                people.map((person) => (
+                  <button
+                    key={`m${person.postId}`}
+                    type="button"
+                    className="onvm-mb__bubble"
+                    onClick={() => {
+                      if (info.posted) openViewer(person.userId);
+                      else {
+                        showToast("Poste ton moment pour voir ceux de tes amis 🔒");
+                        navigate("/moment");
+                      }
+                    }}
+                  >
+                    <span className={`onvm-mb__ring is-moment ${info.posted ? "" : "is-locked"}`}>
+                      <img src={avatar(person.profilePicture)} alt="" data-avatar="true" />
+                      {info.posted ? (
+                        <span className="onvm-mb__zap"><FiZap /></span>
+                      ) : (
+                        <span className="onvm-mb__lock"><FiLock /></span>
+                      )}
+                    </span>
+                    <small>{person.username}</small>
+                  </button>
+                ))}
+
+              {others.map((group) => (
+                <button
+                  key={`s${group.userId}`}
+                  type="button"
+                  className="onvm-mb__bubble"
+                  onClick={() => setPlayer({ groups: playerGroups, start: playerGroups.indexOf(group) })}
+                >
+                  <span className={`onvm-mb__ring ${group.unseen ? "" : "is-seen"}`}>
+                    <img src={avatar(group.profilePicture)} alt="" data-avatar="true" />
+                  </span>
+                  <small>{group.username}</small>
+                </button>
+              ))}
+            </div>
+
+            {open && !info.posted && people.length > 0 && (
+              <p className="onvm-mb__note">
+                <FiLock aria-hidden="true" /> Poste ton moment pour voir ceux de tes amis ⚡
+              </p>
             )}
-          </div>
+          </>
+        );
+      })()}
 
-          {!info.posted && people.length > 0 && (
-            <p className="onvm-mb__note">
-              <FiLock aria-hidden="true" /> Poste ton moment pour voir ceux de tes amis
-            </p>
-          )}
-        </>
+      {player && (
+        <StoryPlayer
+          groups={player.groups}
+          startGroup={player.start}
+          currentUser={user}
+          onDeleted={() => loadStories()}
+          onClose={() => {
+            setPlayer(null);
+            setSeenTick((t) => t + 1);
+          }}
+        />
       )}
 
       {viewer && (

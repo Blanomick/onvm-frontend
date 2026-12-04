@@ -199,3 +199,30 @@
   font-size: 12.5px;
   font-weight: 600;
 }
+
+.onvm-mb__ring.is-seen {
+  background: #d9d9df;
+}
+
+.onvm-mb__ring.is-moment {
+  background: conic-gradient(#7c5cff, #c7b8ff, #7c5cff);
+}
+
+.onvm-mb__ring.is-moment.is-locked {
+  background: conic-gradient(#7c5cff, #ff6b8a, #ffb86b, #7c5cff);
+}
+
+.onvm-mb__zap {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fafafb;
+  border-radius: 50%;
+  background: #0a0a0b;
+  color: #fff;
+  font-size: 12px;
+}
