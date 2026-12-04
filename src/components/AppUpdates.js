@@ -86,6 +86,39 @@ function useOtaReady() {
   }, []);
 }
 
+/* ---------- 3 bis. Mise à jour OTA téléchargée : l'appliquer tout de suite ---------- */
+function useNativeUpdate() {
+  const [bundle, setBundle] = useState(null);
+
+  useEffect(() => {
+    if (!nativeApp()) return undefined;
+    const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+    if (!updater?.addListener) return undefined;
+    let handle;
+    Promise.resolve(
+      updater.addListener("downloadComplete", (event) => {
+        if (event?.bundle?.id) setBundle(event.bundle);
+      })
+    )
+      .then((h) => {
+        handle = h;
+      })
+      .catch(() => undefined);
+    return () => handle?.remove?.();
+  }, []);
+
+  const apply = async () => {
+    const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+    try {
+      await updater.set({ id: bundle.id });
+    } catch {
+      window.location.reload();
+    }
+  };
+
+  return { bundle, apply };
+}
+
 /* ---------- 2. Nouvelle version web ---------- */
 function useWebUpdate() {
   const [available, setAvailable] = useState(false);
@@ -288,9 +321,25 @@ function useInstall() {
 
 export default function AppUpdates() {
   useOtaReady();
+  const native = useNativeUpdate();
   const update = useWebUpdate();
   const installer = useInstall();
   const push = usePush();
+
+  if (native.bundle) {
+    return (
+      <div className="onvm-app-banner" role="status">
+        <img src="/icons/icon-192.png" alt="" width="36" height="36" />
+        <div className="onvm-app-banner__text">
+          <strong>Nouvelle version prête ({native.bundle.version})</strong>
+          <span>Redémarre ONVM pour profiter des nouveautés.</span>
+        </div>
+        <button type="button" className="onvm-app-banner__main" onClick={native.apply}>
+          Redémarrer
+        </button>
+      </div>
+    );
+  }
 
   if (update.available) {
     return (
