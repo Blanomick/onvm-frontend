@@ -1,0 +1,51 @@
+name: Mettre le site ONVM en ligne (Netlify)
+
+# Construit le site et l'envoie sur Netlify sans passer par les builds Netlify.
+# A besoin de deux secrets GitHub : NETLIFY_AUTH_TOKEN et NETLIFY_SITE_ID.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: onvm-netlify
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      CI: "false"
+      GENERATE_SOURCEMAP: "false"
+      REACT_APP_API_URL: "https://onvm-z085.onrender.com"
+      REACT_APP_WEBSOCKET_URL: "https://onvm-z085.onrender.com"
+      REACT_APP_GOOGLE_CLIENT_ID: ${{ secrets.REACT_APP_GOOGLE_CLIENT_ID }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+    steps:
+      - name: Vérifier les secrets
+        shell: bash
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "Ajoute NETLIFY_AUTH_TOKEN et NETLIFY_SITE_ID dans Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Télécharger le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Installer les dépendances
+        run: npm install --legacy-peer-deps
+
+      - name: Compiler le site
+        run: npm run build
+
+      - name: Envoyer sur Netlify
+        run: npx --yes netlify-cli@17 deploy --prod --dir=build --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "GitHub ${GITHUB_SHA::7}"
