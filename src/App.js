@@ -26,6 +26,8 @@ import SharedLink, { AFTER_LOGIN_KEY } from './components/SharedLink';
 import Trends from './components/discover/Trends';
 import HashtagFeed from './components/discover/HashtagFeed';
 import Nearby from './components/discover/Nearby';
+import Moment from './components/moment/Moment';
+import Around from './components/around/Around';
 import { useNavigate } from 'react-router-dom';
 import { disablePush } from './utils/push';
 import StoryPage from './components/StoryPage';
@@ -139,6 +141,12 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
   path="/conversations"
   element={user ? <Conversations currentUser={user} /> : <Navigate to="/auth" />}
 />
+<Route
+  path="/cercles"
+  element={user ? <Conversations currentUser={user} mode="circles" /> : <Navigate to="/auth" />}
+/>
+<Route path="/moment" element={user ? <Moment /> : <Navigate to="/auth" />} />
+<Route path="/autour" element={user ? <Around user={user} /> : <Navigate to="/auth" />} />
 
 
 <Route
@@ -176,7 +184,7 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
           {/* Route par défaut vers Auth si l'utilisateur n'est pas connecté */}
           <Route
             path="/"
-           element={currentUser ? <Navigate to="/publication" /> : <Auth onLogin={handleLogin} />}
+           element={currentUser ? <Navigate to="/autour" /> : <Auth onLogin={handleLogin} />}
 
           />
           

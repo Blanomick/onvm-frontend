@@ -5,14 +5,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #2563eb;
+  color: #5b3fe0;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .onvm-rich-link {
-  color: #2563eb;
+  color: #5b3fe0;
   word-break: break-all;
 }
 

@@ -4,10 +4,13 @@ import './index.css';
 import App from './App';
 import { installAvatarFallback } from './utils/avatarFallback';
 import { startNouchi } from './utils/nouchi';
+import { installToastAlerts } from './utils/toast';
+import './theme/onvm-theme.css';
 import reportWebVitals from './reportWebVitals';
 import AppUpdates, { registerServiceWorker } from './components/AppUpdates';
 
 installAvatarFallback();
+installToastAlerts();
 // Mode nouchi (si activé dans les paramètres)
 window.addEventListener('load', () => startNouchi());
 setTimeout(() => startNouchi(), 300);

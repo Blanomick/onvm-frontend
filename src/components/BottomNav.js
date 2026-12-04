@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import {
-  FiHome,
-  FiSend,
-  FiPlus,
-  FiHeart,
-  FiUser,
+  FiClock,
+  FiCompass,
+  FiEdit3,
   FiPlayCircle,
+  FiPlus,
+  FiRadio,
+  FiUser,
+  FiUsers,
+  FiZap,
 } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./BottomNav.css";
@@ -85,96 +88,110 @@ try {
     };
   }, [userId, pathname]);
 
-  const homeActive = pathname === "/publication";
-  const messagesActive =
-    pathname === "/conversations" || pathname.startsWith("/chat/");
-  const createActive = pathname === "/create-publication";
-  const videosActive = pathname === "/videos";
-  const activityActive = pathname === "/notifications";
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const aroundActive =
+    pathname === "/autour" ||
+    pathname === "/publication" ||
+    pathname === "/notifications" ||
+    pathname === "/pres-de-moi" ||
+    pathname === "/tendances";
+  const videosActive = pathname === "/videos" || pathname.startsWith("/lives");
+  const circlesActive =
+    pathname === "/cercles" ||
+    pathname === "/conversations" ||
+    pathname.startsWith("/chat/") ||
+    pathname.startsWith("/groups");
   const profileActive =
     pathname === "/profile" ||
-    (userId && pathname === `/profile/${userId}`);
+    (userId && pathname === `/profile/${userId}`) ||
+    pathname === "/settings";
+
+  const tab = (active, label, onClick, icon, extra) => (
+    <button
+      type="button"
+      className={`onvm-nav-button ${active ? "is-active" : ""}`}
+      onClick={onClick}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+    >
+      <span className="onvm-nav-icon">
+        {icon}
+        {extra}
+      </span>
+      <span className="onvm-nav-label">{label}</span>
+    </button>
+  );
+
+  const createItems = [
+    { label: "Moment du jour", hint: "Le défi d’aujourd’hui", icon: <FiZap />, to: "/moment", main: true },
+    { label: "Publication", hint: "Photo, vidéo ou texte", icon: <FiEdit3 />, to: "/create-publication" },
+    { label: "Story", hint: "Visible 24 h", icon: <FiClock />, to: "/create-story" },
+    { label: "Live", hint: "Passe en direct", icon: <FiRadio />, to: "/lives/new" },
+  ];
 
   return (
-    <nav className="onvm-bottom-nav" aria-label="Navigation principale">
-      <div className="onvm-bottom-nav__inner">
-        <button
-          type="button"
-          className={`onvm-nav-button ${homeActive ? "is-active" : ""}`}
-          onClick={() => navigate("/publication")}
-          aria-label="Accueil"
-          aria-current={homeActive ? "page" : undefined}
+    <>
+      {menuOpen && (
+        <div
+          className="onvm-create-sheet__backdrop"
+          onClick={(event) => event.target === event.currentTarget && setMenuOpen(false)}
         >
-          <FiHome className="onvm-nav-home" aria-hidden="true" />
-        </button>
+          <div className="onvm-create-sheet" role="dialog" aria-label="Créer">
+            <div className="onvm-create-sheet__handle" />
+            {createItems.map((item) => (
+              <button
+                key={item.to}
+                type="button"
+                className={`onvm-create-sheet__item ${item.main ? "is-main" : ""}`}
+                onClick={() => navigate(item.to)}
+              >
+                <span className="onvm-create-sheet__icon" aria-hidden="true">{item.icon}</span>
+                <span className="onvm-create-sheet__text">
+                  <strong>{item.label}</strong>
+                  <small>{item.hint}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-        <button
-          type="button"
-          className={`onvm-nav-button ${videosActive ? "is-active" : ""}`}
-          onClick={() => navigate("/videos")}
-          aria-label="Vidéos"
-          aria-current={videosActive ? "page" : undefined}
-        >
-          <FiPlayCircle aria-hidden="true" />
-        </button>
+      <nav className="onvm-bottom-nav" aria-label="Navigation principale">
+        <div className="onvm-bottom-nav__inner">
+          {tab(
+            aroundActive,
+            "Autour",
+            () => navigate("/autour"),
+            <FiCompass aria-hidden="true" />,
+            notificationCount > 0 ? <span className="onvm-nav-dot" aria-hidden="true" /> : null
+          )}
+          {tab(videosActive, "Vidéos", () => navigate("/videos"), <FiPlayCircle aria-hidden="true" />)}
 
-        <button
-          type="button"
-          className={`onvm-nav-button ${messagesActive ? "is-active" : ""}`}
-          onClick={() => navigate("/conversations")}
-          aria-label="Messages"
-          aria-current={messagesActive ? "page" : undefined}
-        >
-          <FiSend aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            className={`onvm-nav-button onvm-nav-create ${menuOpen ? "is-open" : ""}`}
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label="Créer"
+            aria-expanded={menuOpen}
+          >
+            <span className="onvm-nav-create__background">
+              <FiPlus aria-hidden="true" />
+            </span>
+          </button>
 
-        <button
-          type="button"
-          className={`onvm-nav-button onvm-nav-create ${
-            createActive ? "is-active" : ""
-          }`}
-          onClick={() => navigate("/create-publication")}
-          aria-label="Créer une publication"
-          aria-current={createActive ? "page" : undefined}
-        >
-          <span className="onvm-nav-create__background">
-            <FiPlus aria-hidden="true" />
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`onvm-nav-button ${activityActive ? "is-active" : ""}`}
-          onClick={() => navigate("/notifications")}
-          aria-label={
-            notificationCount > 0
-              ? `Activité, ${notificationCount} notifications non lues`
-              : "Activité"
-          }
-          aria-current={activityActive ? "page" : undefined}
-        >
-          <span className="onvm-nav-icon">
-            <FiHeart className="onvm-nav-heart" aria-hidden="true" />
-
-            {notificationCount > 0 && (
-              <span className="onvm-nav-dot" aria-hidden="true" />
-            )}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`onvm-nav-button ${profileActive ? "is-active" : ""}`}
-          onClick={() =>
-            navigate(userId ? `/profile/${userId}` : "/auth")
-          }
-          aria-label="Mon profil"
-          aria-current={profileActive ? "page" : undefined}
-        >
-          <FiUser aria-hidden="true" />
-        </button>
-      </div>
-    </nav>
+          {tab(circlesActive, "Cercles", () => navigate("/cercles"), <FiUsers aria-hidden="true" />)}
+          {tab(
+            profileActive,
+            "Moi",
+            () => navigate(userId ? `/profile/${userId}` : "/auth"),
+            <FiUser aria-hidden="true" />
+          )}
+        </div>
+      </nav>
+    </>
   );
 };
 

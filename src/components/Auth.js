@@ -105,7 +105,7 @@ const Auth = ({ onLogin }) => {
       localStorage.setItem('token', result.token);
 
       onLogin(result.user);
-      navigate('/publication', { replace: true });
+      navigate('/autour', { replace: true });
     } catch (err) {
       if (err.name === 'AbortError') {
         setError(

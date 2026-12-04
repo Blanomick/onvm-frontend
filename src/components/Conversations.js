@@ -13,6 +13,13 @@ const tabs = [
   { id: "groupes", label: "Groupes" },
 ];
 
+// Mode « Cercles » : les groupes d'amis passent en premier
+const circleTabs = [
+  { id: "groupes", label: "Mes cercles" },
+  { id: "principal", label: "Discussions" },
+  { id: "demandes", label: "Demandes" },
+];
+
 function resolveMediaUrl(value) {
   if (!value) return null;
 
@@ -87,12 +94,13 @@ function previewText(value) {
   return text;
 }
 
-const Conversations = ({ currentUser }) => {
+const Conversations = ({ currentUser, mode }) => {
+  const circles = mode === "circles";
   const navigate = useNavigate();
   const userId = currentUser?.id;
 
   const [conversations, setConversations] = useState([]);
-  const [activeTab, setActiveTab] = useState("principal");
+  const [activeTab, setActiveTab] = useState(circles ? "groupes" : "principal");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -193,7 +201,7 @@ const Conversations = ({ currentUser }) => {
     <main className="onvm-inbox">
       <div className="onvm-inbox-content">
         <header className="onvm-inbox-header">
-          <h1>Messages</h1>
+          <h1>{circles ? "Cercles" : "Messages"}</h1>
 
           <button
             type="button"
@@ -232,7 +240,7 @@ const Conversations = ({ currentUser }) => {
           role="group"
           aria-label="Filtrer les conversations"
         >
-          {tabs.map((tab) => (
+          {(circles ? circleTabs : tabs).map((tab) => (
             <button
               key={tab.id}
               type="button"
@@ -252,7 +260,7 @@ const Conversations = ({ currentUser }) => {
             onClick={() => navigate("/groups/create")}
           >
             <FiPlus aria-hidden="true" />
-            Créer un groupe
+            {circles ? "Créer un cercle" : "Créer un groupe"}
           </button>
         )}
 
