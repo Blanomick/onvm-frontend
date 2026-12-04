@@ -87,4 +87,11 @@ jobs:
             --title "Mise à jour OTA $OTA_VERSION" \
             --notes "$BODY" \
             --target "$GITHUB_SHA"
+          # Pointeur vers la dernière version (lu par le serveur sans l'API GitHub)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-$OTA_VERSION/onvm-$OTA_VERSION.zip"
+          printf '{"version":"%s","checksum":"%s","minNativeCode":%s,"url":"%s"}' "$OTA_VERSION" "$CHECKSUM" "$MIN_NATIVE_CODE" "$URL" > latest.json
+          if ! gh release view ota-latest >/dev/null 2>&1; then
+            gh release create ota-latest --prerelease --title "Pointeur OTA (ne pas supprimer)" --notes "Pointe vers la dernière mise à jour OTA."
+          fi
+          gh release upload ota-latest latest.json --clobber
           echo "Mise à jour $OTA_VERSION publiée. Les applis la recevront dans les minutes qui viennent."
