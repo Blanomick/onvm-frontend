@@ -28,6 +28,8 @@ import HashtagFeed from './components/discover/HashtagFeed';
 import Nearby from './components/discover/Nearby';
 import Moment from './components/moment/Moment';
 import Around from './components/around/Around';
+import Welcome from './components/onboarding/Welcome';
+import { ForgotPassword, ResetPassword } from './components/PasswordReset';
 import { useNavigate } from 'react-router-dom';
 import { disablePush } from './utils/push';
 import StoryPage from './components/StoryPage';
@@ -147,6 +149,9 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 />
 <Route path="/moment" element={user ? <Moment /> : <Navigate to="/auth" />} />
 <Route path="/autour" element={user ? <Around user={user} /> : <Navigate to="/auth" />} />
+<Route path="/bienvenue" element={user ? <Welcome user={user} /> : <Navigate to="/auth" />} />
+<Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
+<Route path="/reset-password" element={<ResetPassword />} />
 
 
 <Route

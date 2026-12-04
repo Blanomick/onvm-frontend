@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './Auth.css';
 import {
   FiArrowRight,
@@ -15,6 +15,28 @@ import {
   FiZap,
 } from "react-icons/fi";
 const apiUrl = (process.env.REACT_APP_API_URL || '').trim().replace(/\/+$/, '');
+const googleClientId = (process.env.REACT_APP_GOOGLE_CLIENT_ID || '').trim();
+// Google refuse sa connexion dans les applis (WebView) : bouton sur le site seulement
+const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.());
+
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const existing = document.getElementById('onvm-google-gsi');
+    if (existing) {
+      existing.addEventListener('load', resolve);
+      existing.addEventListener('error', reject);
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = 'onvm-google-gsi';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
 
 const Auth = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -39,6 +61,66 @@ const Auth = ({ onLogin }) => {
       setIsLogin(false);
     }
   }, [location.search]);
+
+  // Bouton « Continuer avec Google »
+  const googleRef = useRef(null);
+  const googleEnabled = Boolean(googleClientId) && !isNativeApp();
+
+  useEffect(() => {
+    if (!googleEnabled || !googleRef.current) return undefined;
+    let cancelled = false;
+
+    const handleCredential = async ({ credential }) => {
+      if (!credential || submittingRef.current) return;
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      setError('');
+      try {
+        const response = await fetch(`${apiUrl}/api/auth/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential }),
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.user || !result?.token) {
+          throw new Error(result?.message || 'Connexion Google impossible.');
+        }
+        localStorage.setItem('user', JSON.stringify(result.user));
+        localStorage.setItem('token', result.token);
+        onLogin(result.user);
+        navigate(result.created ? '/bienvenue' : '/autour', { replace: true });
+      } catch (googleError) {
+        setError(googleError.message);
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    };
+
+    loadGoogleScript()
+      .then(() => {
+        if (cancelled || !googleRef.current || !window.google?.accounts?.id) return;
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleCredential,
+          ux_mode: 'popup',
+        });
+        googleRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleRef.current, {
+          theme: 'outline',
+          size: 'large',
+          shape: 'pill',
+          text: 'continue_with',
+          locale: 'fr',
+          width: Math.min(380, googleRef.current.offsetWidth || 320),
+        });
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleEnabled, isLogin, navigate, onLogin]);
 
   const changeMode = (loginMode) => {
     if (submittingRef.current) return;
@@ -117,7 +199,8 @@ const Auth = ({ onLogin }) => {
       localStorage.setItem('token', result.token);
 
       onLogin(result.user);
-      navigate('/autour', { replace: true });
+      // Nouveau compte : petit accueil en 3 écrans
+      navigate(isLogin ? '/autour' : '/bienvenue', { replace: true });
     } catch (err) {
       if (err.name === 'AbortError') {
         setError(
@@ -311,6 +394,11 @@ const Auth = ({ onLogin }) => {
                   {showPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
                 </button>
               </div>
+              {isLogin && (
+                <Link to="/mot-de-passe-oublie" className="onvm-auth__forgot">
+                  Mot de passe oublié ?
+                </Link>
+              )}
               {!isLogin && password && (
                 <div className={`onvm-auth__strength is-${strength}`} aria-live="polite">
                   <span><i /><i /><i /><i /></span>
@@ -381,6 +469,13 @@ const Auth = ({ onLogin }) => {
                 : "Créer mon compte"}
               {!isSubmitting && <FiArrowRight aria-hidden="true" />}
             </button>
+
+            {googleEnabled && (
+              <>
+                <div className="onvm-auth__or">ou</div>
+                <div className="onvm-auth__google" ref={googleRef} />
+              </>
+            )}
 
             {!isLogin && (
               <p className="onvm-auth__legal">

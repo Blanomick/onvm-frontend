@@ -517,3 +517,88 @@
     animation: none;
   }
 }
+
+/* Pages simples (mot de passe oublié, accueil) */
+.onvm-auth--simple .onvm-auth__hero {
+  padding-bottom: 40px;
+}
+
+@media (min-width: 900px) {
+  .onvm-auth--simple .onvm-auth__hero {
+    flex: 0.7;
+  }
+}
+
+.onvm-auth__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--onvm-ink-soft, #5f5f68);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.onvm-auth__submit {
+  text-decoration: none;
+}
+
+.onvm-auth__done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 18px;
+  color: var(--onvm-ink-soft, #5f5f68);
+  text-align: center;
+}
+
+.onvm-auth__done > svg {
+  width: 64px;
+  height: 64px;
+  padding: 16px;
+  border-radius: 50%;
+  background: #e7f8f1;
+  color: var(--onvm-success, #00a372);
+}
+
+.onvm-auth__done p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.onvm-auth__forgot {
+  align-self: flex-end;
+  margin-top: -6px;
+  padding: 2px 0;
+  color: var(--onvm-accent-text, #5b3fe0);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Séparateur et bouton Google */
+.onvm-auth__or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  color: #8e8e96;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.onvm-auth__or::before,
+.onvm-auth__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--onvm-line, #ececef);
+}
+
+.onvm-auth__google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
