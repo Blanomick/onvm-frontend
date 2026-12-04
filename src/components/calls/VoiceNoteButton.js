@@ -18,7 +18,7 @@ function formatDuration(value) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export default function VoiceNoteButton({ chatId, currentUser, onSent }) {
+export default function VoiceNoteButton({ chatId, groupId, currentUser, onSent }) {
   const [phase, setPhase] = useState("idle");
   const [seconds, setSeconds] = useState(0);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -98,10 +98,10 @@ export default function VoiceNoteButton({ chatId, currentUser, onSent }) {
     setError("");
 
     const conversationId = Number(chatId);
+    const inGroup = Boolean(groupId) || /^group_\d+$/.test(String(chatId));
 
-    // La route backend actuelle attend une conversation numérique.
-    if (!Number.isInteger(conversationId) || conversationId <= 0) {
-      setError("L’envoi de vocaux dans les groupes doit encore être activé côté serveur.");
+    if (!inGroup && (!Number.isInteger(conversationId) || conversationId <= 0)) {
+      setError("Discussion introuvable. Reviens en arrière et réessaie.");
       return;
     }
 
@@ -288,7 +288,12 @@ export default function VoiceNoteButton({ chatId, currentUser, onSent }) {
 
     const formData = new FormData();
     formData.append("chatId", String(chatId));
-    formData.append("conversation_id", String(chatId));
+    const groupMatch = String(chatId).match(/^group_(\d+)$/);
+    if (groupId || groupMatch) {
+      formData.append("group_id", String(groupId || groupMatch[1]));
+    } else {
+      formData.append("conversation_id", String(chatId));
+    }
     formData.append("userId", String(currentUser.id));
     formData.append("duration", String(durationRef.current));
     formData.append("client_tag", clientTagRef.current);

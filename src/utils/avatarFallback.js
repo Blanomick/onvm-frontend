@@ -29,9 +29,16 @@ export function installAvatarFallback() {
     (event) => {
       const img = event.target;
       if (!(img instanceof HTMLImageElement)) return;
-      if (img.dataset.avatarFallback === "done") return;
       if (!looksLikeAvatar(img)) return;
-      img.dataset.avatarFallback = "done";
+      const failed = img.getAttribute("src") || "";
+      // Appli Android : les images en http:// sont bloquées -> on réessaie en https://
+      if (/^http:\/\//i.test(failed) && !/localhost|127\.0\.0\.1/.test(failed) && img.dataset.avatarRetry !== failed) {
+        img.dataset.avatarRetry = failed;
+        img.src = failed.replace(/^http:/i, "https:");
+        return;
+      }
+      if (img.dataset.avatarFallback === failed || /default-profile/.test(failed)) return;
+      img.dataset.avatarFallback = failed;
       img.removeAttribute("srcset");
       img.src = DEFAULT_AVATAR;
     },

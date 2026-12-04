@@ -1,3 +1,4 @@
+import { updateSavedUser } from "./currentUser";
 // Session ONVM : vérifie la clé de connexion, la renouvelle en silence,
 // et déconnecte proprement si elle n'est plus valable.
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
@@ -63,8 +64,8 @@ export function checkSession({ force = false } = {}) {
       const data = await response.json();
       if (data?.token) localStorage.setItem("token", data.token);
       if (data?.user) {
-        const saved = JSON.parse(localStorage.getItem("user") || "{}");
-        localStorage.setItem("user", JSON.stringify({ ...saved, ...data.user }));
+        const { password, ...fresh } = data.user;
+        updateSavedUser(fresh);
       }
       return "ok";
     } catch {

@@ -1,4 +1,4 @@
-      import React, { useState } from 'react';
+      import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Auth from './components/Auth';
 import Profile from './components/profile';
@@ -36,6 +36,7 @@ import Invitation from './components/Invitation'; // adapte le chemin si nécess
 import Logout from './components/Logout';
 import CreateGroup from './components/CreateGroup';
 import { CallProvider } from "./components/calls";
+import { USER_EVENT, syncSavedUser } from './utils/currentUser';
 import { MessagingProvider } from "./components/MessagingProvider";
 // Après connexion depuis un lien partagé : on revient sur ce lien
 function AfterLoginRedirect({ user }) {
@@ -73,6 +74,23 @@ const App = () => {
   const [isAdmin, setIsAdmin] = useState(false); // Indique si l'utilisateur est administrateur
 const [language, setLanguage] = useState(localStorage.getItem('language') || 'fr');
 const currentUser = user;
+
+  // Photo de profil, nom… mis à jour partout dès qu'ils changent
+  useEffect(() => {
+    const onUpdate = (event) => {
+      setUser((previous) => (previous && event.detail?.id === previous.id ? { ...previous, ...event.detail } : previous));
+    };
+    window.addEventListener(USER_EVENT, onUpdate);
+    syncSavedUser(process.env.REACT_APP_API_URL);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncSavedUser(process.env.REACT_APP_API_URL);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener(USER_EVENT, onUpdate);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
 
  const handleLogout = () => {

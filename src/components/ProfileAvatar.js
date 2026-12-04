@@ -13,6 +13,7 @@ function resolvePhoto(value) {
 
   try {
     const url = new URL(value, `${apiUrl}/`);
+    if (url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname)) url.protocol = "https:";
 
     return ["http:", "https:"].includes(url.protocol)
       ? url.href

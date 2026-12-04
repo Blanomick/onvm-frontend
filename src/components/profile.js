@@ -15,6 +15,7 @@ import ShareSheet from './ShareSheet';
 import './discover/Discover.css';
 import { useTranslation } from 'react-i18next';
 import BioText from "./BioText";
+import { updateSavedUser } from '../utils/currentUser';
 import {
   FiArrowLeft,
   FiCamera,
@@ -48,7 +49,7 @@ const resolveMediaUrl = (url) => {
   const cleaned = url.trim().replace(/\\/g, '/');
 
   if (/^https?:\/\//i.test(cleaned)) {
-    return cleaned;
+    return /^http:\/\/(?!localhost|127\.)/i.test(cleaned) ? cleaned.replace(/^http:/i, 'https:') : cleaned;
   }
 
   const base = (apiUrl || '').replace(/\/+$/, '');
@@ -314,14 +315,12 @@ setLikes(likesMap);
           try {
             const saved = JSON.parse(localStorage.getItem('user') || 'null');
             if (saved && String(saved.id) === String(id)) {
-              localStorage.setItem(
-                'user',
-                JSON.stringify({ ...saved, profilePicture: data.profilePicture })
-              );
+              updateSavedUser({ profilePicture: data.profilePicture });
             }
           } catch {
             // ignore
           }
+          setProfileImageFailed(false);
 
           setProfileUser((previous) =>
             previous ? { ...previous, profilePicture: data.profilePicture } : previous

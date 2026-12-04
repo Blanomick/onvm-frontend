@@ -24,7 +24,9 @@ function resolveMediaUrl(value) {
   if (!value) return null;
 
   try {
+    if (/default-profile/i.test(value)) return null;
     const url = new URL(value, `${apiUrl}/`);
+    if (url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname)) url.protocol = "https:";
     return ["http:", "https:"].includes(url.protocol) ? url.href : null;
   } catch {
     return null;

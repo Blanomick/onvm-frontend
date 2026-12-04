@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import io from 'socket.io-client';
 import {
   FiArrowLeft as FaArrowLeft,
-  FiImage as FaImage,
  
   FiSend as FaPaperPlane,
   FiPhone as FaPhone,
@@ -11,6 +10,11 @@ import {
   FiChevronUp,
   FiChevronDown,
   FiX as FaTimes,
+  FiPlus,
+  FiCamera,
+  FiChevronDown as FiJump,
+  FiFileText,
+  FiMusic,
 } from "react-icons/fi";
 import {
   useMessageStatus,
@@ -27,6 +31,12 @@ import MessageActions from './chat/MessageActions';
 import ForwardSheet from './chat/ForwardSheet';
 import './chat/ChatExtras.css';
 import { showToast } from '../utils/toast';
+import AttachSheet from './chat/AttachSheet';
+import PollSheet from './chat/PollSheet';
+import ChatInfo from './chat/ChatInfo';
+import MessageBody from './chat/MessageBody';
+import './chat/ChatPlus.css';
+import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -60,10 +70,33 @@ function normalizeMessage(m) {
   return msg;
 }
 
+function dayLabel(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Aujourd’hui";
+  if (date.toDateString() === yesterday.toDateString()) return "Hier";
+  return date.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(date.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
+  });
+}
+
+function timeLabel(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
 const Chat = ({ currentUser }) => {
   const navigate = useNavigate();
   const calls = useCalls();
-const fileInputRef = useRef(null);
 const messagesEndRef = useRef(null);
 const messagesViewportRef = useRef(null);
 const sendLockRef = useRef(false);
@@ -105,7 +138,17 @@ activeChatRef.current = activeChatId;
       typing,
     });
   };
-  const [media, setMedia] = useState(null);
+  const [pending, setPending] = useState([]);
+  const [uploadState, setUploadState] = useState(null);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [viewer, setViewer] = useState(null);
+  const [showJump, setShowJump] = useState(false);
+  const galleryRef = useRef(null);
+  const cameraRef = useRef(null);
+  const docRef = useRef(null);
+  const audioRef = useRef(null);
   const [chatUser, setChatUser] = useState(null);
   const [groupMembers, setGroupMembers] = useState([]);
  
@@ -378,123 +421,156 @@ useEffect(() => {
     }, 100);
   };
 
-  const handlePickMedia = () => {
-    fileInputRef.current?.click();
-  };
+  // Envoie un message (texte, pièce jointe, sondage, position) au serveur
+  const postMessage = async (fields) => {
+    const formData = new FormData();
+    if (isGroup) formData.append("group_id", currentGroupId);
+    else formData.append("conversation_id", conversationId);
+    formData.append("sender_id", currentUser.id);
+    Object.entries(fields).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        formData.append(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+      }
+    });
 
-  const handleMediaChange = (e) => {
-    const file = e.target.files?.[0];
-
-    if (!file) return;
-
-    setMedia(file);
-  };
-
-
-  const handleSend = async () => {
-  if (editing) {
-    saveEdit();
-    return;
-  }
-  if (
-    sendLockRef.current ||
-    !currentUser?.id ||
-    (!content.trim() && !media)
-  ) {
-    return;
-  }
-
-  sendLockRef.current = true;
-  setSending(true);
-  setSendError("");
-
-  const originalContent = content;
-  const selectedMedia = media;
-  const destination = activeChatId;
-
-  const formData = new FormData();
-
-  if (isGroup) {
-    formData.append("group_id", currentGroupId);
-  } else {
-    formData.append("conversation_id", conversationId);
-  }
-
-  formData.append("sender_id", currentUser.id);
-  formData.append("content", originalContent.trim());
-  const replying = replyTo;
-  if (replying?.id) formData.append("reply_to_id", replying.id);
-
-  if (selectedMedia) {
-    formData.append("media", selectedMedia);
-  }
-
-  try {
     const token = localStorage.getItem("token");
-
     const response = await fetch(`${apiUrl}/api/messages/send`, {
       method: "POST",
-      headers: token
-        ? { Authorization: `Bearer ${token}` }
-        : {},
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
     });
-
     const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || "Le message n’a pas pu être envoyé.");
+    if (data?.id == null) throw new Error("Le serveur n’a pas confirmé le message.");
 
-    if (!response.ok) {
-      throw new Error(
-        data?.error || "Le message n’a pas pu être envoyé."
-      );
-    }
+    const savedMessage = normalizeMessage({ ...data, sender_id: data.sender_id ?? data.user_id });
+    setMessages((previous) =>
+      previous.some((message) => String(message.id) === String(savedMessage.id))
+        ? previous
+        : [...previous, savedMessage]
+    );
+    scrollToBottom();
+    return savedMessage;
+  };
 
-    if (data?.id == null) {
-      throw new Error("Le serveur n’a pas confirmé le message.");
-    }
-
-    // L’utilisateur peut avoir changé de discussion pendant l’envoi.
-    if (activeChatRef.current !== destination) {
+  const handleSend = async () => {
+    if (editing) {
+      saveEdit();
       return;
     }
+    if (sendLockRef.current || !currentUser?.id || (!content.trim() && !pending.length)) return;
 
-    const savedMessage = normalizeMessage({
-      ...data,
-      sender_id: data.sender_id ?? data.user_id,
-    });
+    sendLockRef.current = true;
+    setSending(true);
+    setSendError("");
 
-    // Socket.IO peut avoir déjà transmis ce même message.
-    setMessages((previous) => {
-      const exists = previous.some(
-        (message) => String(message.id) === String(savedMessage.id)
-      );
+    const originalContent = content;
+    const destination = activeChatId;
+    const replying = replyTo;
+    const files = pending;
 
-      return exists ? previous : [...previous, savedMessage];
-    });
-
-    // Ne pas effacer un nouveau brouillon saisi pendant l’envoi.
-    setContent((value) =>
-      value === originalContent ? "" : value
-    );
-
-    setMedia((value) =>
-      value === selectedMedia ? null : value
-    );
-
-    setReplyTo((value) => (value === replying ? null : value));
-
-    scrollToBottom();
-  } catch (error) {
-    if (activeChatRef.current === destination) {
-      setSendError(
-        error.message || "Envoi impossible. Réessaie."
-      );
+    try {
+      if (files.length) {
+        // Chaque fichier devient un message ; la légende va avec le dernier
+        setUploadState({ index: 0, total: files.length, percent: 0 });
+        for (let i = 0; i < files.length; i += 1) {
+          setUploadState({ index: i, total: files.length, percent: 0 });
+          const uploaded = await uploadChatFile(files[i].file, (loaded, total) =>
+            setUploadState({ index: i, total: files.length, percent: Math.round((loaded / (total || 1)) * 100) })
+          );
+          if (activeChatRef.current !== destination) return;
+          const last = i === files.length - 1;
+          await postMessage({
+            ...uploaded,
+            content: last ? originalContent.trim() : "",
+            reply_to_id: i === 0 && replying?.id ? replying.id : undefined,
+          });
+          setPending((list) => list.filter((item) => item !== files[i]));
+          URL.revokeObjectURL(files[i].preview);
+        }
+      } else {
+        await postMessage({
+          content: originalContent.trim(),
+          reply_to_id: replying?.id || undefined,
+        });
+      }
+      if (activeChatRef.current !== destination) return;
+      setContent((value) => (value === originalContent ? "" : value));
+      setReplyTo((value) => (value === replying ? null : value));
+    } catch (error) {
+      if (activeChatRef.current === destination) setSendError(error.message || "Envoi impossible. Réessaie.");
+    } finally {
+      sendLockRef.current = false;
+      setSending(false);
+      setUploadState(null);
     }
-  } finally {
-    sendLockRef.current = false;
-    setSending(false);
-  }
-};
- 
+  };
+
+  const addFiles = (fileList) => {
+    const files = Array.from(fileList || []).slice(0, 10);
+    const problems = files.map(checkFile).filter(Boolean);
+    if (problems.length) showToast(problems[0], "error");
+    const ok = files.filter((file) => !checkFile(file));
+    setPending((list) =>
+      [...list, ...ok.map((file) => ({ file, kind: kindOf(file), preview: URL.createObjectURL(file) }))].slice(0, 10)
+    );
+    setTimeout(() => textInputRef.current?.focus(), 50);
+  };
+
+  const pickAttachment = (id) => {
+    setAttachOpen(false);
+    if (id === "gallery") galleryRef.current?.click();
+    else if (id === "camera") cameraRef.current?.click();
+    else if (id === "document") docRef.current?.click();
+    else if (id === "audio") audioRef.current?.click();
+    else if (id === "poll") setPollOpen(true);
+    else if (id === "location") shareLocation();
+  };
+
+  const sendPoll = async ({ question, options, multiple }) => {
+    try {
+      await postMessage({ type: "poll", content: question, metadata: { options, multiple } });
+      return true;
+    } catch (error) {
+      showToast(error.message, "error");
+      return false;
+    }
+  };
+
+  const shareLocation = () => {
+    if (!navigator.geolocation) {
+      showToast("La localisation n’est pas disponible sur cet appareil.", "error");
+      return;
+    }
+    showToast("Recherche de ta position…");
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          await postMessage({
+            type: "location",
+            content: "Position partagée",
+            metadata: {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+              accuracy: position.coords.accuracy,
+            },
+          });
+        } catch (error) {
+          showToast(error.message, "error");
+        }
+      },
+      () => showToast("Autorise la localisation pour ONVM dans les réglages du téléphone.", "error"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  };
+
+  const vote = async (msg, option) => {
+    try {
+      applyUpdate(await msgApi(`/${msg.id}/vote`, "POST", { option }));
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
 
   /* ---------- Messagerie avancée ---------- */
   const msgApi = async (path, method, body = {}) => {
@@ -748,7 +824,7 @@ useEffect(() => {
   };
 
   return (
-    <div className="chat-page mobile-chat-page onvm-chat-refined">
+    <div className="chat-page mobile-chat-page onvm-chat-refined onvm-chat-v3">
       <header className="mobile-chat-header">
         <button
           type="button"
@@ -759,10 +835,19 @@ useEffect(() => {
           <FaArrowLeft />
         </button>
 
-        <div className="chat-header-profile">
+        <div
+          className="chat-header-profile is-clickable"
+          role="button"
+          tabIndex={0}
+          aria-label="Voir les infos de la discussion"
+          onClick={() => setInfoOpen(true)}
+          onKeyDown={(event) => event.key === "Enter" && setInfoOpen(true)}
+        >
 
           <div className="chat-avatar-stack">
-  {isGroup && groupMembers.length > 0 ? (
+  {isGroup && chatUser?.profilePicture ? (
+    <ProfileAvatar src={chatUser.profilePicture} name={title} size={40} />
+  ) : isGroup && groupMembers.length > 0 ? (
     groupMembers.slice(0, 3).map((member) => (
       <ProfileAvatar
         key={member.id}
@@ -911,6 +996,10 @@ useEffect(() => {
      <main
   className="mobile-chat-messages"
   ref={messagesViewportRef}
+  onScroll={(event) => {
+    const el = event.currentTarget;
+    setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 400);
+  }}
 >
         {messages.length === 0 && (
           <div className="chat-empty-state">
@@ -921,23 +1010,36 @@ useEffect(() => {
 
         {messages.map((msg, index) => {
           const isOwn = Number(msg.sender_id) === Number(currentUser.id);
+          const day = dayLabel(msg.created_at);
+          const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
+          const sameAuthorAsPrevious =
+            index > 0 &&
+            !showDay &&
+            String(messages[index - 1].sender_id) === String(msg.sender_id);
           const hasHtmlMedia =
             msg.content?.includes('<img') ||
             msg.content?.includes('<video') ||
             msg.content?.includes('<audio');
 
           return (
+           <React.Fragment key={`${msg.id}-${index}`}>
+           {showDay && (
+             <div className="onvm-day-sep">
+               <span>{day}</span>
+             </div>
+           )}
            <div
-  key={`${msg.id}-${index}`}
   className={`mobile-message-row ${isOwn ? "sent" : "received"} ${
     String(highlightId) === String(msg.id) ? "is-highlight" : ""
+  } ${sameAuthorAsPrevious ? "is-follow" : ""} ${
+    msg.media || msg.type === "poll" || msg.type === "location" ? "has-rich" : ""
   }`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
   {...gestures(msg)}
 >
              <div className="mobile-message-bubble">
-  {isGroup && !isOwn && (
+  {isGroup && !isOwn && !sameAuthorAsPrevious && (
     <strong className="group-message-author">
       {groupMembers.find(
         (member) => String(member.id) === String(msg.sender_id)
@@ -967,7 +1069,7 @@ useEffect(() => {
 
   {msg.deleted && <span className="onvm-msg-deleted">Message supprimé</span>}
 
-  {msg.content && !msg.deleted && (
+  {msg.content && !msg.deleted && !["poll", "location"].includes(msg.type) && (
                   <div className="message-html">
                     <MessageContent content={msg.content} toAbs={toAbs} />
                     {msg.edited && <span className="onvm-msg-edited">modifié</span>}
@@ -978,22 +1080,18 @@ useEffect(() => {
                   <VoiceMessageBubble src={msg.voice_url} isOwn={isOwn} />
                 )}
 
-                {msg.media && (
-                  <div className="message-media-preview">
-                    {msg.media.match(/\.(mp4|webm|mov)$/i) ? (
-                      <video src={toAbs(msg.media)} controls playsInline />
-                    ) : msg.media.match(/\.(mp3|ogg|webm|m4a)$/i) ? (
-                      <audio src={toAbs(msg.media)} controls />
-                    ) : (
-                      <img src={toAbs(msg.media)} alt="media" />
-                    )}
-                  </div>
-                )}
+                <MessageBody
+                  msg={msg}
+                  currentUserId={currentUser.id}
+                  onVote={vote}
+                  onOpenMedia={setViewer}
+                />
 
                 {hasHtmlMedia && (
   <span className="story-message-label">Story</span>
 )}
 
+<span className="onvm-msg-time">{timeLabel(msg.created_at)}</span>
 {isOwn &&
   Number.isSafeInteger(Number(msg.id)) &&
   Number(msg.id) > 0 && (
@@ -1022,18 +1120,56 @@ useEffect(() => {
                 </div>
               )}
             </div>
+           </React.Fragment>
           );
         })}
 
         <div ref={messagesEndRef} />
       </main>
 
-      {media && (
-        <div className="selected-media-pill">
-          <span>{media.name}</span>
-          <button type="button" onClick={() => setMedia(null)}>
-            <FaTimes />
-          </button>
+      {showJump && (
+        <button type="button" className="onvm-jump" aria-label="Aller aux derniers messages" onClick={scrollToBottom}>
+          <FiJump />
+        </button>
+      )}
+
+      {pending.length > 0 && (
+        <div className="onvm-pending">
+          {pending.map((item) => (
+            <div key={item.preview} className={`onvm-pending__item is-${item.kind}`}>
+              {item.kind === "image" ? (
+                <img src={item.preview} alt="" />
+              ) : item.kind === "video" ? (
+                <video src={item.preview} muted preload="metadata" />
+              ) : (
+                <span className="onvm-pending__file">
+                  {item.kind === "audio" ? <FiMusic /> : <FiFileText />}
+                  <small>{item.file.name}</small>
+                  <small>{formatSize(item.file.size)}</small>
+                </span>
+              )}
+              {!sending && (
+                <button
+                  type="button"
+                  aria-label="Retirer"
+                  onClick={() => {
+                    URL.revokeObjectURL(item.preview);
+                    setPending((list) => list.filter((entry) => entry !== item));
+                  }}
+                >
+                  <FaTimes />
+                </button>
+              )}
+            </div>
+          ))}
+          {uploadState && (
+            <div className="onvm-pending__progress" role="status">
+              <span style={{ width: `${uploadState.percent}%` }} />
+              <small>
+                Envoi {uploadState.index + 1}/{uploadState.total} · {uploadState.percent}%
+              </small>
+            </div>
+          )}
         </div>
       )}
 
@@ -1095,63 +1231,103 @@ useEffect(() => {
   />
 )}
 
-<footer className="mobile-chat-input-bar">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,video/*,audio/*"
-          hidden
-          onChange={handleMediaChange}
-        />
+<input ref={galleryRef} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+<input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+<input ref={docRef} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+<input ref={audioRef} type="file" accept="audio/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 
+<footer className="mobile-chat-input-bar onvm-composer">
         <button
           type="button"
-          className="chat-tool-btn"
-          onClick={handlePickMedia}
-          aria-label="Ajouter un média"
+          className={`onvm-composer__plus ${attachOpen ? "is-open" : ""}`}
+          onClick={() => setAttachOpen((open) => !open)}
+          aria-label="Joindre un fichier, un sondage ou une position"
+          disabled={Boolean(editing)}
         >
-          <FaImage />
+          <FiPlus />
         </button>
 
-       <VoiceNoteButton
-  key={activeChatId}
-  chatId={activeChatId}
-  currentUser={currentUser}
-  onSent={handleVoiceSent}
-/>
+        <div className="onvm-composer__field">
+          <textarea
+            ref={textInputRef}
+            className="mobile-chat-text-input"
+            rows={1}
+            placeholder={editing ? "Modifier le message…" : pending.length ? "Ajouter une légende…" : "Message"}
+            value={content}
+            onChange={(e) => {
+              setContent(e.target.value);
+              e.target.style.height = "auto";
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
+              signalTyping(Boolean(e.target.value.trim()));
+            }}
+            onBlur={() => signalTyping(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+                e.preventDefault();
+                signalTyping(false);
+                handleSend();
+              }
+            }}
+          />
+          {!content.trim() && !pending.length && !editing && (
+            <button type="button" className="onvm-composer__cam" aria-label="Prendre une photo" onClick={() => cameraRef.current?.click()}>
+              <FiCamera />
+            </button>
+          )}
+        </div>
 
-        <input
-          ref={textInputRef}
-          className="mobile-chat-text-input"
-          type="text"
-          placeholder={editing ? "Modifier le message…" : "Message..."}
-          value={content}
-          onChange={(e) => {
-            setContent(e.target.value);
-            signalTyping(Boolean(e.target.value.trim()));
-          }}
-          onBlur={() => signalTyping(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+        {content.trim() || pending.length || editing ? (
+          <button
+            type="button"
+            className="chat-send-btn onvm-composer__send"
+            onClick={() => {
               signalTyping(false);
               handleSend();
-            }
-          }}
-        />
-
-        <button
-          type="button"
-          className="chat-send-btn"
-          onClick={() => {
-            signalTyping(false);
-            handleSend();
-          }}
-          disabled={sending || (!content.trim() && (!media || Boolean(editing)))}
-          aria-label="Envoyer"
-        >
-          <FaPaperPlane />
-        </button>
+            }}
+            disabled={sending || (!content.trim() && (!pending.length || Boolean(editing)))}
+            aria-label="Envoyer"
+          >
+            <FaPaperPlane />
+          </button>
+        ) : (
+          <VoiceNoteButton
+            key={activeChatId}
+            chatId={activeChatId}
+            groupId={currentGroupId}
+            currentUser={currentUser}
+            onSent={handleVoiceSent}
+          />
+        )}
       </footer>
+
+      {attachOpen && <AttachSheet onPick={pickAttachment} onClose={() => setAttachOpen(false)} />}
+      {pollOpen && <PollSheet onSend={sendPoll} onClose={() => setPollOpen(false)} />}
+      {infoOpen && (
+        <ChatInfo
+          isGroup={isGroup}
+          groupId={currentGroupId}
+          conversationId={conversationId}
+          chatUser={chatUser}
+          currentUser={currentUser}
+          onClose={() => setInfoOpen(false)}
+          onOpenMedia={setViewer}
+          onSearch={() => setSearchOpen(true)}
+          onGroupUpdated={(group) =>
+            setChatUser((user) => ({ ...user, username: group.name, profilePicture: group.profile_photo }))
+          }
+        />
+      )}
+      {viewer && (
+        <div className="onvm-viewer" role="dialog" aria-label="Photo" onClick={() => setViewer(null)}>
+          <button type="button" aria-label="Fermer" onClick={() => setViewer(null)}>
+            <FaTimes />
+          </button>
+          <img src={viewer.url} alt="" onClick={(e) => e.stopPropagation()} />
+          <a href={viewer.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+            Ouvrir / télécharger
+          </a>
+        </div>
+      )}
     </div>
   );
 };
