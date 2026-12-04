@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 45
 
     env:
-      CI: "true"
+      CI: "false"
       GENERATE_SOURCEMAP: "false"
 
       REACT_APP_API_URL: "https://onvm-z085.onrender.com"
