@@ -13,7 +13,6 @@ import CreateCommunity from './components/CreateCommunity';
 import MainNavigation from './components/MainNavigation';
 import LivesHome from './components/live/LivesHome';
 import LiveRoom from './components/live/LiveRoom';
-import Banner from './components/Banner';
 import EditBio from './components/EditBio';
 import Download from './components/Download';
 import LanguageSettings from './components/LanguageSettings';
@@ -72,7 +71,6 @@ function readSavedUser() {
 const App = () => {
   const [user, setUser] = useState(readSavedUser); // Stocke l'utilisateur connecté
   const [isAdmin, setIsAdmin] = useState(false); // Indique si l'utilisateur est administrateur
-const [showBanner, setShowBanner] = useState(true);
 const [language, setLanguage] = useState(localStorage.getItem('language') || 'fr');
 const currentUser = user;
 
@@ -86,13 +84,6 @@ const currentUser = user;
   setIsAdmin(false);
 };
 
-React.useEffect(() => {
-  const timer = setTimeout(() => {
-    setShowBanner(false);
-  }, 5000); // 5 secondes
-
-  return () => clearTimeout(timer);
-}, []);
 
 
   // Fonction pour gérer la connexion de l'utilisateur et administrateur
@@ -107,7 +98,6 @@ React.useEffect(() => {
     <MessagingProvider currentUser={user}>
     <CallProvider currentUser={currentUser}>
       <div>
-        {showBanner && <Banner />}
 
 
 

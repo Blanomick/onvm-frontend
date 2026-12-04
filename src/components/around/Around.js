@@ -6,6 +6,7 @@ import ShareSheet from "../ShareSheet";
 import PostCard from "../discover/PostCard";
 import { avatarUrl, connectLives, request } from "../live/liveSocket";
 import "./Around.css";
+import { checkSession } from "../../utils/session";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -70,11 +71,16 @@ export default function Around({ user }) {
   // Moment du jour
   useEffect(() => {
     let stopped = false;
+    // En cas de souci (hors ligne, session), la carte s'affiche quand même
+    const fallback = { state: "waiting", count: 0, streak: 0 };
     const load = () =>
       fetch(`${apiUrl}/api/moments/today`, { headers: authHeaders() })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data) => !stopped && data && setMoment(data))
-        .catch(() => undefined);
+        .then((response) => {
+          if (response.status === 401) checkSession({ force: true });
+          return response.ok ? response.json() : null;
+        })
+        .then((data) => !stopped && setMoment((current) => data || current || fallback))
+        .catch(() => !stopped && setMoment((current) => current || fallback));
     load();
     const refresh = setInterval(load, 60000);
     const tick = setInterval(() => setNow(Date.now()), 1000);

@@ -8,6 +8,7 @@ import React, {
 import { io } from "socket.io-client";
 import "./Calls.css";
 import CallScreen from "./CallScreen";
+import { checkSession } from "../../utils/session";
 const SERVER_URL = (
   process.env.REACT_APP_WEBSOCKET_URL ||
   process.env.REACT_APP_API_URL ||
@@ -959,10 +960,15 @@ useEffect(() => {
     });
 
     socket.on("connect_error", (error) => {
-      if (!disposed) {
-        setReady(false);
-        setNotice(error.message || "Connexion aux appels impossible.");
+      if (disposed) return;
+      setReady(false);
+      // Clé refusée : on vérifie la session (renouvellement ou retour à la
+      // connexion) au lieu d'afficher le message en boucle.
+      if (/session|reconnecte/i.test(error.message || "")) {
+        checkSession({ force: true });
+        return;
       }
+      // Simple coupure réseau : pas de message, la reconnexion est automatique
     });
 
     socket.on("disconnect", () => {

@@ -54,7 +54,11 @@ const Auth = ({ onLogin }) => {
   const location = useLocation();
 
   useEffect(() => {
-    const ref = new URLSearchParams(location.search).get('ref');
+    const params = new URLSearchParams(location.search);
+    if (params.get('session') === 'expired') {
+      setError('Ta session a expiré. Reconnecte-toi pour continuer.');
+    }
+    const ref = params.get('ref');
 
     if (ref) {
       setReferralCode(ref);
