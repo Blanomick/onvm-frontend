@@ -1,0 +1,92 @@
+import React, { useEffect, useState } from "react";
+import {
+  FiCopy,
+  FiCornerUpLeft,
+  FiEdit2,
+  FiMapPin,
+  FiShare,
+  FiTrash2,
+} from "react-icons/fi";
+import "./ChatExtras.css";
+
+export const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+// Appui long sur un message : réactions + actions
+export default function MessageActions({ message, isOwn, onClose, onReact, onReply, onForward, onCopy, onPin, onEdit, onDelete }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    const onKey = (event) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const myReaction = (message.reactions || []).find((r) => r.mine)?.emoji;
+  const canEdit =
+    isOwn &&
+    !message.deleted &&
+    (message.type || "text") === "text" &&
+    Boolean(message.content) &&
+    Date.now() - new Date(message.created_at).getTime() < EDIT_WINDOW_MS;
+  const text = message.content ? String(message.content).replace(/<[^>]*>/g, " ").trim() : "";
+
+  const actions = [
+    { id: "reply", label: "Répondre", icon: <FiCornerUpLeft />, run: onReply },
+    { id: "forward", label: "Transférer", icon: <FiShare />, run: onForward },
+    text && { id: "copy", label: "Copier", icon: <FiCopy />, run: onCopy },
+    { id: "pin", label: message.pinned ? "Désépingler" : "Épingler", icon: <FiMapPin />, run: onPin },
+    canEdit && { id: "edit", label: "Modifier", hint: "15 min", icon: <FiEdit2 />, run: onEdit },
+  ].filter(Boolean);
+
+  return (
+    <div
+      className="onvm-msg-actions__backdrop"
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <div className="onvm-msg-actions" role="dialog" aria-label="Actions sur le message">
+        {!message.deleted && (
+          <div className="onvm-msg-actions__reactions" role="group" aria-label="Réagir">
+            {REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                className={myReaction === emoji ? "is-active" : ""}
+                aria-pressed={myReaction === emoji}
+                aria-label={`Réagir ${emoji}`}
+                onClick={() => onReact(emoji)}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {text && <p className="onvm-msg-actions__preview">{text.slice(0, 160)}</p>}
+
+        {!message.deleted && (
+          <div className="onvm-msg-actions__list" role="menu">
+            {actions.map((action) => (
+              <button key={action.id} type="button" role="menuitem" onClick={action.run}>
+                <span>{action.label}</span>
+                {action.hint && <small>{action.hint}</small>}
+                {action.icon}
+              </button>
+            ))}
+            {isOwn && (
+              <button
+                type="button"
+                role="menuitem"
+                className="is-danger"
+                onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}
+              >
+                <span>{confirmDelete ? "Confirmer : supprimer pour tous" : "Supprimer pour tous"}</span>
+                <FiTrash2 />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

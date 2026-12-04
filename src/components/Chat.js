@@ -7,7 +7,9 @@ import {
   FiSend as FaPaperPlane,
   FiPhone as FaPhone,
   FiVideo as FaVideo,
-  FiMoreHorizontal as FaEllipsisH,
+  FiSearch,
+  FiChevronUp,
+  FiChevronDown,
   FiX as FaTimes,
 } from "react-icons/fi";
 import {
@@ -21,6 +23,10 @@ import VoiceMessageBubble from './VoiceMessageBubble';
 import MessageContent from './MessageContent';
 import { VoiceNoteButton, useCalls } from "./calls";
 import './Chat.css';
+import MessageActions from './chat/MessageActions';
+import ForwardSheet from './chat/ForwardSheet';
+import './chat/ChatExtras.css';
+import { showToast } from '../utils/toast';
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -105,6 +111,19 @@ activeChatRef.current = activeChatId;
  
  const [sending, setSending] = useState(false);
 const [sendError, setSendError] = useState("");
+
+  // Messagerie avancée
+  const [replyTo, setReplyTo] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [actionFor, setActionFor] = useState(null);
+  const [forwardFor, setForwardFor] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchIndex, setSearchIndex] = useState(0);
+  const [highlightId, setHighlightId] = useState(null);
+  const [pinIndex, setPinIndex] = useState(0);
+  const pressRef = useRef(null);
+  const textInputRef = useRef(null);
 const messageStatus = useMessageStatus({
   isGroup,
   chatId: isGroup ? currentGroupId : conversationId,
@@ -184,6 +203,19 @@ const messageStatus = useMessageStatus({
   socket.on("chat:message", handleIncomingMessage);
   socket.on("chat:typing", handleTyping);
 
+  // Message modifié, supprimé, épinglé ou nouvelle réaction
+  const handleUpdate = (message) => {
+    if (message?.id == null) return;
+    setMessages((previous) =>
+      previous.map((item) =>
+        String(item.id) === String(message.id)
+          ? normalizeMessage({ ...item, ...message, sender_id: message.sender_id ?? item.sender_id })
+          : item
+      )
+    );
+  };
+  socket.on("chat:update", handleUpdate);
+
   if (socket.connected) {
     joinChat();
   }
@@ -192,6 +224,7 @@ const messageStatus = useMessageStatus({
     socket.off("connect", joinChat);
     socket.off("chat:message", handleIncomingMessage);
     socket.off("chat:typing", handleTyping);
+    socket.off("chat:update", handleUpdate);
     Object.values(typingTimers).forEach(clearTimeout);
     setTypingUsers({});
 
@@ -359,6 +392,10 @@ useEffect(() => {
 
 
   const handleSend = async () => {
+  if (editing) {
+    saveEdit();
+    return;
+  }
   if (
     sendLockRef.current ||
     !currentUser?.id ||
@@ -385,6 +422,8 @@ useEffect(() => {
 
   formData.append("sender_id", currentUser.id);
   formData.append("content", originalContent.trim());
+  const replying = replyTo;
+  if (replying?.id) formData.append("reply_to_id", replying.id);
 
   if (selectedMedia) {
     formData.append("media", selectedMedia);
@@ -441,6 +480,8 @@ useEffect(() => {
       value === selectedMedia ? null : value
     );
 
+    setReplyTo((value) => (value === replying ? null : value));
+
     scrollToBottom();
   } catch (error) {
     if (activeChatRef.current === destination) {
@@ -454,6 +495,191 @@ useEffect(() => {
   }
 };
  
+
+  /* ---------- Messagerie avancée ---------- */
+  const msgApi = async (path, method, body = {}) => {
+    const token = localStorage.getItem("token");
+    const response = await fetch(
+      `${apiUrl}/api/messages${path}?userId=${encodeURIComponent(currentUser.id)}`,
+      {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ ...body, userId: currentUser.id }),
+      }
+    );
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || "Action impossible.");
+    return data;
+  };
+
+  const applyUpdate = (message) => {
+    if (message?.id == null) return;
+    setMessages((previous) =>
+      previous.map((item) =>
+        String(item.id) === String(message.id)
+          ? normalizeMessage({ ...item, ...message, sender_id: message.sender_id ?? item.sender_id })
+          : item
+      )
+    );
+  };
+
+  const authorName = (msg) => {
+    if (!msg) return "";
+    if (Number(msg.sender_id) === Number(currentUser.id)) return "Toi";
+    if (isGroup) {
+      return (
+        groupMembers.find((member) => String(member.id) === String(msg.sender_id))?.username ||
+        msg.username ||
+        "Membre"
+      );
+    }
+    return chatUser?.username || "Contact";
+  };
+
+  const plainText = (msg) =>
+    msg?.deleted
+      ? "Message supprimé"
+      : msg?.type === "voice"
+      ? "Message vocal"
+      : String(msg?.content || "").replace(/<[^>]*>/g, " ").trim() || (msg?.media ? "Photo ou vidéo" : "");
+
+  const scrollToMessage = (messageId) => {
+    const element = messagesViewportRef.current?.querySelector(`[data-receipt-id="${messageId}"]`);
+    if (!element) {
+      showToast("Ce message n’est plus chargé.");
+      return;
+    }
+    element.scrollIntoView({ block: "center", behavior: "smooth" });
+    setHighlightId(messageId);
+    setTimeout(() => setHighlightId((value) => (value === messageId ? null : value)), 1500);
+  };
+
+  const startReply = (msg) => {
+    setEditing(null);
+    setReplyTo(msg);
+    setActionFor(null);
+    setTimeout(() => textInputRef.current?.focus(), 50);
+  };
+
+  const react = async (msg, emoji) => {
+    setActionFor(null);
+    try {
+      applyUpdate(await msgApi(`/${msg.id}/react`, "POST", { emoji }));
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
+  const togglePin = async (msg) => {
+    setActionFor(null);
+    try {
+      const updated = await msgApi(`/${msg.id}/pin`, "POST");
+      applyUpdate(updated);
+      showToast(updated.pinned ? "Message épinglé" : "Message désépinglé", "success");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
+  const removeMessage = async (msg) => {
+    setActionFor(null);
+    try {
+      applyUpdate(await msgApi(`/${msg.id}`, "DELETE"));
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
+  const startEdit = (msg) => {
+    setActionFor(null);
+    setReplyTo(null);
+    setEditing(msg);
+    setContent(plainText(msg));
+    setTimeout(() => textInputRef.current?.focus(), 50);
+  };
+
+  const saveEdit = async () => {
+    const text = content.trim();
+    if (!editing || !text) return;
+    try {
+      applyUpdate(await msgApi(`/${editing.id}`, "PUT", { content: text }));
+      setEditing(null);
+      setContent("");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
+  const copyMessage = async (msg) => {
+    setActionFor(null);
+    try {
+      await navigator.clipboard.writeText(plainText(msg));
+      showToast("Message copié", "success");
+    } catch {
+      showToast("Copie impossible", "error");
+    }
+  };
+
+  const forwardTo = async (target) => {
+    try {
+      await msgApi(`/${forwardFor.id}/forward`, "POST", target);
+      return true;
+    } catch (error) {
+      showToast(error.message, "error");
+      return false;
+    }
+  };
+
+  // Appui long = actions ; glisser vers la droite = répondre
+  const gestures = (msg) => ({
+    onPointerDown: (event) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      const press = { id: msg.id, x: event.clientX, y: event.clientY, dx: 0, moved: false };
+      press.timer = setTimeout(() => {
+        if (pressRef.current === press && !press.moved) {
+          press.opened = true;
+          navigator.vibrate?.(12);
+          setActionFor(msg);
+        }
+      }, 450);
+      pressRef.current = press;
+    },
+    onPointerMove: (event) => {
+      const press = pressRef.current;
+      if (!press || press.id !== msg.id) return;
+      const dx = event.clientX - press.x;
+      const dy = event.clientY - press.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+        press.moved = true;
+        clearTimeout(press.timer);
+      }
+      if (dx > 0 && Math.abs(dy) < 30 && !msg.deleted) {
+        press.dx = dx;
+        event.currentTarget.style.transform = `translateX(${Math.min(dx, 80)}px)`;
+      }
+    },
+    onPointerUp: (event) => {
+      const press = pressRef.current;
+      pressRef.current = null;
+      if (!press) return;
+      clearTimeout(press.timer);
+      event.currentTarget.style.transform = "";
+      if (press.dx > 60 && !msg.deleted) startReply(msg);
+    },
+    onPointerCancel: (event) => {
+      const press = pressRef.current;
+      pressRef.current = null;
+      if (press) clearTimeout(press.timer);
+      event.currentTarget.style.transform = "";
+    },
+    onContextMenu: (event) => {
+      event.preventDefault();
+      setActionFor(msg);
+    },
+  });
 
   const handleVoiceSent = (payload) => {
   if (!payload?.id) return;
@@ -492,6 +718,34 @@ useEffect(() => {
   const title = isGroup
     ? chatUser?.username || `Groupe #${currentGroupId}`
     : chatUser?.username || `Utilisateur #${conversationId}`;
+
+  const pinnedMessages = messages.filter((msg) => msg.pinned && !msg.deleted);
+  const pinnedShown = pinnedMessages.length
+    ? pinnedMessages[(pinnedMessages.length - 1 - (pinIndex % pinnedMessages.length) + pinnedMessages.length) % pinnedMessages.length]
+    : null;
+
+  const searchTerm = searchQuery.trim().toLowerCase();
+  const searchMatches = searchTerm
+    ? messages.filter((msg) => !msg.deleted && plainText(msg).toLowerCase().includes(searchTerm))
+    : [];
+
+  const goToMatch = (step) => {
+    if (!searchMatches.length) return;
+    const next = (searchIndex + step + searchMatches.length) % searchMatches.length;
+    setSearchIndex(next);
+    scrollToMessage(searchMatches[searchMatches.length - 1 - next].id);
+  };
+
+  const groupReactions = (msg) => {
+    const groups = new Map();
+    (msg.reactions || []).forEach((reaction) => {
+      const current = groups.get(reaction.emoji) || { emoji: reaction.emoji, count: 0, mine: false };
+      current.count += 1;
+      if (Number(reaction.userId) === Number(currentUser.id)) current.mine = true;
+      groups.set(reaction.emoji, current);
+    });
+    return [...groups.values()];
+  };
 
   return (
     <div className="chat-page mobile-chat-page onvm-chat-refined">
@@ -566,23 +820,7 @@ useEffect(() => {
   : "Conversation"}
   </span>
 
-  <small
-    role="status"
-    style={{
-      display: "block",
-      marginTop: 4,
-      fontSize: 11,
-      color: calls?.ready && !isGroup ? "#198754" : "#c62828",
-    }}
-  >
-    {!calls
-      ? "Gestionnaire d’appels absent"
-      : isGroup
-        ? "Appels de groupe indisponibles"
-        : !calls.ready
-          ? "Serveur d’appels non connecté"
-          : "Appels prêts"}
-  </small>
+
 </div>
         </div>
 
@@ -612,12 +850,61 @@ useEffect(() => {
           <button
             type="button"
             className="chat-header-icon"
-            aria-label="Options"
+            aria-label="Rechercher dans la discussion"
+            aria-pressed={searchOpen}
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              setSearchQuery("");
+              setSearchIndex(0);
+            }}
           >
-            <FaEllipsisH />
+            <FiSearch />
           </button>
         </div>
       </header>
+
+      {searchOpen && (
+        <div className="onvm-chat-search">
+          <input
+            autoFocus
+            value={searchQuery}
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              setSearchIndex(0);
+            }}
+            onKeyDown={(event) => event.key === "Enter" && goToMatch(event.shiftKey ? -1 : 1)}
+            placeholder="Rechercher dans la discussion"
+            aria-label="Rechercher dans la discussion"
+          />
+          {searchTerm && (
+            <small>
+              {searchMatches.length ? `${searchIndex + 1}/${searchMatches.length}` : "0 résultat"}
+            </small>
+          )}
+          <button type="button" aria-label="Résultat précédent" onClick={() => goToMatch(1)}>
+            <FiChevronUp />
+          </button>
+          <button type="button" aria-label="Résultat suivant" onClick={() => goToMatch(-1)}>
+            <FiChevronDown />
+          </button>
+        </div>
+      )}
+
+      {pinnedShown && !searchOpen && (
+        <button
+          type="button"
+          className="onvm-chat-pinned"
+          onClick={() => {
+            scrollToMessage(pinnedShown.id);
+            setPinIndex((value) => value + 1);
+          }}
+        >
+          <strong>
+            Épinglé{pinnedMessages.length > 1 ? ` (${pinnedMessages.length})` : ""}
+          </strong>
+          <span>{plainText(pinnedShown)}</span>
+        </button>
+      )}
 
       
 
@@ -642,9 +929,12 @@ useEffect(() => {
           return (
            <div
   key={`${msg.id}-${index}`}
-  className={`mobile-message-row ${isOwn ? "sent" : "received"}`}
+  className={`mobile-message-row ${isOwn ? "sent" : "received"} ${
+    String(highlightId) === String(msg.id) ? "is-highlight" : ""
+  }`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
+  {...gestures(msg)}
 >
              <div className="mobile-message-bubble">
   {isGroup && !isOwn && (
@@ -655,9 +945,32 @@ useEffect(() => {
     </strong>
   )}
 
-  {msg.content && (
+  {msg.forwarded && !msg.deleted && <span className="onvm-msg-flag">Transféré</span>}
+
+  {msg.reply_to && !msg.deleted && (
+    <button
+      type="button"
+      className="onvm-msg-quote"
+      onClick={(event) => {
+        event.stopPropagation();
+        scrollToMessage(msg.reply_to.id);
+      }}
+    >
+      <strong>
+        {Number(msg.reply_to.sender_id) === Number(currentUser.id)
+          ? "Toi"
+          : msg.reply_to.username || "Message"}
+      </strong>
+      <span>{msg.reply_to.text}</span>
+    </button>
+  )}
+
+  {msg.deleted && <span className="onvm-msg-deleted">Message supprimé</span>}
+
+  {msg.content && !msg.deleted && (
                   <div className="message-html">
                     <MessageContent content={msg.content} toAbs={toAbs} />
+                    {msg.edited && <span className="onvm-msg-edited">modifié</span>}
                   </div>
                 )}
 
@@ -691,6 +1004,23 @@ useEffect(() => {
     />
   )}
               </div>
+
+              {groupReactions(msg).length > 0 && (
+                <div className="onvm-msg-reactions">
+                  {groupReactions(msg).map((reaction) => (
+                    <button
+                      key={reaction.emoji}
+                      type="button"
+                      className={reaction.mine ? "is-mine" : ""}
+                      aria-label={`${reaction.emoji} ${reaction.count}`}
+                      onClick={() => react(msg, reaction.emoji)}
+                    >
+                      {reaction.emoji}
+                      {reaction.count > 1 && <b>{reaction.count}</b>}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
@@ -711,6 +1041,58 @@ useEffect(() => {
   <p className="chat-send-error" role="alert">
     {sendError}
   </p>
+)}
+
+{(replyTo || editing) && (
+  <div className="onvm-compose-context">
+    <div>
+      <strong>{editing ? "Modifier le message" : `Réponse à ${authorName(replyTo)}`}</strong>
+      <span>{plainText(editing || replyTo)}</span>
+    </div>
+    <button
+      type="button"
+      aria-label="Annuler"
+      onClick={() => {
+        if (editing) setContent("");
+        setEditing(null);
+        setReplyTo(null);
+      }}
+    >
+      <FaTimes />
+    </button>
+  </div>
+)}
+
+{actionFor && (
+  <MessageActions
+    message={{
+      ...actionFor,
+      reactions: (actionFor.reactions || []).map((reaction) => ({
+        ...reaction,
+        mine: Number(reaction.userId) === Number(currentUser.id),
+      })),
+    }}
+    isOwn={Number(actionFor.sender_id) === Number(currentUser.id)}
+    onClose={() => setActionFor(null)}
+    onReact={(emoji) => react(actionFor, emoji)}
+    onReply={() => startReply(actionFor)}
+    onForward={() => {
+      setForwardFor(actionFor);
+      setActionFor(null);
+    }}
+    onCopy={() => copyMessage(actionFor)}
+    onPin={() => togglePin(actionFor)}
+    onEdit={() => startEdit(actionFor)}
+    onDelete={() => removeMessage(actionFor)}
+  />
+)}
+
+{forwardFor && (
+  <ForwardSheet
+    userId={currentUser.id}
+    onPick={forwardTo}
+    onClose={() => setForwardFor(null)}
+  />
 )}
 
 <footer className="mobile-chat-input-bar">
@@ -739,9 +1121,10 @@ useEffect(() => {
 />
 
         <input
+          ref={textInputRef}
           className="mobile-chat-text-input"
           type="text"
-          placeholder="Message..."
+          placeholder={editing ? "Modifier le message…" : "Message..."}
           value={content}
           onChange={(e) => {
             setContent(e.target.value);
@@ -763,7 +1146,7 @@ useEffect(() => {
             signalTyping(false);
             handleSend();
           }}
-          disabled={sending || (!content.trim() && !media)}
+          disabled={sending || (!content.trim() && (!media || Boolean(editing)))}
           aria-label="Envoyer"
         >
           <FaPaperPlane />
