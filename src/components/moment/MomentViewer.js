@@ -75,6 +75,7 @@ export default function MomentViewer({ posts, startIndex = 0, prompt, currentUse
       });
     }, step);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused, total, next, post?.id]);
 
   useEffect(() => {

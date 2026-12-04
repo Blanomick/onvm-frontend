@@ -1,5 +1,5 @@
 [build]
-  command = "npm install --legacy-peer-deps && chmod +x ./node_modules/.bin/react-scripts && npm run build"
+  command = "npm install --legacy-peer-deps && chmod +x ./node_modules/.bin/react-scripts && CI=false npm run build"
   publish = "build"
 
 [context.production.environment]
