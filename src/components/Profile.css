@@ -1392,3 +1392,39 @@ textarea {
     border-radius: 0 0 28px 28px;
   }
 }
+
+/* Supprimer une publication depuis la grille */
+.onvm-profile-tile-wrap {
+  position: relative;
+}
+
+.onvm-profile-tile-wrap .onvm-profile-tile {
+  display: block;
+  width: 100%;
+}
+
+.onvm-profile-tile-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 10, 11, 0.62);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.onvm-profile-tile-delete:active {
+  background: #d12a4a;
+}

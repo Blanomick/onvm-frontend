@@ -393,8 +393,10 @@ const handleDeletePost = async (postId) => {
   if (!confirmDelete) return;
 
   try {
+    const token = localStorage.getItem('token');
     const response = await fetch(`${apiUrl}/api/publications/${postId}?userId=${currentUser.id}`, {
       method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
 
     if (response.ok) {
@@ -994,8 +996,8 @@ console.log("🧪 Retweets :", retweets);
                 {posts.map((post) => {
                   const thumb = postThumb(post);
                   return (
+                    <div key={post.id} className="onvm-profile-tile-wrap">
                     <button
-                      key={post.id}
                       type="button"
                       className="onvm-profile-tile"
                       onClick={() => openPost(post.id)}
@@ -1017,6 +1019,18 @@ console.log("🧪 Retweets :", retweets);
                         </span>
                       )}
                     </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        className="onvm-profile-tile-delete"
+                        onClick={() => handleDeletePost(post.id)}
+                        aria-label="Supprimer cette publication"
+                        title="Supprimer cette publication"
+                      >
+                        ✕
+                      </button>
+                    )}
+                    </div>
                   );
                 })}
               </div>
