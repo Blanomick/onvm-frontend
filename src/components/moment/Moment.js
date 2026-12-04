@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiArrowLeft, FiBell, FiCamera, FiLock, FiRefreshCw, FiZap } from "react-icons/fi";
+import { FiArrowLeft, FiBell, FiCamera, FiLock, FiRefreshCw, FiZap, FiImage, FiMusic, FiVolume2, FiVolumeX, FiX, FiShare2 } from "react-icons/fi";
+import MusicSheet, { Cover } from "./MusicSheet";
+import { playMusic, stopMusic, onMusicChange, playingKey } from "./music";
 import BottomNav from "../BottomNav";
 import { getUploadSignature, uploadToCloudinary } from "../../utils/cloudinaryUpload";
 import { showToast } from "../../utils/toast";
@@ -69,6 +71,100 @@ async function shrinkImage(file, max = 1440) {
   }
 }
 
+function isToday(file) {
+  const t = Number(file?.lastModified) || 0;
+  if (!t) return true;
+  return new Date(t).toDateString() === new Date().toDateString();
+}
+
+function kindOfFile(file) {
+  const t = String(file?.type || "");
+  if (t.startsWith("video/") || /\.(mp4|mov|webm|3gp|mkv)$/i.test(file?.name || "")) return "video";
+  if (t.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file?.name || "")) return "image";
+  return null;
+}
+
+// Photo partagée depuis Snapchat, la galerie… (appli Android)
+export const SHARED_KEY = "onvm_shared";
+async function readSharedFile() {
+  let shared = null;
+  try {
+    shared = JSON.parse(localStorage.getItem(SHARED_KEY) || "null");
+  } catch {
+    shared = null;
+  }
+  if (!shared?.path) return null;
+  localStorage.removeItem(SHARED_KEY);
+  if (Date.now() - Number(shared.at || 0) > 30 * 60 * 1000) return null;
+  const cap = window.Capacitor;
+  const src = cap?.convertFileSrc ? cap.convertFileSrc(`file://${shared.path}`) : null;
+  if (!src) return null;
+  const response = await fetch(src);
+  const blob = await response.blob();
+  const file = new File([blob], shared.name || "partage", { type: shared.type || blob.type, lastModified: Date.now() });
+  return { file, from: /snap/i.test(`${shared.from || ""} ${shared.name || ""}`) ? "Snapchat" : "une autre appli" };
+}
+
+// Petit autocollant musique (sur la photo / la carte)
+function MusicSticker({ music, playKey, compact }) {
+  const [playing, setPlaying] = useState(playingKey() === playKey);
+  useEffect(() => onMusicChange((key) => setPlaying(key === playKey)), [playKey]);
+  if (!music) return null;
+  return (
+    <button
+      type="button"
+      className={`onvm-music-sticker ${playing ? "is-playing" : ""} ${compact ? "is-compact" : ""}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (playing) stopMusic();
+        else playMusic(music, { key: playKey });
+      }}
+      aria-label={playing ? "Couper la musique" : `Écouter ${music.title}`}
+    >
+      <span className="onvm-music-sticker__disc">
+        {music.cover ? <img src={music.cover} alt="" /> : <FiMusic />}
+      </span>
+      <span className="onvm-music-sticker__text">
+        <b>{music.title}</b>
+        {!compact && <small>{music.artist}</small>}
+      </span>
+    </button>
+  );
+}
+
+// Forme du son (décorative) + choix du passage de 15 s
+function SegmentPicker({ music, onChange }) {
+  const total = 30;
+  const length = Math.min(15, total);
+  const bars = React.useMemo(
+    () => Array.from({ length: 36 }, (_, i) => 25 + Math.round(Math.abs(Math.sin((i + 1) * (Number(music.id) % 7 + 1.3)) * 70))),
+    [music.id]
+  );
+  const left = ((music.start || 0) / total) * 100;
+  return (
+    <div className="onvm-segment">
+      <div className="onvm-segment__wave">
+        {bars.map((h, i) => (
+          <i key={i} style={{ height: `${h}%` }} />
+        ))}
+        <span className="onvm-segment__window" style={{ left: `${left}%`, width: `${(length / total) * 100}%` }} />
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={total - length}
+        step={1}
+        value={music.start || 0}
+        onChange={(e) => onChange({ ...music, start: Number(e.target.value), duration: length })}
+        aria-label="Choisir le passage"
+      />
+      <small>
+        Passage : 0:{String(music.start || 0).padStart(2, "0")} → 0:{String((music.start || 0) + length).padStart(2, "0")}
+      </small>
+    </div>
+  );
+}
+
 function PostCard({ post, big, onReact }) {
   const total = Object.values(post.reactions || {}).reduce((sum, n) => sum + n, 0);
   return (
@@ -79,6 +175,7 @@ function PostCard({ post, big, onReact }) {
         ) : (
           <img src={post.mediaUrl} alt={post.caption || `Moment de ${post.username}`} loading="lazy" />
         )}
+        {post.music && <MusicSticker music={post.music} playKey={`moment-${post.id}`} compact={!big} />}
         <span className={`onvm-moment-badge ${post.late ? "is-late" : ""}`}>
           {post.late ? `En retard de ${post.lateMinutes} min` : "À l’heure"}
         </span>
@@ -113,11 +210,16 @@ function PostCard({ post, big, onReact }) {
 
 export default function Moment() {
   const navigate = useNavigate();
-  const fileRef = useRef(null);
+  const cameraRef = useRef(null);
+  const galleryRef = useRef(null);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [music, setMusic] = useState(null);
+  const [muteVideo, setMuteVideo] = useState(false);
   const [info, setInfo] = useState(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
-  const [draft, setDraft] = useState(null); // { file, preview }
+  const [draft, setDraft] = useState(null); // { file, preview, kind, source, from }
   const [caption, setCaption] = useState("");
   const [sending, setSending] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -159,16 +261,60 @@ export default function Moment() {
 
   useEffect(() => () => draft?.preview && URL.revokeObjectURL(draft.preview), [draft]);
 
-  const pick = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    if (!/^image\//.test(file.type)) {
-      showToast("Le moment du jour, c’est une photo.", "error");
+  const applyFile = useCallback((file, source, from) => {
+    const kind = kindOfFile(file);
+    if (!kind) {
+      showToast("Choisis une photo ou une vidéo.", "error");
       return;
     }
-    setDraft({ file, preview: URL.createObjectURL(file) });
+    if (source === "gallery" && !isToday(file)) {
+      showToast("Choisis une photo ou une vidéo prise aujourd’hui : le moment, c’est maintenant.", "error");
+      return;
+    }
+    if (kind === "video" && file.size > 100 * 1024 * 1024) {
+      showToast("Vidéo trop lourde : 100 Mo maximum.", "error");
+      return;
+    }
+    setMusic(null);
+    setMuteVideo(false);
+    setDraft({ file, preview: URL.createObjectURL(file), kind, source, from });
+  }, []);
+
+  const pick = (source) => (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    setSourceOpen(false);
+    if (file) applyFile(file, source);
   };
+
+  // Partage reçu depuis Snapchat / la galerie (appli Android)
+  useEffect(() => {
+    if (!info) return undefined;
+    const take = async () => {
+      if (!localStorage.getItem(SHARED_KEY)) return;
+      if (info.state === "waiting") {
+        showToast("Le moment du jour n’a pas encore commencé. Garde ta photo pour tout à l’heure !", "error");
+        localStorage.removeItem(SHARED_KEY);
+        return;
+      }
+      if (info.posted) {
+        showToast("Tu as déjà posté ton moment aujourd’hui.", "error");
+        localStorage.removeItem(SHARED_KEY);
+        return;
+      }
+      try {
+        const shared = await readSharedFile();
+        if (shared) applyFile(shared.file, "share", shared.from);
+      } catch {
+        showToast("Impossible d’ouvrir le fichier partagé.", "error");
+      }
+    };
+    take();
+    window.addEventListener("onvm:shared", take);
+    return () => window.removeEventListener("onvm:shared", take);
+  }, [info, applyFile]);
+
+  useEffect(() => () => stopMusic(), []);
 
   const send = async () => {
     if (!draft || sending) return;
@@ -177,15 +323,24 @@ export default function Moment() {
     try {
       const token = localStorage.getItem("token");
       const signature = await getUploadSignature(apiUrl, token);
-      const file = await shrinkImage(draft.file);
-      const uploaded = await uploadToCloudinary(file, signature, "image", (loaded, total) =>
+      const file = draft.kind === "image" ? await shrinkImage(draft.file) : draft.file;
+      const uploaded = await uploadToCloudinary(file, signature, draft.kind, (loaded, total) =>
         setProgress(total ? Math.min(99, Math.round((loaded / total) * 100)) : 0)
       );
       const result = await api("/today/post", {
         method: "POST",
-        body: JSON.stringify({ mediaUrl: uploaded.url, mediaKind: "image", caption }),
+        body: JSON.stringify({
+          mediaUrl: uploaded.url,
+          mediaKind: draft.kind,
+          caption,
+          source: draft.source,
+          music: music ? { ...music, preview: music.source === "onvm" ? music.preview : null } : null,
+          muteVideo: draft.kind === "video" && Boolean(music) && muteVideo,
+        }),
       });
+      stopMusic();
       setDraft(null);
+      setMusic(null);
       setCaption("");
       showToast(
         result.streak > 1 ? `Moment posté ! Série : ${result.streak} jours` : "Moment posté !",
@@ -300,7 +455,7 @@ export default function Moment() {
             </div>
           </div>
 
-          <button type="button" className="onvm-moment__cta" onClick={() => fileRef.current?.click()}>
+          <button type="button" className="onvm-moment__cta" onClick={() => setSourceOpen(true)}>
             <FiCamera aria-hidden="true" /> Capturer mon moment
           </button>
         </section>
@@ -309,7 +464,57 @@ export default function Moment() {
       {/* Aperçu avant envoi */}
       {draft && (
         <section className="onvm-moment__draft">
-          <img src={draft.preview} alt="Aperçu de ton moment" />
+          <div className="onvm-moment__stage">
+            {draft.kind === "video" ? (
+              <video src={draft.preview} autoPlay loop playsInline muted={Boolean(music) && muteVideo} />
+            ) : (
+              <img src={draft.preview} alt="Aperçu de ton moment" />
+            )}
+            {draft.source === "share" && (
+              <span className="onvm-moment__from">Reçu de {draft.from || "une autre appli"}</span>
+            )}
+            {draft.source === "gallery" && <span className="onvm-moment__from is-gallery">Depuis la galerie</span>}
+            <div className="onvm-moment__tools">
+              <button
+                type="button"
+                className={music ? "is-on" : ""}
+                onClick={() => setMusicOpen(true)}
+                aria-label="Ajouter une musique"
+              >
+                <FiMusic />
+              </button>
+              {draft.kind === "video" && music && (
+                <button type="button" onClick={() => setMuteVideo((v) => !v)} aria-label={muteVideo ? "Remettre le son de la vidéo" : "Couper le son de la vidéo"}>
+                  {muteVideo ? <FiVolumeX /> : <FiVolume2 />}
+                </button>
+              )}
+            </div>
+            {music && <MusicSticker music={music} playKey="draft" />}
+          </div>
+
+          {music && (
+            <div className="onvm-moment__music">
+              <div className="onvm-moment__music-head">
+                <Cover music={music} size={40} />
+                <span>
+                  <b>{music.title}</b>
+                  <small>{music.artist}</small>
+                </span>
+                <button type="button" onClick={() => setMusicOpen(true)}>Changer</button>
+                <button type="button" aria-label="Retirer la musique" onClick={() => { stopMusic(); setMusic(null); }}>
+                  <FiX />
+                </button>
+              </div>
+              <SegmentPicker
+                music={music}
+                onChange={(next) => {
+                  setMusic(next);
+                  playMusic(next, { key: "draft" });
+                }}
+              />
+            </div>
+          )}
+
           <label className="onvm-moment__caption">
             <span>Légende (facultatif)</span>
             <input
@@ -320,11 +525,11 @@ export default function Moment() {
             />
           </label>
           <div className="onvm-moment__row">
-            <button type="button" className="onvm-moment__ghost" onClick={() => setDraft(null)} disabled={sending}>
+            <button type="button" className="onvm-moment__ghost" onClick={() => { stopMusic(); setDraft(null); }} disabled={sending}>
               Reprendre
             </button>
             <button type="button" className="onvm-moment__cta" onClick={send} disabled={sending}>
-              {sending ? `Envoi… ${progress ? `${progress} %` : ""}` : "Poster mon moment"}
+              {sending ? `Envoi… ${progress ? `${progress} %` : ""}` : "Publier mon moment"}
             </button>
           </div>
         </section>
@@ -380,14 +585,44 @@ export default function Moment() {
         </section>
       )}
 
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={pick}
-      />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pick("camera")} />
+      <input ref={galleryRef} type="file" accept="image/*,video/*" hidden onChange={pick("gallery")} />
+
+      {sourceOpen && (
+        <div className="onvm-music__back" onClick={() => setSourceOpen(false)} role="presentation">
+          <div className="onvm-music onvm-source" role="dialog" aria-label="D’où vient ton moment" onClick={(e) => e.stopPropagation()}>
+            <span className="onvm-music__grip" aria-hidden="true" />
+            <h3>D’où vient ton moment ?</h3>
+            <p className="onvm-source__sub">Une photo ou une vidéo de maintenant, d’où tu veux.</p>
+            <button type="button" className="onvm-source__opt" onClick={() => cameraRef.current?.click()}>
+              <span className="onvm-source__ico is-ink"><FiCamera /></span>
+              <span><b>Appareil photo</b><small>Photo prise tout de suite</small></span>
+              {!late && <em>À l’heure</em>}
+            </button>
+            <button type="button" className="onvm-source__opt" onClick={() => galleryRef.current?.click()}>
+              <span className="onvm-source__ico is-violet"><FiImage /></span>
+              <span><b>Galerie</b><small>Une photo ou vidéo d’aujourd’hui</small></span>
+            </button>
+            <div className="onvm-source__opt is-info">
+              <span className="onvm-source__ico is-snap"><FiShare2 /></span>
+              <span><b>Depuis Snapchat et autres applis</b><small>Dans Snapchat : Partager → ONVM</small></span>
+            </div>
+            <p className="onvm-source__note">Une photo plus ancienne qu’aujourd’hui est refusée, pour garder l’esprit « vrai, maintenant ».</p>
+          </div>
+        </div>
+      )}
+
+      {musicOpen && (
+        <MusicSheet
+          onClose={() => setMusicOpen(false)}
+          onPick={(picked) => {
+            const next = { ...picked, start: 0, duration: 15 };
+            setMusic(next);
+            setMusicOpen(false);
+            playMusic(next, { key: "draft" });
+          }}
+        />
+      )}
 
       <BottomNav />
     </main>

@@ -39,6 +39,23 @@ import { CallProvider } from "./components/calls";
 import { USER_EVENT, syncSavedUser } from './utils/currentUser';
 import JoinCircle from './components/chat/JoinCircle';
 import { MessagingProvider } from "./components/MessagingProvider";
+// Photo/vidéo partagée vers ONVM (Snapchat, galerie…) : ouvre le moment du jour
+function SharedIntentHandler({ user }) {
+  const navigate = useNavigate();
+  React.useEffect(() => {
+    if (!user) return undefined;
+    const go = () => {
+      if (localStorage.getItem('onvm_shared') && window.location.pathname !== '/moment') {
+        navigate('/moment');
+      }
+    };
+    go();
+    window.addEventListener('onvm:shared', go);
+    return () => window.removeEventListener('onvm:shared', go);
+  }, [user, navigate]);
+  return null;
+}
+
 // Après connexion depuis un lien partagé : on revient sur ce lien
 function AfterLoginRedirect({ user }) {
   const navigate = useNavigate();
@@ -121,6 +138,7 @@ const currentUser = user;
 
 
         <AfterLoginRedirect user={user} />
+        <SharedIntentHandler user={user} />
         <Routes>
 
           {/* Liens de partage uniques (publics, même sans compte) */}
