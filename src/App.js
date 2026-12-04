@@ -52,7 +52,7 @@ function AfterLoginRedirect({ user }) {
     } catch {
       target = null;
     }
-    if (target && /^\/(p|u)\/[A-Za-z0-9]+$/.test(target)) {
+    if (target && /^\/(p|u|c)\/[A-Za-z0-9]+$/.test(target)) {
       // laisse la page de connexion finir sa propre redirection
       setTimeout(() => navigate(target, { replace: true }), 50);
     }
