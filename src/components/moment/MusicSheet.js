@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FiSearch, FiMusic, FiUpload, FiPlay, FiPause } from "react-icons/fi";
-import { musicApi, playMusic, stopMusic, onMusicChange, playingKey } from "./music";
+import { musicApi, playMusic, stopMusic, onMusicChange, playingKey, rememberPreview } from "./music";
 import { uploadChatFile } from "../../utils/chatUpload";
 import { showToast } from "../../utils/toast";
 
@@ -40,7 +40,12 @@ export default function MusicSheet({ onPick, onClose }) {
       () => {
         const path = q ? `/search?q=${encodeURIComponent(q)}` : tab === "onvm" ? "/sounds" : "/trending";
         musicApi(path)
-          .then((data) => !stopped && setList(Array.isArray(data) ? data : []))
+          .then((data) => {
+            if (stopped) return;
+            const items = Array.isArray(data) ? data : [];
+            items.forEach(rememberPreview);
+            setList(items);
+          })
           .catch((e) => !stopped && (setList([]), setError(e.message)));
       },
       q ? 400 : 0
@@ -55,7 +60,7 @@ export default function MusicSheet({ onPick, onClose }) {
 
   const toggle = (music) => {
     if (playing === keyOf(music)) stopMusic();
-    else playMusic({ ...music, start: 0, duration: 30, fresh: true }, { key: keyOf(music) });
+    else playMusic({ ...music, start: 0, duration: 30 }, { key: keyOf(music) });
   };
 
   const importSound = async (event) => {

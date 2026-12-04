@@ -1021,3 +1021,47 @@
 @keyframes onvm-music-up {
   from { transform: translateY(100%); }
 }
+
+.onvm-segment__head {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  border-radius: 2px;
+  background: #0a0a0b;
+  transition: left 0.12s linear;
+}
+
+.onvm-segment__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.onvm-segment__bar small {
+  margin: 0 !important;
+}
+
+.onvm-segment__play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: #7c5cff;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -8px rgba(124, 92, 255, 0.8);
+}
+
+.onvm-segment__hint {
+  margin: 8px 0 0;
+  color: #8a8a93;
+  font-size: 12px;
+}

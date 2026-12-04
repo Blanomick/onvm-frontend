@@ -19,13 +19,25 @@ export function playingKey() {
   return current;
 }
 
-async function previewUrl(music) {
+// Liens d'écoute déjà connus (ceux de Deezer restent valables quelques heures)
+const known = new Map();
+export function rememberPreview(music) {
+  if (music?.source === "deezer" && music.preview) known.set(String(music.id), { url: music.preview, at: Date.now() });
+}
+
+function knownUrl(music) {
+  if (!music) return null;
   if (music.source === "onvm") return music.preview;
-  if (music.preview && music.fresh) return music.preview;
-  // Les liens d'écoute Deezer expirent : on en demande un frais
+  const hit = known.get(String(music.id));
+  if (hit && Date.now() - hit.at < 60 * 60 * 1000) return hit.url;
+  return null;
+}
+
+async function freshUrl(music) {
   try {
     const response = await fetch(`${apiUrl}/api/moments/music/track/${music.id}`);
     const data = await response.json();
+    rememberPreview({ ...music, preview: data.preview });
     return data.preview || music.preview;
   } catch {
     return music.preview;
@@ -39,30 +51,54 @@ export function stopMusic() {
   notify();
 }
 
-// Joue le passage choisi (start → start + duration), en boucle si loop
-export async function playMusic(music, { key, loop = true } = {}) {
+// Position de lecture (0 → 1) dans le passage, pour l'affichage
+export function playProgress() {
+  if (!audio || !current || audio.paused) return 0;
+  return audio.currentTime;
+}
+
+// Joue le passage choisi (start → start + duration), en boucle si loop.
+// Le son démarre tout de suite quand le lien est connu (sinon Android peut
+// bloquer la lecture qui ne suit pas directement un appui).
+export function playMusic(music, { key, loop = true } = {}) {
   stopMusic();
   if (!music) return;
-  current = key || `${music.source}-${music.id}`;
+  const myKey = key || `${music.source}-${music.id}`;
+  current = myKey;
   notify();
-  const url = await previewUrl(music);
-  if (!url || current !== (key || `${music.source}-${music.id}`)) return;
   if (!audio) audio = new Audio();
-  audio.src = url;
   const start = Number(music.start) || 0;
   const duration = Number(music.duration) || 15;
+
   const begin = () => {
+    if (current !== myKey) return;
     try {
       audio.currentTime = start;
     } catch {
       // ignore
     }
-    audio.play().catch(() => stopMusic());
+    audio.play().catch(() => current === myKey && stopMusic());
     clearTimeout(stopTimer);
-    stopTimer = setTimeout(() => (loop && current ? begin() : stopMusic()), duration * 1000);
+    stopTimer = setTimeout(() => (loop && current === myKey ? begin() : current === myKey && stopMusic()), duration * 1000);
   };
-  if (audio.readyState >= 1) begin();
-  else audio.addEventListener("loadedmetadata", begin, { once: true });
+
+  const launch = (url) => {
+    if (!url || current !== myKey) return;
+    if (audio.src !== url) {
+      audio.src = url;
+      audio.load();
+    }
+    if (audio.readyState >= 1) begin();
+    else {
+      // on lance tout de suite (dans l'appui), puis on se place au bon endroit
+      audio.play().catch(() => undefined);
+      audio.addEventListener("loadedmetadata", begin, { once: true });
+    }
+  };
+
+  const url = knownUrl(music);
+  if (url) launch(url);
+  else freshUrl(music).then(launch);
 }
 
 export function musicApi(path, options) {

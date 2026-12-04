@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiBell, FiCamera, FiLock, FiRefreshCw, FiZap, FiImage, FiMusic, FiVolume2, FiVolumeX, FiX, FiShare2 } from "react-icons/fi";
 import MusicSheet, { Cover } from "./MusicSheet";
-import { playMusic, stopMusic, onMusicChange, playingKey } from "./music";
+import { FiPlay, FiPause } from "react-icons/fi";
+import { playMusic, stopMusic, onMusicChange, playingKey, playProgress } from "./music";
 import BottomNav from "../BottomNav";
 import { getUploadSignature, uploadToCloudinary } from "../../utils/cloudinaryUpload";
 import { showToast } from "../../utils/toast";
@@ -132,35 +133,59 @@ function MusicSticker({ music, playKey, compact }) {
   );
 }
 
-// Forme du son (décorative) + choix du passage de 15 s
+// Forme du son + choix du passage de 15 s, avec écoute du passage
 function SegmentPicker({ music, onChange }) {
   const total = 30;
-  const length = Math.min(15, total);
+  const length = 15;
+  const start = music.start || 0;
+  const [playing, setPlaying] = useState(playingKey() === "draft");
+  const [pos, setPos] = useState(0);
+  useEffect(() => onMusicChange((key) => setPlaying(key === "draft")), []);
+  useEffect(() => {
+    if (!playing) return undefined;
+    const timer = setInterval(() => setPos(playProgress()), 120);
+    return () => clearInterval(timer);
+  }, [playing]);
   const bars = React.useMemo(
-    () => Array.from({ length: 36 }, (_, i) => 25 + Math.round(Math.abs(Math.sin((i + 1) * (Number(music.id) % 7 + 1.3)) * 70))),
+    () => Array.from({ length: 36 }, (_, i) => 25 + Math.round(Math.abs(Math.sin((i + 1) * ((Number(music.id) || 3) % 7 + 1.3))) * 70)),
     [music.id]
   );
-  const left = ((music.start || 0) / total) * 100;
+  const listen = (next = music) => playMusic(next, { key: "draft" });
+  const head = playing && pos >= start ? Math.min(100, ((pos - start) / length) * 100) : 0;
   return (
     <div className="onvm-segment">
       <div className="onvm-segment__wave">
         {bars.map((h, i) => (
           <i key={i} style={{ height: `${h}%` }} />
         ))}
-        <span className="onvm-segment__window" style={{ left: `${left}%`, width: `${(length / total) * 100}%` }} />
+        <span className="onvm-segment__window" style={{ left: `${(start / total) * 100}%`, width: `${(length / total) * 100}%` }}>
+          {playing && <span className="onvm-segment__head" style={{ left: `${head}%` }} />}
+        </span>
       </div>
       <input
         type="range"
         min={0}
         max={total - length}
         step={1}
-        value={music.start || 0}
-        onChange={(e) => onChange({ ...music, start: Number(e.target.value), duration: length })}
+        value={start}
+        onChange={(e) => {
+          stopMusic();
+          onChange({ ...music, start: Number(e.target.value), duration: length });
+        }}
+        onPointerUp={(e) => listen({ ...music, start: Number(e.currentTarget.value), duration: length })}
+        onTouchEnd={(e) => listen({ ...music, start: Number(e.currentTarget.value), duration: length })}
         aria-label="Choisir le passage"
       />
-      <small>
-        Passage : 0:{String(music.start || 0).padStart(2, "0")} → 0:{String((music.start || 0) + length).padStart(2, "0")}
-      </small>
+      <div className="onvm-segment__bar">
+        <button type="button" className="onvm-segment__play" onClick={() => (playing ? stopMusic() : listen())}>
+          {playing ? <FiPause /> : <FiPlay />}
+          {playing ? "Pause" : "Écouter le passage"}
+        </button>
+        <small>
+          0:{String(start).padStart(2, "0")} → 0:{String(start + length).padStart(2, "0")}
+        </small>
+      </div>
+      <p className="onvm-segment__hint">Fais glisser le cadre violet pour choisir le passage, puis écoute-le.</p>
     </div>
   );
 }
@@ -507,10 +532,7 @@ export default function Moment() {
               </div>
               <SegmentPicker
                 music={music}
-                onChange={(next) => {
-                  setMusic(next);
-                  playMusic(next, { key: "draft" });
-                }}
+                onChange={setMusic}
               />
             </div>
           )}
