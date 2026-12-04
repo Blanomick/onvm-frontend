@@ -92,6 +92,7 @@ export default function ShareSheet({
   name = "",
   currentUser,
   showQr = false,
+  link = "",
   onClose,
 }) {
   const [url, setUrl] = useState("");
@@ -108,13 +109,17 @@ export default function ShareSheet({
     let stopped = false;
     setUrl("");
     setError("");
+    if (link) {
+      setUrl(link);
+      return undefined;
+    }
     getShareLink(type, id)
       .then((link) => !stopped && setUrl(link))
       .catch(() => !stopped && setError("Impossible de créer le lien. Vérifie ta connexion."));
     return () => {
       stopped = true;
     };
-  }, [type, id]);
+  }, [type, id, link]);
 
   // Amis ONVM pour l'envoi direct
   useEffect(() => {

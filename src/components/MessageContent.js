@@ -12,7 +12,7 @@ function onvmPath(href) {
     const url = new URL(href);
     const own =
       url.origin === window.location.origin || /(^|\.)onv\.netlify\.app$/i.test(url.hostname);
-    if (own && /^\/(p|u)\/[A-Za-z0-9]+\/?$/.test(url.pathname)) return url.pathname;
+    if (own && /^\/(p|u|c)\/[A-Za-z0-9]+\/?$/.test(url.pathname)) return url.pathname;
   } catch {
     return null;
   }

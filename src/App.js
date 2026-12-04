@@ -37,6 +37,7 @@ import Logout from './components/Logout';
 import CreateGroup from './components/CreateGroup';
 import { CallProvider } from "./components/calls";
 import { USER_EVENT, syncSavedUser } from './utils/currentUser';
+import JoinCircle from './components/chat/JoinCircle';
 import { MessagingProvider } from "./components/MessagingProvider";
 // Après connexion depuis un lien partagé : on revient sur ce lien
 function AfterLoginRedirect({ user }) {
@@ -125,6 +126,7 @@ const currentUser = user;
           {/* Liens de partage uniques (publics, même sans compte) */}
           <Route path="/p/:code" element={<SharedLink kind="p" user={user} />} />
           <Route path="/u/:code" element={<SharedLink kind="u" user={user} />} />
+          <Route path="/c/:code" element={<JoinCircle user={user} />} />
 
           {/* Hashtags et tendances (publics) */}
           <Route path="/tendances" element={<Trends />} />

@@ -15,6 +15,7 @@ import {
   FiChevronDown as FiJump,
   FiFileText,
   FiMusic,
+  FiUserPlus,
 } from "react-icons/fi";
 import {
   useMessageStatus,
@@ -34,6 +35,7 @@ import { showToast } from '../utils/toast';
 import AttachSheet from './chat/AttachSheet';
 import PollSheet from './chat/PollSheet';
 import ChatInfo from './chat/ChatInfo';
+import CircleInvite from './chat/CircleInvite';
 import MessageBody from './chat/MessageBody';
 import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
@@ -143,6 +145,7 @@ activeChatRef.current = activeChatId;
   const [attachOpen, setAttachOpen] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [viewer, setViewer] = useState(null);
   const [showJump, setShowJump] = useState(false);
   const galleryRef = useRef(null);
@@ -910,6 +913,18 @@ useEffect(() => {
         </div>
 
         <div className="chat-header-actions">
+        {isGroup && (
+          <button
+            type="button"
+            className="chat-header-icon"
+            onClick={() => setInviteOpen(true)}
+            aria-label="Inviter des amis dans le cercle"
+            title="Inviter des amis"
+          >
+            <FiUserPlus />
+          </button>
+        )}
+        {!isGroup && (<>
         <button
   type="button"
   className="chat-header-icon"
@@ -931,6 +946,7 @@ useEffect(() => {
 >
   <FaVideo />
 </button>
+        </>)}
 
           <button
             type="button"
@@ -1001,7 +1017,11 @@ useEffect(() => {
     setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 400);
   }}
 >
-        {messages.length === 0 && (
+        {messages.length === 0 && isGroup && groupMembers.length <= 1 && (
+          <CircleInvite compact groupId={currentGroupId} groupName={chatUser?.username} currentUser={currentUser} />
+        )}
+
+        {messages.length === 0 && !(isGroup && groupMembers.length <= 1) && (
           <div className="chat-empty-state">
             Aucun message pour le moment.
             <span>Commence la discussion.</span>
@@ -1300,6 +1320,14 @@ useEffect(() => {
         )}
       </footer>
 
+      {inviteOpen && (
+        <div className="onvm-sheet__backdrop" onClick={() => setInviteOpen(false)} role="presentation">
+          <div className="onvm-sheet onvm-invite-sheet" role="dialog" aria-label="Inviter des amis" onClick={(e) => e.stopPropagation()}>
+            <span className="onvm-sheet__grip" aria-hidden="true" />
+            <CircleInvite compact groupId={currentGroupId} groupName={chatUser?.username} currentUser={currentUser} />
+          </div>
+        </div>
+      )}
       {attachOpen && <AttachSheet onPick={pickAttachment} onClose={() => setAttachOpen(false)} />}
       {pollOpen && <PollSheet onSend={sendPoll} onClose={() => setPollOpen(false)} />}
       {infoOpen && (

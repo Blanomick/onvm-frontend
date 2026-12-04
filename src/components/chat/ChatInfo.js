@@ -8,6 +8,7 @@ import ProfileAvatar from "../ProfileAvatar";
 import { absUrl, guessKind } from "./MessageBody";
 import { uploadChatFile, formatSize } from "../../utils/chatUpload";
 import { showToast } from "../../utils/toast";
+import CircleInvite from "./CircleInvite";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
@@ -220,6 +221,10 @@ export default function ChatInfo({
           </button>
         </div>
       </section>
+
+      {isGroup && group && (
+        <CircleInvite groupId={groupId} groupName={group.name} isAdmin={isAdmin} currentUser={currentUser} />
+      )}
 
       <nav className="onvm-chatinfo__tabs">
         {tabs.map(({ id, label, count }) => (
