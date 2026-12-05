@@ -421,7 +421,6 @@ const TRANSLATIONS = {
 "Position de lecture du message vocal": "Voice message playback position",
 "Durée indisponible": "Duration unavailable",
 "Changer la vitesse": "Change speed",
-"{} sur {}": "{} of {}",
 "Vitesse {}. Changer la vitesse de lecture": "Speed {}. Change the playback speed",
 "Moment du jour": "Moment of the day",
 "Le défi d’aujourd’hui": "Today's challenge",
@@ -495,7 +494,6 @@ const TRANSLATIONS = {
 "il y a {} min": "{} min ago",
 "il y a {} h": "{} h ago",
 "Envoyé à {}": "Sent to {}",
-"{} : {}": "{}: {}",
 "Moyenne {} % · {} réponses": "Average {} % · {} replies",
 "· {} fois": "· {} times",
 "Écrire à {}": "Write to {}",
@@ -1015,14 +1013,14 @@ const TRANSLATIONS = {
 "Langue d’origine": "Original language",
 "Les retraits ne sont pas encore disponibles.": "Withdrawals aren't available yet.",
 "Si le formulaire ne fonctionne pas :": "If the form doesn't work:",
-"Signale notamment tout problème concernant l’exploitation ou les abus sexuels de mineurs.": "Report in particular any issue involving the sexual exploitation or abuse of minors.",
 "Signaler un problème de sécurité": "Report a safety issue",
 "Ton signalement et l’identifiant de ton compte seront transmis à l’administration ONVM pour examiner la situation.": "Your report and your account ID will be sent to the ONVM team to review the situation.",
 "Publier la première vidéo": "Post the first video",
 "Vous devez activer JavaScript pour utiliser ONVM.": "You need to enable JavaScript to use ONVM.",
 "Solde actuel": "Current balance",
 "Mes réglages": "My settings",
-"Poster": "Post"
+"Poster": "Post",
+"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "Report in particular any issue involving the sexual exploitation or abuse of minors."
 },
 "zh": {
 "Paramètres": "设置",
@@ -1444,7 +1442,6 @@ const TRANSLATIONS = {
 "Position de lecture du message vocal": "语音播放进度",
 "Durée indisponible": "时长未知",
 "Changer la vitesse": "变速",
-"{} sur {}": "{} / {}",
 "Vitesse {}. Changer la vitesse de lecture": "{} 倍速，点击切换",
 "Moment du jour": "今日瞬间",
 "Le défi d’aujourd’hui": "今天的挑战",
@@ -1518,7 +1515,6 @@ const TRANSLATIONS = {
 "il y a {} min": "{} 分钟前",
 "il y a {} h": "{} 小时前",
 "Envoyé à {}": "已发送给 {}",
-"{} : {}": "{}：{}",
 "Moyenne {} % · {} réponses": "平均 {} % · {} 条回复",
 "· {} fois": "· {} 次",
 "Écrire à {}": "写给 {}",
@@ -2038,14 +2034,14 @@ const TRANSLATIONS = {
 "Langue d’origine": "原始语言",
 "Les retraits ne sont pas encore disponibles.": "暂不支持提现。",
 "Si le formulaire ne fonctionne pas :": "如果表单无法使用：",
-"Signale notamment tout problème concernant l’exploitation ou les abus sexuels de mineurs.": "尤其请举报任何涉及未成年人性剥削或性虐待的问题。",
 "Signaler un problème de sécurité": "举报安全问题",
 "Ton signalement et l’identifiant de ton compte seront transmis à l’administration ONVM pour examiner la situation.": "你的举报和账户 ID 将发送给 ONVM 管理团队处理。",
 "Publier la première vidéo": "发布第一个视频",
 "Vous devez activer JavaScript pour utiliser ONVM.": "需要启用 JavaScript 才能使用 ONVM。",
 "Solde actuel": "当前余额",
 "Mes réglages": "我的设置",
-"Poster": "发布"
+"Poster": "发布",
+"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "尤其请举报任何涉及未成年人性剥削或性虐待的问题。"
 },
 "ru": {
 "Paramètres": "Настройки",
@@ -2467,7 +2463,6 @@ const TRANSLATIONS = {
 "Position de lecture du message vocal": "Позиция воспроизведения",
 "Durée indisponible": "Длительность неизвестна",
 "Changer la vitesse": "Скорость",
-"{} sur {}": "{} из {}",
 "Vitesse {}. Changer la vitesse de lecture": "Скорость {}. Изменить скорость",
 "Moment du jour": "Момент дня",
 "Le défi d’aujourd’hui": "Задание дня",
@@ -2541,7 +2536,6 @@ const TRANSLATIONS = {
 "il y a {} min": "{} мин назад",
 "il y a {} h": "{} ч назад",
 "Envoyé à {}": "Отправлено {}",
-"{} : {}": "{}: {}",
 "Moyenne {} % · {} réponses": "В среднем {} % · ответов: {}",
 "· {} fois": "· {} раз",
 "Écrire à {}": "Написать {}",
@@ -3061,14 +3055,14 @@ const TRANSLATIONS = {
 "Langue d’origine": "Исходный язык",
 "Les retraits ne sont pas encore disponibles.": "Вывод средств пока недоступен.",
 "Si le formulaire ne fonctionne pas :": "Если форма не работает:",
-"Signale notamment tout problème concernant l’exploitation ou les abus sexuels de mineurs.": "Сообщай в том числе о любых случаях сексуальной эксплуатации или насилия над несовершеннолетними.",
 "Signaler un problème de sécurité": "Сообщить о проблеме безопасности",
 "Ton signalement et l’identifiant de ton compte seront transmis à l’administration ONVM pour examiner la situation.": "Жалоба и ID твоего аккаунта будут переданы команде ONVM для проверки.",
 "Publier la première vidéo": "Опубликовать первое видео",
 "Vous devez activer JavaScript pour utiliser ONVM.": "Чтобы пользоваться ONVM, включи JavaScript.",
 "Solde actuel": "Текущий баланс",
 "Mes réglages": "Мои настройки",
-"Poster": "Опубликовать"
+"Poster": "Опубликовать",
+"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "Сообщай в том числе о любых случаях сексуальной эксплуатации или насилия над несовершеннолетними."
 }
 };
 
