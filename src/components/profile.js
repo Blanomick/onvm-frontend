@@ -18,6 +18,7 @@ import BioText from "./BioText";
 import { updateSavedUser } from '../utils/currentUser';
 import { usePostRemoval, deletePublication } from '../utils/postRemoval';
 import DeletePost from './DeletePost';
+import ProfileHighlights from './story/ProfileHighlights';
 import { showToast } from '../utils/toast';
 import {
   FiArrowLeft,
@@ -927,9 +928,9 @@ console.log("🧪 Retweets :", retweets);
     </ul>
   </details>
 )}
-  
-  
-  
+
+          <ProfileHighlights user={profileUser} isOwner={isOwner} currentUser={currentUser} />
+
           <div className="profile-grid">
             <div className="tabs">
               <button

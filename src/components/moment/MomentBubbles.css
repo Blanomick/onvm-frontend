@@ -226,3 +226,27 @@
   color: #fff;
   font-size: 12px;
 }
+
+.onvm-mb__ring.is-week {
+  background: conic-gradient(#fffc00, #ffb86b, #ff6b8a, #7c5cff, #fffc00);
+  animation: onvm-mb-week 3s linear infinite;
+}
+
+@keyframes onvm-mb-week {
+  to { filter: hue-rotate(360deg); }
+}
+
+.onvm-mb__weekicon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #fafafb;
+  border-radius: 50%;
+  background: #0a0a0b;
+  color: #fff;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  box-sizing: border-box;
+}

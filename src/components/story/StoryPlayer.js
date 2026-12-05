@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiX, FiSend, FiEye, FiTrash2, FiStar } from "react-icons/fi";
+import { FiX, FiSend, FiEye, FiTrash2, FiStar, FiBookmark } from "react-icons/fi";
+import { StoryInsights, HighlightSheet } from "./StoryInsights";
 import StoryCanvas from "./StoryCanvas";
 import { playMusic, stopMusic } from "../moment/music";
 import { sendToOnvmFriend } from "../../utils/share";
@@ -47,7 +48,7 @@ function parse(value) {
 }
 
 // Stories en plein écran : groupes par personne, progression, musique, réponse
-export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClose, onDeleted }) {
+export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClose, onDeleted, highlight }) {
   const [g, setG] = useState(startGroup);
   const [i, setI] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -55,6 +56,8 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
   const [videoLength, setVideoLength] = useState(0);
   const [reply, setReply] = useState("");
   const [views, setViews] = useState(null);
+  const [results, setResults] = useState(null);
+  const [sheet, setSheet] = useState(null); // 'insights' | 'highlight'
   const holdRef = useRef(null);
   const group = groups[g];
   const raw = group?.stories[i];
@@ -86,18 +89,23 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     markSeen(story.id);
     if (story.music) playMusic(story.music, { key: `story-${story.id}` });
     else stopMusic();
-    if (!mine && currentUser?.id) {
-      fetch(`${API}/api/stories/${story.id}/view`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: currentUser.id }),
-      }).catch(() => undefined);
+    setResults(null);
+    const token = localStorage.getItem("token");
+    const auth = { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+    if (!mine && currentUser?.id && !highlight) {
+      fetch(`${API}/api/stories/${story.id}/seen`, { method: "POST", headers: auth, body: JSON.stringify({ userId: currentUser.id }) }).catch(() => undefined);
     }
     if (mine) {
-      fetch(`${API}/api/stories/${story.id}/views`)
-        .then((r) => (r.ok ? r.json() : []))
-        .then((list) => setViews(Array.isArray(list) ? list : []))
-        .catch(() => setViews([]));
+      fetch(`${API}/api/stories/${story.id}/insights`, { headers: auth })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => setViews(data))
+        .catch(() => setViews(null));
+    }
+    if ((story.overlays || []).some((o) => ["question", "poll", "slider"].includes(o.kind))) {
+      fetch(`${API}/api/stories/${story.id}/answers?viewer=${currentUser?.id || ""}`, { headers: auth })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(setResults)
+        .catch(() => undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [story?.id]);
@@ -105,7 +113,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
   useEffect(() => () => stopMusic(), []);
 
   useEffect(() => {
-    if (paused || !story) return undefined;
+    if (paused || sheet || !story) return undefined;
     const timer = setInterval(() => {
       setElapsed((value) => {
         if (value + 50 >= total) {
@@ -118,7 +126,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     }, 50);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused, total, next, story?.id]);
+  }, [paused, sheet, total, next, story?.id]);
 
   if (!story) return null;
 
@@ -141,6 +149,13 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     const value = String(text || "").trim();
     if (!value) return;
     try {
+      const token = localStorage.getItem("token");
+      const isEmoji = value.length <= 4 && !/[a-z0-9]/i.test(value);
+      fetch(`${API}/api/stories/${story.id}/react`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(isEmoji ? { emoji: value, userId: currentUser.id } : { reply: value, userId: currentUser.id }),
+      }).catch(() => undefined);
       await sendToOnvmFriend({ fromId: currentUser.id, toId: group.userId, url: "", text: `💬 Réponse à ta story : ${value}` });
       setReply("");
       showToast(`Envoyé à ${group.username}`, "success");
@@ -149,11 +164,31 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     }
   };
 
-  const remove = async () => {
-    if (!window.confirm("Supprimer cette story ?")) return;
+  const answer = async (overlayId, value) => {
     try {
       const token = localStorage.getItem("token");
-      const r = await fetch(`${API}/api/stories/${story.id}`, { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const r = await fetch(`${API}/api/stories/${story.id}/answer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ overlayId, value, userId: currentUser.id }),
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(data?.error || "Réponse impossible.");
+      setResults(data);
+      showToast("Réponse envoyée ✓", "success");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
+  const remove = async () => {
+    if (!window.confirm(highlight?.id ? "Retirer cette story de « À la une » ?" : "Supprimer cette story ?")) return;
+    try {
+      const token = localStorage.getItem("token");
+      const url = highlight?.id
+        ? `${API}/api/stories/highlights/${highlight.id}?storyId=${story.id}`
+        : `${API}/api/stories/${story.id}`;
+      const r = await fetch(url, { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!r.ok) throw new Error("Suppression impossible.");
       showToast("Story supprimée", "success");
       onDeleted?.(story.id);
@@ -169,6 +204,9 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
         key={story.id}
         story={{ ...story, mediaUrl: story.media }}
         muted={Boolean(story.music)}
+        results={results}
+        onAnswer={answer}
+        isOwner={mine}
         onVideoMeta={(e) => setVideoLength(Math.min(30000, (e.currentTarget.duration || 15) * 1000))}
       />
       <div className="onvm-viewer-moment__tap" onMouseDown={pressStart} onMouseUp={pressEnd} onTouchStart={pressStart} onTouchEnd={(e) => { e.preventDefault(); pressEnd(e); }} />
@@ -202,18 +240,27 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
       <footer className="onvm-viewer-moment__foot">
         {mine ? (
           <div className="onvm-storyplayer__mine">
-            <span>
-              <FiEye /> {views ? `${views.length} vue${views.length > 1 ? "s" : ""}` : "…"}
-              {views?.length ? (
+            <button type="button" className="onvm-storyplayer__views" onClick={() => setSheet("insights")}>
+              <span className="onvm-storyplayer__faces">
+                {(views?.people || []).slice(0, 3).map((p) => (
+                  <img key={p.id} src={avatar(p.profilePicture)} alt="" data-avatar="true" />
+                ))}
+              </span>
+              <span>
+                <b>
+                  <FiEye /> {views ? `${views.counts.views} vue${views.counts.views > 1 ? "s" : ""}` : "…"}
+                </b>
                 <small>
-                  {views
-                    .slice(0, 3)
-                    .map((v) => v.username)
-                    .join(", ")}
-                  {views.length > 3 ? "…" : ""}
+                  {views?.counts.reactions ? `${views.counts.reactions} réaction${views.counts.reactions > 1 ? "s" : ""} · ` : ""}
+                  Voir qui
                 </small>
-              ) : null}
-            </span>
+              </span>
+            </button>
+            {!highlight && (
+              <button type="button" onClick={() => setSheet("highlight")} aria-label="Mettre à la une">
+                <FiBookmark />
+              </button>
+            )}
             <button type="button" onClick={remove} aria-label="Supprimer la story">
               <FiTrash2 />
             </button>
@@ -244,6 +291,11 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
           </>
         )}
       </footer>
+
+      {sheet === "insights" && (
+        <StoryInsights story={story} data={views} results={results} currentUser={currentUser} onClose={() => setSheet(null)} />
+      )}
+      {sheet === "highlight" && <HighlightSheet story={story} onClose={() => setSheet(null)} />}
     </div>,
     document.body
   );

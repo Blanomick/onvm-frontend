@@ -2,6 +2,94 @@ import React, { useRef, useState } from "react";
 import { FiMusic, FiTrash2 } from "react-icons/fi";
 import { BACKGROUNDS, fontStyle } from "./storyStyles";
 
+// Stickers auxquels les spectateurs répondent : question, sondage, curseur emoji
+function Interactive({ overlay, result, onAnswer, isOwner }) {
+  const [text, setText] = useState("");
+  const [slide, setSlide] = useState(null);
+  const stop = (event) => {
+    if (onAnswer || isOwner) event.stopPropagation();
+  };
+  const mine = result?.mine ?? null;
+  const canAnswer = Boolean(onAnswer) && !isOwner;
+
+  if (overlay.kind === "question") {
+    return (
+      <div className="onvm-ix onvm-ix--q" onPointerDown={stop} onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onMouseUp={stop}>
+        <div className="onvm-ix__title">{overlay.text}</div>
+        {isOwner ? (
+          <div className="onvm-ix__field is-owner">{result?.total ? `${result.total} réponse${result.total > 1 ? "s" : ""}` : "Pas encore de réponse"}</div>
+        ) : mine ? (
+          <div className="onvm-ix__field is-done">✓ Envoyé : « {mine} »</div>
+        ) : (
+          <form
+            className="onvm-ix__field"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (canAnswer && text.trim()) onAnswer(overlay.id, text.trim());
+            }}
+          >
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Écris ta réponse…" maxLength={300} disabled={!canAnswer} />
+            {text.trim() && <button type="submit">Envoyer</button>}
+          </form>
+        )}
+      </div>
+    );
+  }
+
+  if (overlay.kind === "poll") {
+    const counts = result?.counts || [0, 0];
+    const total = counts[0] + counts[1];
+    const showResults = isOwner || mine !== null;
+    return (
+      <div className="onvm-ix onvm-ix--poll" onPointerDown={stop} onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onMouseUp={stop}>
+        <b>{overlay.text}</b>
+        {(overlay.options || ["Oui", "Non"]).map((label, i) => {
+          const pct = total ? Math.round((counts[i] / total) * 100) : 0;
+          return (
+            <button
+              key={i}
+              type="button"
+              className={String(mine) === String(i) ? "is-mine" : ""}
+              disabled={!canAnswer || mine !== null}
+              onClick={() => onAnswer?.(overlay.id, String(i))}
+            >
+              {showResults && <i style={{ width: `${pct}%` }} />}
+              <span>{label}</span>
+              {showResults && <span>{pct} %</span>}
+            </button>
+          );
+        })}
+        {showResults && <small>{total} vote{total > 1 ? "s" : ""}</small>}
+      </div>
+    );
+  }
+
+  const value = slide ?? (mine !== null ? Number(mine) : 50);
+  return (
+    <div className="onvm-ix onvm-ix--slider" onPointerDown={stop} onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onMouseUp={stop}>
+      <b>{overlay.text}</b>
+      <div className="onvm-ix__track">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={value}
+          disabled={!canAnswer || mine !== null}
+          onChange={(e) => setSlide(Number(e.target.value))}
+          onPointerUp={(e) => canAnswer && mine === null && onAnswer(overlay.id, e.currentTarget.value)}
+          onTouchEnd={(e) => canAnswer && mine === null && onAnswer(overlay.id, e.currentTarget.value)}
+          style={{ "--emoji-pos": `${value}%` }}
+        />
+        <span className="onvm-ix__emoji" style={{ left: `${value}%` }}>{overlay.emoji || "😍"}</span>
+        {(isOwner || mine !== null) && result?.average != null && (
+          <span className="onvm-ix__avg" style={{ left: `${result.average}%` }} title="Moyenne" />
+        )}
+      </div>
+      {(isOwner || mine !== null) && result?.total ? <small>Moyenne {result.average} % · {result.total} réponse{result.total > 1 ? "s" : ""}</small> : null}
+    </div>
+  );
+}
+
 // Affiche une story (photo, vidéo ou texte) avec ses éléments posés dessus.
 // En mode édition, les éléments se déplacent au doigt et se jettent dans la poubelle.
 export default function StoryCanvas({
@@ -12,6 +100,9 @@ export default function StoryCanvas({
   onMainText,
   videoRef,
   muted = false,
+  results,
+  onAnswer,
+  isOwner = false,
   onVideoMeta,
   children,
 }) {
@@ -121,6 +212,9 @@ export default function StoryCanvas({
           )}
           {o.kind === "sticker" && <span className={`onvm-story-ov__sticker is-${o.style || "white"}`}>{o.text}</span>}
           {o.kind === "emoji" && <span className="onvm-story-ov__emoji">{o.text}</span>}
+          {["question", "poll", "slider"].includes(o.kind) && (
+            <Interactive overlay={o} result={results?.[o.id]} onAnswer={editable ? null : onAnswer} isOwner={isOwner} />
+          )}
           {o.kind === "music" && story.music && (
             <span className="onvm-story-ov__music">
               <span className="onvm-story-ov__disc">{story.music.cover ? <img src={story.music.cover} alt="" /> : <FiMusic />}</span>

@@ -1,0 +1,221 @@
+.onvm-week {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 10%, #7c5cff, transparent 55%),
+    radial-gradient(circle at 90% 80%, #ff6b8a, transparent 50%),
+    #0a0a0b;
+  color: #fff;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  animation: onvm-week-in 0.3s ease-out;
+}
+
+@keyframes onvm-week-in {
+  from { opacity: 0; transform: scale(1.04); }
+}
+
+.onvm-week__bars {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+}
+
+.onvm-week__bars span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.onvm-week__bars span.is-done {
+  background: #fff;
+}
+
+.onvm-week__bars span.is-now::before {
+  display: block;
+  height: 100%;
+  background: #fff;
+  content: "";
+  animation: onvm-week-fill 4.5s linear forwards;
+}
+
+@keyframes onvm-week-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.onvm-week__close {
+  position: absolute;
+  top: calc(24px + env(safe-area-inset-top, 0px));
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 24px;
+}
+
+.onvm-week__kicker {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  left: 20px;
+  color: #c7b8ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.onvm-week__slide {
+  position: absolute;
+  inset: calc(90px + env(safe-area-inset-top, 0px)) 20px 160px;
+  animation: onvm-week-slide 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes onvm-week-slide {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+.onvm-week__big {
+  margin: 0;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.onvm-week__big.is-small {
+  font-size: 28px;
+}
+
+.onvm-week__fan {
+  position: relative;
+  height: 300px;
+  margin-top: 30px;
+}
+
+.onvm-week__card {
+  position: absolute;
+  top: 20px;
+  width: 44%;
+  height: 230px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: #1c1c21;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  animation: onvm-week-card 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+
+.onvm-week__card.is-0 { left: 0; transform: rotate(-9deg); animation-delay: 0.1s; }
+.onvm-week__card.is-1 { left: 28%; top: 0; z-index: 2; transform: rotate(3deg); animation-delay: 0.25s; }
+.onvm-week__card.is-2 { right: 0; top: 30px; transform: rotate(10deg); animation-delay: 0.4s; }
+
+@keyframes onvm-week-card {
+  from { opacity: 0; transform: translateY(60px) rotate(0); }
+}
+
+.onvm-week__card img,
+.onvm-week__card video,
+.onvm-week__grid img,
+.onvm-week__grid video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.onvm-week__card small,
+.onvm-week__grid small {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.onvm-week__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.onvm-week__grid div {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #1c1c21;
+}
+
+.onvm-week__stats {
+  display: flex;
+  gap: 8px;
+  margin-top: 30px;
+}
+
+.onvm-week__stats span {
+  flex: 1;
+  padding: 16px 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #c9c9d1;
+  font-size: 12px;
+  text-align: center;
+  animation: onvm-week-card 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+
+.onvm-week__stats span:nth-child(2) { animation-delay: 0.15s; }
+.onvm-week__stats span:nth-child(3) { animation-delay: 0.3s; }
+
+.onvm-week__stats b {
+  display: block;
+  margin-bottom: 4px;
+  color: #fff;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 28px;
+}
+
+.onvm-week__streak {
+  margin-top: 22px;
+  color: #fffc00;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.onvm-week__music {
+  position: absolute;
+  left: 20px;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.onvm-week__share {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  height: 54px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: #0a0a0b;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}

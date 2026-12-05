@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FiLock, FiPlus, FiZap } from "react-icons/fi";
 import MomentViewer from "./MomentViewer";
 import StoryPlayer, { seenStories } from "../story/StoryPlayer";
+import WeekRecap from "./WeekRecap";
 import { reactToMoment } from "./momentApi";
 import { checkSession } from "../../utils/session";
 import { showToast } from "../../utils/toast";
@@ -34,6 +35,18 @@ export default function MomentBubbles({ user }) {
   const [stories, setStories] = useState([]); // groupes par personne
   const [player, setPlayer] = useState(null);
   const [seenTick, setSeenTick] = useState(0);
+  const [week, setWeek] = useState(null);
+  const [weekOpen, setWeekOpen] = useState(false);
+
+  // Le récap de la semaine apparaît le dimanche et le lundi
+  useEffect(() => {
+    const day = new Date().getDay();
+    if (day !== 0 && day !== 1) return;
+    fetch(`${API}/api/moments/week`, { headers: headers() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => data?.total > 0 && setWeek(data))
+      .catch(() => undefined);
+  }, []);
 
   const loadStories = useCallback(() => {
     fetch(`${API}/api/stories?viewer=${user?.id || ""}`, { headers: headers() })
@@ -180,6 +193,15 @@ export default function MomentBubbles({ user }) {
                 <small>Ta story</small>
               </button>
 
+              {week && (
+                <button type="button" className="onvm-mb__bubble" onClick={() => setWeekOpen(true)}>
+                  <span className="onvm-mb__ring is-week">
+                    <span className="onvm-mb__weekicon">{week.total}</span>
+                  </span>
+                  <small>Ta semaine</small>
+                </button>
+              )}
+
               {open && info.posted && (
                 <button type="button" className="onvm-mb__bubble" onClick={() => openViewer(user?.id)}>
                   <span className="onvm-mb__ring is-moment">
@@ -239,6 +261,8 @@ export default function MomentBubbles({ user }) {
           </>
         );
       })()}
+
+      {weekOpen && week && <WeekRecap week={week} onClose={() => setWeekOpen(false)} />}
 
       {player && (
         <StoryPlayer

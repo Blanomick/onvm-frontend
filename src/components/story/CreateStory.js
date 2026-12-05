@@ -261,6 +261,7 @@ function TextTool({ initial, onDone, onCancel }) {
 function StickerSheet({ onAdd, onClose }) {
   const user = readUser();
   const [ask, setAsk] = useState(null); // { kind, value }
+  const [ix, setIx] = useState(null); // { kind, text, a, b, emoji }
   const [streak, setStreak] = useState(0);
 
   useEffect(() => {
@@ -277,7 +278,11 @@ function StickerSheet({ onAdd, onClose }) {
     { id: "hashtag", label: "# Hashtag", ask: "" },
     { id: "heure", label: `🕒 ${time}` },
     ...(streak > 0 ? [{ id: "serie", label: `⚡ Série ${streak} j` }] : []),
-    { id: "question", label: "❓ Question", ask: "" },
+  ];
+  const interactive = [
+    { id: "question", label: "❓ Question", hint: "Pose une question, tes abonnés répondent" },
+    { id: "poll", label: "📊 Sondage", hint: "Deux choix, résultats en direct" },
+    { id: "slider", label: "😍 Curseur", hint: "On glisse l’emoji pour noter" },
   ];
 
   const finish = (kind, value) => {
@@ -289,7 +294,6 @@ function StickerSheet({ onAdd, onClose }) {
       hashtag: { text: `#${v.replace(/^#/, "").replace(/\s+/g, "")}`, style: "white" },
       heure: { text: `🕒 ${time}`, style: "white" },
       serie: { text: `⚡ ${streak} jour${streak > 1 ? "s" : ""} de série`, style: "yellow" },
-      question: { text: `❓ ${v}`, style: "violet" },
     };
     onAdd({ kind: "sticker", ...map[kind] });
   };
@@ -299,7 +303,48 @@ function StickerSheet({ onAdd, onClose }) {
       <div className="onvm-sheet2" onClick={(e) => e.stopPropagation()}>
         <span className="onvm-sheet2__grip" />
         <h3>Stickers</h3>
-        {ask ? (
+        {ix ? (
+          <div className="onvm-sheet2__ix">
+            <input
+              autoFocus
+              value={ix.text}
+              onChange={(e) => setIx({ ...ix, text: e.target.value })}
+              placeholder={{ question: "Pose ta question…", poll: "Ta question…", slider: "Tu kiffes le nouveau son ?" }[ix.kind]}
+              maxLength={80}
+            />
+            {ix.kind === "poll" && (
+              <div className="onvm-sheet2__two">
+                <input value={ix.a} onChange={(e) => setIx({ ...ix, a: e.target.value })} placeholder="Choix 1" maxLength={24} />
+                <input value={ix.b} onChange={(e) => setIx({ ...ix, b: e.target.value })} placeholder="Choix 2" maxLength={24} />
+              </div>
+            )}
+            {ix.kind === "slider" && (
+              <div className="onvm-sheet2__emojipick">
+                {["😍", "🔥", "😂", "🤤", "💯", "🥵"].map((emoji) => (
+                  <button key={emoji} type="button" className={ix.emoji === emoji ? "is-on" : ""} onClick={() => setIx({ ...ix, emoji })}>
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              className="onvm-sheet2__go"
+              disabled={!ix.text.trim() || (ix.kind === "poll" && (!ix.a.trim() || !ix.b.trim()))}
+              onClick={() =>
+                onAdd({
+                  kind: ix.kind,
+                  text: ix.text.trim(),
+                  ...(ix.kind === "poll" ? { options: [ix.a.trim(), ix.b.trim()] } : {}),
+                  ...(ix.kind === "slider" ? { emoji: ix.emoji } : {}),
+                  rotate: 0,
+                })
+              }
+            >
+              Ajouter le sticker
+            </button>
+          </div>
+        ) : ask ? (
           <div className="onvm-sheet2__ask">
             <input
               autoFocus
@@ -321,6 +366,19 @@ function StickerSheet({ onAdd, onClose }) {
                   key={item.id}
                   type="button"
                   onClick={() => (item.ask !== undefined ? setAsk({ kind: item.id, value: item.ask }) : finish(item.id))}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <p className="onvm-sheet2__label">Tes abonnés répondent</p>
+            <div className="onvm-sheet2__grid">
+              {interactive.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="is-ix"
+                  onClick={() => setIx({ kind: item.id, text: "", a: item.id === "poll" ? "Oui" : "", b: item.id === "poll" ? "Non" : "", emoji: "😍" })}
                 >
                   {item.label}
                 </button>
@@ -467,6 +525,24 @@ export default function CreateStory() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => () => stopMusic(), []);
+
+  // Story préparée ailleurs (réponse à une question, récap de la semaine…)
+  useEffect(() => {
+    try {
+      const prefill = JSON.parse(sessionStorage.getItem("onvm_story_prefill") || "null");
+      if (prefill) {
+        sessionStorage.removeItem("onvm_story_prefill");
+        setStory({ type: "text", text: prefill.text || "", background: prefill.background || "violet", font: prefill.font || "classique", overlays: prefill.overlays || [] });
+        if (prefill.music) {
+          const m = { ...prefill.music, start: prefill.music.start || 0, duration: 15 };
+          setMusic(m);
+          setStory((s) => ({ ...s, overlays: [...s.overlays, { id: newId(), kind: "music", x: 50, y: 78, rotate: -3 }] }));
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
   useEffect(() => () => story?.mediaUrl?.startsWith("blob:") && URL.revokeObjectURL(story.mediaUrl), [story?.mediaUrl]);
 
   const captured = (file) => {
