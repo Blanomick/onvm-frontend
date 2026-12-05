@@ -445,3 +445,41 @@
   border-color: #f97316;
   background: #fff7ed;
 }
+
+.onvm-settings__language button.is-community span::before {
+  content: "✍️ ";
+}
+
+.onvm-settings__translate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #efebff, #fff0e3);
+  color: #0a0a0b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.onvm-settings__translate > span:first-child {
+  font-size: 28px;
+}
+
+.onvm-settings__translate > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.onvm-settings__translate b {
+  font-size: 15px;
+}
+
+.onvm-settings__translate small {
+  color: #6b6b76;
+  font-size: 12.5px;
+}

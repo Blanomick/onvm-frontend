@@ -18,13 +18,13 @@ import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
 import SafetyReportForm from "./SafetyReportForm";
 import "./Settings.css";
-import { isNouchi, setNouchi } from "../utils/nouchi";
+import { getLang, setLang, LANGUAGES } from "../utils/nouchi";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
 const Settings = ({ currentUser }) => {
   const navigate = useNavigate();
-  const [nouchiOn, setNouchiOn] = useState(isNouchi);
+  const [lang] = useState(getLang);
 
   const [balance, setBalance] = useState(null);
   const [loadingBalance, setLoadingBalance] = useState(true);
@@ -281,30 +281,32 @@ const Settings = ({ currentUser }) => {
         >
           <h2 id="settings-language-title">Langue de l’appli</h2>
           <div className="onvm-settings__language" role="radiogroup" aria-label="Langue de l’appli">
-            {[
-              ["fr", "🇫🇷 Français", "Textes classiques"],
-              ["nouchi", "🇨🇮 Nouchi", "Ambiance 100 % ivoirienne"],
-            ].map(([value, label, hint]) => {
-              const active = (value === "nouchi") === nouchiOn;
+            {LANGUAGES.map((item) => {
+              const active = item.code === lang;
               return (
                 <button
-                  key={value}
+                  key={item.code}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  className={active ? "is-active" : ""}
-                  onClick={() => {
-                    if (active) return;
-                    setNouchiOn(value === "nouchi");
-                    setNouchi(value === "nouchi");
-                  }}
+                  className={`${active ? "is-active" : ""} ${item.community ? "is-community" : ""}`}
+                  onClick={() => !active && setLang(item.code)}
                 >
-                  <strong>{label}</strong>
-                  <span>{hint}</span>
+                  <strong>
+                    {item.flag} {item.name}
+                  </strong>
+                  <span>{item.hint}</span>
                 </button>
               );
             })}
           </div>
+          <button type="button" className="onvm-settings__translate" onClick={() => navigate("/traduire")}>
+            <span>🌍</span>
+            <span>
+              <b>Traduis ONVM dans ta langue</b>
+              <small>Baoulé, bété, sénoufo… propose tes mots, la communauté vote</small>
+            </span>
+          </button>
         </section>
 
         <section
