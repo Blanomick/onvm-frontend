@@ -22,6 +22,7 @@ import {
   MessageReceipt,
 } from "./MessagingProvider";
 import ProfileAvatar from "./ProfileAvatar";
+import { usePresence, lastSeenLabel } from "../utils/presence";
 import { useNavigate, useParams } from 'react-router-dom';
 
 import VoiceMessageBubble from './VoiceMessageBubble';
@@ -171,6 +172,7 @@ const [sendError, setSendError] = useState("");
   const [pinIndex, setPinIndex] = useState(0);
   const pressRef = useRef(null);
   const textInputRef = useRef(null);
+const presence = usePresence(isGroup ? null : chatUser?.id);
 const messageStatus = useMessageStatus({
   isGroup,
   chatId: isGroup ? currentGroupId : conversationId,
@@ -862,11 +864,18 @@ useEffect(() => {
       />
     ))
   ) : (
-    <ProfileAvatar
-      src={chatUser?.profilePicture}
-      name={title}
-      size={38}
-    />
+    <span className="onvm-avatar-presence">
+      <ProfileAvatar
+        src={chatUser?.profilePicture}
+        name={title}
+        size={38}
+      />
+      {(presence.online ||
+        (messageStatus.available &&
+          messageStatus.onlineUserIds.some(
+            (uid) => Number(uid) !== Number(currentUser.id)
+          ))) && <i className="onvm-online-dot" aria-label="En ligne" />}
+    </span>
   )}
 </div>
          <div className="chat-header-text">
@@ -874,6 +883,7 @@ useEffect(() => {
 <small
   className={`onvm-presence ${
     Object.keys(typingUsers).length > 0 ||
+    (!isGroup && presence.online) ||
     (messageStatus.available &&
     messageStatus.onlineUserIds.some(
       (id) => Number(id) !== Number(currentUser.id)
@@ -887,8 +897,18 @@ useEffect(() => {
     ? isGroup
       ? `${Object.values(typingUsers).join(", ")} écrit…`
       : "en train d’écrire…"
+    : !isGroup
+    ? presence.online ||
+      (messageStatus.available &&
+        messageStatus.onlineUserIds.some(
+          (id) => Number(id) !== Number(currentUser.id)
+        ))
+      ? "En ligne"
+      : presence.known
+        ? lastSeenLabel(presence.lastSeen)
+        : ""
     : !messageStatus.available
-    ? "Présence indisponible"
+    ? "Discussion de groupe"
     : isGroup
       ? `${
           messageStatus.onlineUserIds.filter(

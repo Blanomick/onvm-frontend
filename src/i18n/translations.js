@@ -2,6 +2,9 @@
 // Clé = texte français affiché, valeur = traduction. {} = partie variable (nombre, nom…).
 const TRANSLATIONS = {
 "en": {
+"Vu aujourd’hui à {}": "Last seen today at {}",
+"Vu hier à {}": "Last seen yesterday at {}",
+"Vu le {}": "Last seen {}",
 "Paramètres": "Settings",
 "abonnés": "followers",
 "Supprimer cette publication ?": "Delete this post?",
@@ -1027,6 +1030,9 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "Translation unavailable · retry"
 },
 "zh": {
+"Vu aujourd’hui à {}": "今天 {} 在线过",
+"Vu hier à {}": "昨天 {} 在线过",
+"Vu le {}": "最后在线 {}",
 "Paramètres": "设置",
 "abonnés": "粉丝",
 "Supprimer cette publication ?": "删除这条动态？",
@@ -2052,6 +2058,9 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "翻译不可用 · 重试"
 },
 "ru": {
+"Vu aujourd’hui à {}": "Был(а) сегодня в {}",
+"Vu hier à {}": "Был(а) вчера в {}",
+"Vu le {}": "Был(а) {}",
 "Paramètres": "Настройки",
 "abonnés": "подписчики",
 "Supprimer cette publication ?": "Удалить эту публикацию?",

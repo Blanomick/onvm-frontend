@@ -37,6 +37,7 @@ import Logout from './components/Logout';
 import CreateGroup from './components/CreateGroup';
 import { CallProvider } from "./components/calls";
 import { USER_EVENT, syncSavedUser } from './utils/currentUser';
+import { startPresence } from './utils/presence';
 import JoinCircle from './components/chat/JoinCircle';
 import { MessagingProvider } from "./components/MessagingProvider";
 // Photo/vidéo partagée vers ONVM (Snapchat, galerie…) : ouvre le moment du jour
@@ -109,6 +110,9 @@ const currentUser = user;
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
+
+  // Point vert « en ligne » pour les autres
+  useEffect(() => (user?.id ? startPresence() : undefined), [user?.id]);
 
 
  const handleLogout = () => {
