@@ -323,26 +323,63 @@ export default function LiveRoom({ mode, currentUser }) {
     navigate("/lives");
   };
 
+  // Retourner la caméra : sur Android, il faut d'abord libérer la caméra
+  // actuelle, sinon le téléphone refuse d'ouvrir l'autre.
+  const switchingRef = useRef(false);
   const switchCamera = async () => {
+    if (switchingRef.current || !streamRef.current) return;
+    switchingRef.current = true;
     const next = facing === "user" ? "environment" : "user";
+    const stream = streamRef.current;
+    const old = stream.getVideoTracks()[0];
+    const oldSettings = old?.getSettings?.() || {};
+    const base = cameraConstraints(next).video;
+    const open = (video) => navigator.mediaDevices.getUserMedia({ video, audio: false });
+    if (old) {
+      old.stop();
+      stream.removeTrack(old);
+    }
+    let fresh = null;
     try {
-      const fresh = await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(next).video });
-      const track = fresh.getVideoTracks()[0];
-      const stream = streamRef.current;
-      const old = stream.getVideoTracks()[0];
+      fresh = await open({ ...base, facingMode: { exact: next } });
+    } catch {
+      try {
+        // Certains téléphones ignorent facingMode : on choisit l'autre caméra dans la liste
+        const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+        const wantBack = next === "environment";
+        const byLabel = cams.find((d) => (wantBack ? /back|arri|rear|environment/i : /front|avant|user|face/i).test(d.label));
+        const other = byLabel || cams.find((d) => d.deviceId && d.deviceId !== oldSettings.deviceId) || null;
+        fresh = other ? await open({ ...base, facingMode: undefined, deviceId: { exact: other.deviceId } }) : await open({ ...base, facingMode: next });
+      } catch {
+        fresh = null;
+      }
+    }
+    let track = fresh?.getVideoTracks()[0];
+    let ok = Boolean(track);
+    if (!track) {
+      // Échec : on remet la caméra d'avant
+      try {
+        const back = await open({ ...cameraConstraints(facing).video });
+        track = back.getVideoTracks()[0];
+      } catch {
+        track = null;
+      }
+    }
+    if (track) {
+      stream.addTrack(track);
       peersRef.current.forEach((pc) => {
         pc.getSenders()
-          .filter((sender) => sender.track?.kind === "video")
+          .filter((sender) => sender.track?.kind === "video" || (!sender.track && sender.dtmf === null))
           .forEach((sender) => sender.replaceTrack(track).catch(() => undefined));
       });
-      stream.removeTrack(old);
-      old.stop();
-      stream.addTrack(track);
-      if (videoRef.current) videoRef.current.srcObject = stream;
-      setFacing(next);
-    } catch {
-      flash("Impossible de changer de caméra.");
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play().catch(() => undefined);
+      }
     }
+    if (ok) setFacing(next);
+    else flash("Impossible de changer de caméra.");
+    switchingRef.current = false;
   };
 
   const toggleMic = () => {
@@ -424,6 +461,9 @@ export default function LiveRoom({ mode, currentUser }) {
             maxLength={100}
             placeholder="Titre de ton live (ex : Questions-réponses, match ce soir…)"
           />
+          <button type="button" className="onvm-live__flip" onClick={switchCamera}>
+            <FiRefreshCw /> Retourner la caméra
+          </button>
           <button type="button" className="onvm-live__start" onClick={start}>
             🔴 Passer en direct
           </button>

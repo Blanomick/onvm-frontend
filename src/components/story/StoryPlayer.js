@@ -15,6 +15,7 @@ import "./Story.css";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const EMOJIS = ["😂", "😍", "🔥", "👏", "😎", "❤️", "🤣", "😮", "💯", "🇨🇮", "😭", "🙏"];
+const HEART_PICK = ["❤️", "😂", "😍", "🔥", "😮", "😭", "👏", "💯"];
 const trCache = new Map();
 
 function authHeaders(json = true) {
@@ -101,6 +102,8 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
   const tapRef = useRef({ timer: null, last: 0, sx: 0, sy: 0 });
   const replyRef = useRef(null);
   const [tr, setTr] = useState({ map: {}, original: false });
+  const [pick, setPick] = useState(null); // { hover } : choix d'emoji en maintenant le ❤️
+  const pickRef = useRef(null);
   const group = groups[g];
   const raw = group?.stories[i];
   const story = raw ? { ...raw, overlays: parse(raw.overlays) || [], music: parse(raw.music) } : null;
@@ -174,7 +177,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
   useEffect(() => () => stopMusic(), []);
 
   useEffect(() => {
-    if (paused || sheet || tray || drag || rec || !story) return undefined;
+    if (paused || sheet || tray || drag || rec || pick || !story) return undefined;
     const timer = setInterval(() => {
       setElapsed((value) => {
         if (value + 50 >= total) {
@@ -187,7 +190,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     }, 50);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused, sheet, tray, drag, rec, total, next, story?.id]);
+  }, [paused, sheet, tray, drag, rec, pick, total, next, story?.id]);
 
   if (!story) return null;
 
@@ -408,6 +411,54 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     } catch (error) {
       showToast(error.message, "error");
     }
+  };
+
+  /* --- ❤️ : touche = cœur ; maintenir = choisir un autre emoji en glissant le doigt --- */
+  const heartDown = (event) => {
+    event.preventDefault();
+    const state = { open: false, hover: null };
+    pickRef.current = state;
+    state.timer = setTimeout(() => {
+      state.open = true;
+      navigator.vibrate?.(15);
+      setPick({ hover: null });
+    }, 320);
+    const under = (e) => {
+      const q = point(e);
+      const el = document.elementFromPoint(q.x, q.y)?.closest?.("[data-pick]");
+      return el ? el.getAttribute("data-pick") : null;
+    };
+    const move = (e) => {
+      if (!state.open) return;
+      const hover = under(e);
+      if (hover !== state.hover) {
+        state.hover = hover;
+        if (hover) navigator.vibrate?.(8);
+        setPick({ hover });
+      }
+    };
+    const up = (e) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      clearTimeout(state.timer);
+      pickRef.current = null;
+      if (!state.open) {
+        react("❤️");
+        return;
+      }
+      const chosen = e.type === "pointercancel" ? null : under(e) || state.hover;
+      if (chosen) {
+        setPick(null);
+        react(chosen);
+      } else {
+        // Doigt relâché à côté : le choix reste ouvert, on peut toucher un emoji
+        setPick({ hover: null, sticky: true });
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
 
   const talkNow = async () => {
@@ -632,9 +683,37 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
                     </button>
                   )}
                 </label>
-                <button type="button" className="onvm-storyplayer__ic" onClick={() => react("❤️")} aria-label="J’aime">
+                <button
+                  type="button"
+                  className={`onvm-storyplayer__ic ${pick ? "is-holding" : ""}`}
+                  onPointerDown={heartDown}
+                  onContextMenu={(e) => e.preventDefault()}
+                  aria-label="J’aime (maintiens pour choisir un emoji)"
+                >
                   <FiHeart />
                 </button>
+                {pick && (
+                  <>
+                    {pick.sticky && <span className="onvm-heartpick__back" onClick={() => setPick(null)} role="presentation" />}
+                    <div className="onvm-heartpick" role="listbox" aria-label="Choisis ta réaction">
+                      {HEART_PICK.map((emoji, n) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          data-pick={emoji}
+                          className={pick.hover === emoji ? "is-hover" : ""}
+                          style={{ animationDelay: `${n * 25}ms` }}
+                          onClick={() => {
+                            setPick(null);
+                            react(emoji);
+                          }}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
