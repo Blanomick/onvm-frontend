@@ -38,6 +38,7 @@ import {
   FiSend,
 } from "react-icons/fi";
 import { usePostRemoval } from '../utils/postRemoval';
+import Translatable from "./Translatable";
 
 
 const apiUrl = process.env.REACT_APP_API_URL;
@@ -102,13 +103,15 @@ function PublicationText({ text }) {
 
   return (
     <div className="onvm-post-copy">
-      <p
-        className={`publication-text ${
-          canExpand && !expanded ? "onvm-text-collapsed" : ""
-        }`}
-      >
-        <RichText text={value} />
-      </p>
+      <Translatable text={value} className="publication-text">
+        <p
+          className={`publication-text ${
+            canExpand && !expanded ? "onvm-text-collapsed" : ""
+          }`}
+        >
+          <RichText text={value} />
+        </p>
+      </Translatable>
 
       {canExpand && (
         <button

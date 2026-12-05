@@ -164,7 +164,7 @@ export function translatePhrase(text) {
 
 const SKIP =
   "[data-no-nouchi], textarea, [contenteditable], .publication-text, .onvm-post-copy, " +
-  ".mobile-message-bubble, .onvm-story-ov, .onvm-story-stage__maintext, .onvm-viewer-moment__foot p, " +
+  ".mobile-message-bubble, .onvm-translated, .onvm-story-ov, .onvm-story-stage__maintext, .onvm-viewer-moment__foot p, " +
   ".onvm-insights__row q, .onvm-insights__answers span, .onvm-msg-poll__question, .onvm-msg-poll__label, " +
   ".message-html, .onvm-tagpost__text, .onvm-live__chat, .onvm-shared__text, " +
   ".onvm-comments p, .onvm-reel__caption, .onvm-profile-bio, .onvm-profile-name";

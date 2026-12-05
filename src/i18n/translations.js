@@ -1020,7 +1020,11 @@ const TRANSLATIONS = {
 "Solde actuel": "Current balance",
 "Mes réglages": "My settings",
 "Poster": "Post",
-"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "Report in particular any issue involving the sexual exploitation or abuse of minors."
+"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "Report in particular any issue involving the sexual exploitation or abuse of minors.",
+"Voir la traduction": "See translation",
+"Voir l’original": "See original",
+"Traduction…": "Translating…",
+"Traduction indisponible · réessayer": "Translation unavailable · retry"
 },
 "zh": {
 "Paramètres": "设置",
@@ -2041,7 +2045,11 @@ const TRANSLATIONS = {
 "Solde actuel": "当前余额",
 "Mes réglages": "我的设置",
 "Poster": "发布",
-"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "尤其请举报任何涉及未成年人性剥削或性虐待的问题。"
+"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "尤其请举报任何涉及未成年人性剥削或性虐待的问题。",
+"Voir la traduction": "查看翻译",
+"Voir l’original": "查看原文",
+"Traduction…": "翻译中…",
+"Traduction indisponible · réessayer": "翻译不可用 · 重试"
 },
 "ru": {
 "Paramètres": "Настройки",
@@ -3062,7 +3070,11 @@ const TRANSLATIONS = {
 "Solde actuel": "Текущий баланс",
 "Mes réglages": "Мои настройки",
 "Poster": "Опубликовать",
-"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "Сообщай в том числе о любых случаях сексуальной эксплуатации или насилия над несовершеннолетними."
+"Signale notamment tout problème concernant l’exploitation ou les abus sexuels sur mineurs.": "Сообщай в том числе о любых случаях сексуальной эксплуатации или насилия над несовершеннолетними.",
+"Voir la traduction": "Показать перевод",
+"Voir l’original": "Показать оригинал",
+"Traduction…": "Перевод…",
+"Traduction indisponible · réessayer": "Перевод недоступен · повторить"
 }
 };
 

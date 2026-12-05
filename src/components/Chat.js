@@ -39,6 +39,7 @@ import CircleInvite from './chat/CircleInvite';
 import MessageBody from './chat/MessageBody';
 import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
+import Translatable from './Translatable';
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -1091,7 +1092,9 @@ useEffect(() => {
 
   {msg.content && !msg.deleted && !["poll", "location"].includes(msg.type) && (
                   <div className="message-html">
-                    <MessageContent content={msg.content} toAbs={toAbs} />
+                    <Translatable text={String(msg.content).replace(/<[^>]*>/g, " ")} compact>
+                      <MessageContent content={msg.content} toAbs={toAbs} />
+                    </Translatable>
                     {msg.edited && <span className="onvm-msg-edited">modifié</span>}
                   </div>
                 )}

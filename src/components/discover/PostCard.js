@@ -6,6 +6,7 @@ import DeletePost from "../DeletePost";
 import useLeaving from "../../utils/useLeaving";
 import { readUser } from "../../utils/currentUser";
 import "./Discover.css";
+import Translatable from "../Translatable";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -43,7 +44,11 @@ export default function PostCard({ post, onShare }) {
       {mine && <DeletePost postId={post.id} userId={me.id} onLeaving={leave.onLeaving} />}
       </div>
 
-      {post.content && <RichText as="p" className="onvm-tagpost__text" text={post.content} />}
+      {post.content && (
+        <Translatable text={post.content} className="onvm-tagpost__text">
+          <RichText as="p" className="onvm-tagpost__text" text={post.content} />
+        </Translatable>
+      )}
 
       {(post.media || []).slice(0, 1).map((item, index) =>
         isVideo(item) ? (

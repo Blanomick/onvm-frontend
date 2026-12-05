@@ -10,6 +10,7 @@ import {
 import { FiSend } from 'react-icons/fi';
 import './CommentsSection.css';
 import RichText from './discover/RichText';
+import Translatable from "./Translatable";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 
@@ -533,7 +534,11 @@ export default function CommentsSection({
                 )}
               </div>
 
-              {comment.comment && <RichText as="p" text={comment.comment} />}
+              {comment.comment && (
+                <Translatable text={comment.comment} compact>
+                  <RichText as="p" text={comment.comment} />
+                </Translatable>
+              )}
 
               {comment.media && (
                 <CommentAttachment

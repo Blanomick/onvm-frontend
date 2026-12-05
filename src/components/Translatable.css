@@ -1,0 +1,36 @@
+.onvm-translate-btn {
+  display: inline-block;
+  margin: 2px 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #5b3fe0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onvm-translate-btn.is-compact {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.sent .onvm-translate-btn {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.onvm-translate-btn:disabled {
+  opacity: 0.6;
+}
+
+.onvm-translated {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: onvm-translated-in 0.25s ease-out;
+}
+
+@keyframes onvm-translated-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
