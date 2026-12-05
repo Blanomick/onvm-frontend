@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import "./PostMedia.css";
 import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle } from "react-icons/fi";
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 function mediaUrl(url) {
   if (!url) return "";
   return /^https?:\/\//.test(url) ? url : `${apiUrl}${url.startsWith("/") ? "" : "/"}${url}`;
 }
-import "./PostMedia.css";
 
 export function isVideoItem(item) {
   return /video/i.test(item?.kind || item?.type || "") || /\.(mp4|mov|webm|m4v|3gp)(\?|$)/i.test(item?.url || "");
