@@ -10,7 +10,7 @@
 .onvm-pmedia.is-single { display: flex; }
 .onvm-pmedia.is-single .onvm-pmedia__item { max-width: 100%; }
 .onvm-pmedia.is-single img, .onvm-pmedia.is-single video {
-  width: auto; max-width: 100%; height: auto; max-height: min(58vh, 520px); min-height: 160px; min-width: 160px;
+  width: auto; max-width: 100%; height: auto; max-height: min(48vh, 430px); min-height: 160px; min-width: 160px;
   object-fit: cover;
 }
 
@@ -59,3 +59,27 @@
 }
 .onvm-pviewer__dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
 .onvm-pviewer__dots i.is-on { background: #fff; }
+
+.onvm-pmedia__badge {
+  position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 99px; background: rgba(0, 0, 0, .55);
+  color: #fff; font-size: 11px; font-weight: 700; pointer-events: none;
+}
+.onvm-pviewer { transition: transform .2s ease-out, opacity .2s; }
+.onvm-pviewer__dots { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+.onvm-pviewer__dots i { transition: width .2s; }
+.onvm-pviewer__dots i.is-on { width: 18px; border-radius: 9px; }
+.onvm-pviewer__bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 10px;
+  padding: 22px 16px calc(env(safe-area-inset-bottom, 0px) + 22px); background: linear-gradient(0deg, rgba(0, 0, 0, .8), transparent); color: #fff;
+}
+.onvm-pviewer__bar img, .onvm-pviewer__av { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: #333; }
+.onvm-pviewer__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.onvm-pviewer__who b { font-size: 14px; }
+.onvm-pviewer__who small { overflow: hidden; font-size: 12px; opacity: .75; text-overflow: ellipsis; white-space: nowrap; }
+.onvm-pviewer__bar button {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 4px; border: 0; background: none; color: #fff;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.onvm-pviewer__bar button svg { width: 22px; height: 22px; }
+.onvm-pviewer__bar button.is-on svg { fill: #ff3b5c; stroke: #ff3b5c; }
+.onvm-pviewer__bar button.is-on { color: #ff3b5c; }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiVolume2, FiVolumeX, FiX, FiPlay } from "react-icons/fi";
+import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle } from "react-icons/fi";
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 function mediaUrl(url) {
   if (!url) return "";
@@ -16,6 +16,7 @@ export function isVideoItem(item) {
 function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
 
   useEffect(() => {
     const video = ref.current;
@@ -53,7 +54,13 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
         playsInline
         preload="metadata"
         onClick={onOpen}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
       />
+      {duration > 0 && (
+        <span className="onvm-pmedia__badge">
+          ▶ {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, "0")}
+        </span>
+      )}
       {!playing && (
         <span className="onvm-pmedia__play" aria-hidden="true">
           <FiPlay />
@@ -75,9 +82,11 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
 }
 
 // Grand écran : on glisse horizontalement entre les photos et vidéos
-function Viewer({ items, start, onClose }) {
+function Viewer({ items, start, onClose, author, liked, likes, comments, onLike, onComments }) {
   const trackRef = useRef(null);
+  const swipeRef = useRef(null);
   const [index, setIndex] = useState(start);
+  const [drag, setDrag] = useState(0);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -103,7 +112,31 @@ function Viewer({ items, start, onClose }) {
   }, [index]);
 
   return createPortal(
-    <div className="onvm-pviewer" role="dialog" aria-label="Média en grand">
+    <div
+      className="onvm-pviewer"
+      role="dialog"
+      aria-label="Média en grand"
+      style={drag ? { transform: `translateY(${drag}px)`, opacity: Math.max(0.4, 1 - drag / 500) } : undefined}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        swipeRef.current = { x: t.clientX, y: t.clientY, down: null };
+      }}
+      onTouchMove={(e) => {
+        const s0 = swipeRef.current;
+        if (!s0) return;
+        const t = e.touches[0];
+        const dx = t.clientX - s0.x;
+        const dy = t.clientY - s0.y;
+        if (s0.down === null && Math.abs(dx) + Math.abs(dy) > 10) s0.down = dy > 0 && Math.abs(dy) > Math.abs(dx);
+        if (s0.down) setDrag(Math.max(0, dy));
+      }}
+      onTouchEnd={() => {
+        const closing = drag > 110;
+        swipeRef.current = null;
+        setDrag(0);
+        if (closing) onClose();
+      }}
+    >
       <button type="button" className="onvm-pviewer__close" onClick={onClose} aria-label="Fermer">
         <FiX />
       </button>
@@ -131,6 +164,28 @@ function Viewer({ items, start, onClose }) {
           </div>
         ))}
       </div>
+      {author && (
+        <div className="onvm-pviewer__bar">
+          {author.avatar ? <img src={author.avatar} alt="" data-avatar="true" /> : <span className="onvm-pviewer__av" />}
+          <span className="onvm-pviewer__who">
+            <b>{author.name}</b>
+            {author.text && <small>{author.text}</small>}
+          </span>
+          <button type="button" className={liked ? "is-on" : ""} onClick={onLike} aria-pressed={liked} aria-label="J’aime">
+            <FiHeart /> {likes}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onComments?.();
+            }}
+            aria-label="Commentaires"
+          >
+            <FiMessageCircle /> {comments}
+          </button>
+        </div>
+      )}
       {items.length > 1 && (
         <div className="onvm-pviewer__dots" aria-hidden="true">
           {items.map((_, i) => (
@@ -147,7 +202,7 @@ function Viewer({ items, start, onClose }) {
 // - un seul média : assez grand mais sans couvrir l'écran ;
 // - plusieurs : une rangée qu'on fait défiler horizontalement ;
 // - toucher ouvre le grand écran.
-export default function PostMedia({ media }) {
+export default function PostMedia({ media, author, liked, likes, comments, onLike, onComments }) {
   const items = (media || []).filter((item) => item?.url && !/audio/i.test(item.kind || item.type || ""));
   const [open, setOpen] = useState(null);
   const [muted, setMuted] = useState(true);
@@ -183,7 +238,19 @@ export default function PostMedia({ media }) {
           );
         })}
       </div>
-      {open != null && <Viewer items={items} start={open} onClose={() => setOpen(null)} />}
+      {open != null && (
+        <Viewer
+          items={items}
+          start={open}
+          onClose={() => setOpen(null)}
+          author={author}
+          liked={liked}
+          likes={likes}
+          comments={comments}
+          onLike={onLike}
+          onComments={onComments}
+        />
+      )}
     </>
   );
 }

@@ -84,7 +84,15 @@ export default function PostCard({ post, onShare }) {
         </Translatable>
       )}
 
-      <PostMedia media={post.media} />
+      <PostMedia
+        media={post.media}
+        author={{ name: post.username || "Membre ONVM", avatar: mediaUrl(post.profilePicture), text: post.content }}
+        liked={liked}
+        likes={likes}
+        comments={comments.length}
+        onLike={toggleLike}
+        onComments={() => setShowComments(true)}
+      />
 
       <footer>
         <button
