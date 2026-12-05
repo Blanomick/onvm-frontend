@@ -10,6 +10,7 @@ const SERVER_URL = (
 export function connectLives() {
   return io(`${SERVER_URL}/lives`, {
     transports: ["websocket", "polling"],
+      tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
     auth: (callback) => callback({ token: localStorage.getItem("token") }),
   });
 }

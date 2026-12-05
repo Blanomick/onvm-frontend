@@ -141,6 +141,7 @@ export function CallProvider({ currentUser, children }) {
 
   const [ready, setReady] = useState(false);
   const socketRef = useRef(null);
+  const lastErrorRef = useRef("");
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [notice, setNotice] = useState("");
   const [call, setCall] = useState(null);
@@ -375,6 +376,7 @@ useEffect(() => {
 
     const socket = io(`${SERVER_URL}/calls`, {
       transports: ["websocket", "polling"],
+      tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
       auth: (callback) =>
         callback({ token: localStorage.getItem("token") }),
     });
@@ -1068,6 +1070,7 @@ useEffect(() => {
 
     socket.on("connect_error", (error) => {
       if (disposed) return;
+      lastErrorRef.current = error?.message || "";
       setReady(false);
       // Clé refusée : on vérifie la session (renouvellement ou retour à la
       // connexion) au lieu d'afficher le message en boucle.
@@ -1193,7 +1196,12 @@ useEffect(() => {
             // Connexion aux appels perdue : on la relance et on prévient
             const socket = socketRef.current;
             if (socket && !socket.connected) socket.connect();
-            setNotice("Connexion aux appels… réessaie dans 2 secondes.");
+            const why = lastErrorRef.current;
+            setNotice(
+              why
+                ? `Connexion aux appels impossible (${why}). Nouvel essai en cours…`
+                : "Connexion aux appels… réessaie dans 2 secondes."
+            );
             return;
           }
           actions.current.start?.(chatId, type);

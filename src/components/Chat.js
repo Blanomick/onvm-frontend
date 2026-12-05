@@ -51,6 +51,7 @@ if (!apiUrl) {
 
 const socket = io(socketUrl, {
   transports: ["websocket", "polling"],
+      tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
   withCredentials: true,
 });
 const toAbs = (url) => {

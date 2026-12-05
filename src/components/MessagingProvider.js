@@ -30,6 +30,7 @@ export function MessagingProvider({ currentUser, children }) {
 
     const socket = io(`${SERVER_URL}/messaging`, {
       transports: ["websocket", "polling"],
+      tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
       auth: (callback) => {
         callback({ token: localStorage.getItem("token") });
       },

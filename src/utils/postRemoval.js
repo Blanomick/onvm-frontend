@@ -21,6 +21,7 @@ function listenServer() {
   try {
     socket = io(SERVER, {
       transports: ["websocket", "polling"],
+      tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
       auth: { token: localStorage.getItem("token") || "" },
     });
     socket.on("publication:deleted", (payload) => payload?.id != null && announce(payload.id));
