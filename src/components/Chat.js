@@ -949,7 +949,7 @@ useEffect(() => {
         <button
   type="button"
   className="chat-header-icon"
-  disabled={!calls?.ready || isGroup}
+  disabled={isGroup}
   onClick={() => calls.startCall(conversationId, "audio")}
   aria-label="Appeler en vocal"
   title={isGroup ? "Appels de groupe non disponibles" : "Appel vocal"}
@@ -960,7 +960,7 @@ useEffect(() => {
 <button
   type="button"
   className="chat-header-icon"
-  disabled={!calls?.ready || isGroup}
+  disabled={isGroup}
   onClick={() => calls.startCall(conversationId, "video")}
   aria-label="Appeler en vidéo"
   title={isGroup ? "Appels de groupe non disponibles" : "Appel vidéo"}

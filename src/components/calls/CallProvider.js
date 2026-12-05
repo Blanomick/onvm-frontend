@@ -9,6 +9,7 @@ import { io } from "socket.io-client";
 import "./Calls.css";
 import CallScreen from "./CallScreen";
 import { checkSession } from "../../utils/session";
+import keepSocketAlive from "../../utils/socketKeepAlive";
 const SERVER_URL = (
   process.env.REACT_APP_WEBSOCKET_URL ||
   process.env.REACT_APP_API_URL ||
@@ -139,6 +140,7 @@ export function CallProvider({ currentUser, children }) {
   const audioContextRef = useRef(null);
 
   const [ready, setReady] = useState(false);
+  const socketRef = useRef(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [notice, setNotice] = useState("");
   const [call, setCall] = useState(null);
@@ -376,6 +378,8 @@ useEffect(() => {
       auth: (callback) =>
         callback({ token: localStorage.getItem("token") }),
     });
+    const stopKeepAlive = keepSocketAlive(socket);
+    socketRef.current = socket;
 
     function update(item, patch) {
       if (disposed || active !== item) return;
@@ -1157,6 +1161,7 @@ useEffect(() => {
       disposed = true;
       cleanup("", true);
       actions.current = {};
+      stopKeepAlive();
       socket.removeAllListeners();
       socket.disconnect();
     };
@@ -1183,6 +1188,13 @@ useEffect(() => {
         inCall: Boolean(call),
         startCall: (chatId, type) => {
           enableSound();
+          if (!ready) {
+            // Connexion aux appels perdue : on la relance et on prévient
+            const socket = socketRef.current;
+            if (socket && !socket.connected) socket.connect();
+            setNotice("Connexion aux appels… réessaie dans 2 secondes.");
+            return;
+          }
           actions.current.start?.(chatId, type);
         },
       }}

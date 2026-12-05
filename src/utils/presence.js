@@ -25,11 +25,13 @@ export function startPresence() {
     else ping(true);
   };
   beat();
-  timer = setInterval(beat, 40000);
+  timer = setInterval(beat, 25000);
+  window.addEventListener("online", beat);
   document.addEventListener("visibilitychange", onVisibility);
   return () => {
     clearInterval(timer);
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("online", beat);
   };
 }
 
@@ -49,7 +51,7 @@ export function usePresence(userId) {
         .catch(() => {});
     };
     load();
-    const timer = setInterval(load, 20000);
+    const timer = setInterval(load, 4000);
     document.addEventListener("visibilitychange", load);
     return () => {
       active = false;

@@ -1,3 +1,4 @@
+import keepSocketAlive from "../utils/socketKeepAlive";
 import React, {
   createContext,
   useContext,
@@ -46,8 +47,10 @@ export function MessagingProvider({ currentUser, children }) {
 
     socket.on("disconnect", disconnected);
     socket.on("connect_error", disconnected);
+    const stopKeepAlive = keepSocketAlive(socket);
 
     return () => {
+      stopKeepAlive();
       socket.removeAllListeners();
       socket.disconnect();
     };
