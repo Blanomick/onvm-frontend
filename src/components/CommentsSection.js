@@ -57,6 +57,7 @@ export default function CommentsSection({
   user,
   onClose,
   onUpdated,
+  quickEmojis = false,
 }) {
   const navigate = useNavigate();
 
@@ -559,6 +560,20 @@ export default function CommentsSection({
           </article>
         ))}
       </div>
+
+      {quickEmojis && (
+        <div className="onvm-comments__quick" aria-label="Emojis rapides">
+          {["❤️", "😂", "🔥", "😍", "👏", "🇨🇮", "💯", "😮"].map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => setCommentContent((value) => `${value}${emoji}`)}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form
         className="onvm-comments__composer"
