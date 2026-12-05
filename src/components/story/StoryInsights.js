@@ -71,7 +71,27 @@ export function StoryInsights({ story, data, results, currentUser, onClose }) {
           <span>
             <b>{data?.counts.replies ?? "…"}</b>réponses
           </span>
+          {data?.counts.stuck > 0 && (
+            <span>
+              <b>{data.counts.stuck}</b>collés
+            </span>
+          )}
         </div>
+
+        {data?.voices?.length > 0 && (
+          <div className="onvm-insights__voices">
+            <h4>🎙️ Réponses vocales</h4>
+            {data.voices.map((v) => (
+              <div key={v.id} className="onvm-insights__voice">
+                <img src={avatar(v.profilePicture)} alt="" data-avatar="true" />
+                <span>
+                  <b>{v.username}</b>
+                  <audio src={v.url} controls preload="none" />
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {stickers.length > 0 && (
           <div className="onvm-insights__stickers">
