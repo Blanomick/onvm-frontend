@@ -1,0 +1,189 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { FiVolume2, FiVolumeX, FiX, FiPlay } from "react-icons/fi";
+const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
+function mediaUrl(url) {
+  if (!url) return "";
+  return /^https?:\/\//.test(url) ? url : `${apiUrl}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+import "./PostMedia.css";
+
+export function isVideoItem(item) {
+  return /video/i.test(item?.kind || item?.type || "") || /\.(mp4|mov|webm|m4v|3gp)(\?|$)/i.test(item?.url || "");
+}
+
+// Vidéo dans le fil : muette, joue seule quand elle est visible (comme Threads)
+function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
+  const ref = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.6 && !document.hidden) {
+          video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+        } else {
+          video.pause();
+          setPlaying(false);
+        }
+      },
+      { threshold: [0, 0.6, 1] }
+    );
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [src]);
+
+  useEffect(() => {
+    if (ref.current) ref.current.muted = muted;
+  }, [muted]);
+
+  return (
+    <>
+      <video
+        ref={ref}
+        src={src}
+        poster={poster}
+        muted={muted}
+        loop
+        playsInline
+        preload="metadata"
+        onClick={onOpen}
+      />
+      {!playing && (
+        <span className="onvm-pmedia__play" aria-hidden="true">
+          <FiPlay />
+        </span>
+      )}
+      <button
+        type="button"
+        className="onvm-pmedia__mute"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleMute();
+        }}
+        aria-label={muted ? "Activer le son" : "Couper le son"}
+      >
+        {muted ? <FiVolumeX /> : <FiVolume2 />}
+      </button>
+    </>
+  );
+}
+
+// Grand écran : on glisse horizontalement entre les photos et vidéos
+function Viewer({ items, start, onClose }) {
+  const trackRef = useRef(null);
+  const [index, setIndex] = useState(start);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (track) track.scrollLeft = start * track.clientWidth;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [start, onClose]);
+
+  // Seule la vidéo affichée joue
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    Array.from(track.querySelectorAll("video")).forEach((video) => {
+      if (Number(video.dataset.index) === index) video.play().catch(() => undefined);
+      else video.pause();
+    });
+  }, [index]);
+
+  return createPortal(
+    <div className="onvm-pviewer" role="dialog" aria-label="Média en grand">
+      <button type="button" className="onvm-pviewer__close" onClick={onClose} aria-label="Fermer">
+        <FiX />
+      </button>
+      {items.length > 1 && (
+        <span className="onvm-pviewer__count">
+          {index + 1} / {items.length}
+        </span>
+      )}
+      <div
+        className="onvm-pviewer__track"
+        ref={trackRef}
+        onScroll={(e) => {
+          const t = e.currentTarget;
+          const i = Math.round(t.scrollLeft / Math.max(1, t.clientWidth));
+          if (i !== index) setIndex(i);
+        }}
+      >
+        {items.map((item, i) => (
+          <div key={i} className="onvm-pviewer__slide" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            {isVideoItem(item) ? (
+              <video data-index={i} src={mediaUrl(item.url)} controls playsInline loop autoPlay={i === start} />
+            ) : (
+              <img src={mediaUrl(item.url)} alt="" draggable={false} />
+            )}
+          </div>
+        ))}
+      </div>
+      {items.length > 1 && (
+        <div className="onvm-pviewer__dots" aria-hidden="true">
+          {items.map((_, i) => (
+            <i key={i} className={i === index ? "is-on" : ""} />
+          ))}
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+}
+
+// Médias d'une publication, façon Threads :
+// - un seul média : assez grand mais sans couvrir l'écran ;
+// - plusieurs : une rangée qu'on fait défiler horizontalement ;
+// - toucher ouvre le grand écran.
+export default function PostMedia({ media }) {
+  const items = (media || []).filter((item) => item?.url && !/audio/i.test(item.kind || item.type || ""));
+  const [open, setOpen] = useState(null);
+  const [muted, setMuted] = useState(true);
+
+  if (!items.length) return null;
+  const single = items.length === 1;
+
+  return (
+    <>
+      <div className={`onvm-pmedia ${single ? "is-single" : "is-multi"}`} onClick={(e) => e.stopPropagation()}>
+        {items.map((item, i) => {
+          const video = isVideoItem(item);
+          return (
+            <div
+              key={`${item.url}-${i}`}
+              className={`onvm-pmedia__item ${video ? "is-video" : ""}`}
+              onClick={() => !video && setOpen(i)}
+              role={video ? undefined : "button"}
+              aria-label={video ? undefined : `Voir la photo ${i + 1} en grand`}
+            >
+              {video ? (
+                <InlineVideo
+                  src={mediaUrl(item.url)}
+                  poster={item.thumbnail ? mediaUrl(item.thumbnail) : undefined}
+                  muted={muted}
+                  onToggleMute={() => setMuted((m) => !m)}
+                  onOpen={() => setOpen(i)}
+                />
+              ) : (
+                <img src={mediaUrl(item.url)} alt="" loading="lazy" decoding="async" draggable={false} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {open != null && <Viewer items={items} start={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
