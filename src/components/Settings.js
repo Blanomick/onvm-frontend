@@ -277,10 +277,9 @@ const Settings = ({ currentUser }) => {
         <section
           className="onvm-settings__section"
           aria-labelledby="settings-language-title"
-          data-no-nouchi
         >
           <h2 id="settings-language-title">Langue de l’appli</h2>
-          <div className="onvm-settings__language" role="radiogroup" aria-label="Langue de l’appli">
+          <div className="onvm-settings__language" role="radiogroup" aria-label="Langue de l’appli" data-no-nouchi>
             {LANGUAGES.map((item) => {
               const active = item.code === lang;
               return (
