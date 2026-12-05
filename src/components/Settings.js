@@ -300,13 +300,6 @@ const Settings = ({ currentUser }) => {
               );
             })}
           </div>
-          <button type="button" className="onvm-settings__translate" onClick={() => navigate("/traduire")}>
-            <span>🌍</span>
-            <span>
-              <b>Traduis ONVM dans ta langue</b>
-              <small>Baoulé, bété, sénoufo… propose tes mots, la communauté vote</small>
-            </span>
-          </button>
         </section>
 
         <section

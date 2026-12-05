@@ -38,7 +38,6 @@ import CreateGroup from './components/CreateGroup';
 import { CallProvider } from "./components/calls";
 import { USER_EVENT, syncSavedUser } from './utils/currentUser';
 import JoinCircle from './components/chat/JoinCircle';
-import Translate from './components/lang/Translate';
 import { MessagingProvider } from "./components/MessagingProvider";
 // Photo/vidéo partagée vers ONVM (Snapchat, galerie…) : ouvre le moment du jour
 function SharedIntentHandler({ user }) {
@@ -146,7 +145,6 @@ const currentUser = user;
           <Route path="/p/:code" element={<SharedLink kind="p" user={user} />} />
           <Route path="/u/:code" element={<SharedLink kind="u" user={user} />} />
           <Route path="/c/:code" element={<JoinCircle user={user} />} />
-          <Route path="/traduire" element={<Translate />} />
 
           {/* Hashtags et tendances (publics) */}
           <Route path="/tendances" element={<Trends />} />

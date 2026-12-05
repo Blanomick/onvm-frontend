@@ -1,9 +1,11 @@
-// Mode nouchi : remplace les textes de l'INTERFACE (boutons, onglets,
-// titres, champs) par leur version nouchi. Les publications, commentaires
-// et messages des gens ne sont jamais modifiés.
-//
-// Pour ajouter ou corriger un mot : modifie simplement la liste ci-dessous
-// ("texte affiché en français": "version nouchi").
+// Langues de l'appli.
+// - Nouchi : on remplace seulement les textes de l'interface par leur version
+//   nouchi (mélange de français de rue et d'argot ivoirien).
+// - Anglais, chinois, russe : toute l'interface est traduite.
+// Les publications, commentaires et messages des gens ne sont jamais modifiés.
+import TRANSLATIONS from "../i18n/translations";
+
+// Pour ajouter ou corriger un mot nouchi : "texte affiché en français": "version nouchi".
 export const NOUCHI = {
   // Fil
   "Pour toi": "Pour toi mon vié",
@@ -63,130 +65,24 @@ export const NOUCHI = {
     "On dit quoi ? Ajoute des #hashtags et @mentionne tes gars",
 };
 
-
-// Même logique que le nouchi pour les autres langues : les mots qui sonnent
-// « de chez nous » (salutations, ami, quartier, merci…) mélangés au français.
-const DIOULA = {
-  "Pour toi": "Pour toi n teri",
-  "Abonnements": "Mes teri",
-  "Récent": "Sisan sisan",
-  "Tendances": "Ça chauffe",
-  "Près de moi": "Mon dugu",
-  "📍 Près de moi": "📍 Mon dugu",
-  "🔴 Lives": "🔴 Sisan sisan",
-  "Publier": "Bisimila, publie",
-  "Partager": "Fais tourner",
-  "Suivre": "Suivre le teri",
-  "Abonné": "An bɛ",
-  "Annuler": "Ayi, laisse",
-  "Fermer": "Laisse",
-  "Se déconnecter": "An bɛ, je m’en vais",
-  "Message": "Écris-lui",
-  "Notifications": "Les nouvelles",
-  "Voisins": "Gens du dugu",
-  "Envoyer à un ami ONVM": "Envoie à un teri d’ONVM",
-  "Ce live est terminé.": "Le live est fini, an bɛ.",
-  "En ligne": "A bɛ yen (est là)",
-  "Message...": "I ni ce, on dit quoi ?",
-  "Commenter…": "Dis i ka kuma…",
-  "Où es-tu ?": "I bɛ min ? (tu es où ?)",
-};
-
-const YORUBA = {
-  "Pour toi": "Pour toi ọ̀rẹ́ mi",
-  "Abonnements": "Àwọn ọ̀rẹ́ mi",
-  "Récent": "Ní báyìí",
-  "Près de moi": "Mon àdúgbò",
-  "📍 Près de moi": "📍 Mon àdúgbò",
-  "🔴 Lives": "🔴 Ní báyìí",
-  "Publier": "Publie, ẹ ṣé",
-  "Suivre": "Suivre ọ̀rẹ́",
-  "Annuler": "Rárá, laisse",
-  "Fermer": "Laisse",
-  "Se déconnecter": "Ó dàbọ̀",
-  "Notifications": "Ìròyìn",
-  "Voisins": "Gens de l’àdúgbò",
-  "Envoyer à un ami ONVM": "Envoie à un ọ̀rẹ́ d’ONVM",
-  "Ce live est terminé.": "Le live est fini, ẹ ṣé !",
-  "Message...": "Báwo ni ? Écris…",
-  "Commenter…": "Sọ̀rọ̀… (dis ton mot)",
-};
-
-const IGBO = {
-  "Pour toi": "Pour toi enyi m",
-  "Abonnements": "Ndị enyi m",
-  "Récent": "Ugbu a",
-  "Près de moi": "Mon obodo",
-  "📍 Près de moi": "📍 Mon obodo",
-  "🔴 Lives": "🔴 Ugbu a",
-  "Publier": "Publie, daalụ",
-  "Suivre": "Suivre enyi",
-  "Annuler": "Mba, laisse",
-  "Fermer": "Laisse",
-  "Se déconnecter": "Ka ọ dị",
-  "Notifications": "Ozi ọhụrụ",
-  "Voisins": "Gens de l’obodo",
-  "Envoyer à un ami ONVM": "Envoie à un enyi d’ONVM",
-  "Ce live est terminé.": "Le live est fini, daalụ !",
-  "Message...": "Kedu ? Écris…",
-  "Commenter…": "Kwuo okwu gị…",
-};
-
-// Langues construites par les membres (page « Traduis ONVM »)
-const BAOULE = { "Message...": "Akwaba, on dit quoi ?" };
-
 export const LANGUAGES = [
-  { code: "fr", flag: "🇫🇷", name: "Français", hint: "Textes classiques", dict: {} },
-  { code: "nouchi", flag: "🇨🇮", name: "Nouchi", hint: "Ambiance 100 % ivoirienne", dict: NOUCHI },
-  { code: "dioula", flag: "🇨🇮", name: "Dioula · Malinké", hint: "Odienneka, Kong, Abidjan…", dict: DIOULA },
-  { code: "baoule", flag: "🇨🇮", name: "Baoulé", hint: "Construit par les membres", dict: BAOULE, community: true },
-  { code: "bete", flag: "🇨🇮", name: "Bété", hint: "Construit par les membres", dict: {}, community: true },
-  { code: "senoufo", flag: "🇨🇮", name: "Sénoufo", hint: "Construit par les membres", dict: {}, community: true },
-  { code: "yoruba", flag: "🇳🇬", name: "Yoruba", hint: "Ẹ kú àbọ̀", dict: YORUBA },
-  { code: "igbo", flag: "🇳🇬", name: "Igbo", hint: "Nnọọ", dict: IGBO },
+  { code: "fr", flag: "🇫🇷", name: "Français", hint: "Langue d’origine", html: "fr" },
+  { code: "nouchi", flag: "🇨🇮", name: "Nouchi", hint: "Ambiance 100 % ivoirienne", html: "fr" },
+  { code: "en", flag: "🇺🇸", name: "English", hint: "American English", html: "en" },
+  { code: "zh", flag: "🇨🇳", name: "中文", hint: "简体中文", html: "zh-CN" },
+  { code: "ru", flag: "🇷🇺", name: "Русский", hint: "Весь интерфейс", html: "ru" },
 ];
 
-// Phrases de l'appli à traduire (liste commune à toutes les langues)
-export const PHRASES = Object.keys(NOUCHI);
-
 const STORAGE_KEY = "onvm_langue";
-const REMOTE_KEY = "onvm_langue_communaute";
-const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
-let active = {};
+const FULL = ["en", "zh", "ru"];
 
 export function getLang() {
   try {
-    return localStorage.getItem(STORAGE_KEY) || "fr";
+    const code = localStorage.getItem(STORAGE_KEY) || "fr";
+    return LANGUAGES.some((l) => l.code === code) ? code : "fr";
   } catch {
     return "fr";
   }
-}
-
-function buildDictionary() {
-  const code = getLang();
-  const lang = LANGUAGES.find((l) => l.code === code);
-  let remote = {};
-  try {
-    remote = JSON.parse(localStorage.getItem(`${REMOTE_KEY}_${code}`) || "{}");
-  } catch {
-    remote = {};
-  }
-  active = { ...(lang?.dict || {}), ...remote };
-}
-
-// Traductions votées par la communauté : chargées en arrière-plan
-function refreshRemote() {
-  const code = getLang();
-  if (code === "fr" || !API) return;
-  fetch(`${API}/api/lang/${code}`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (!data?.dictionary) return;
-      localStorage.setItem(`${REMOTE_KEY}_${code}`, JSON.stringify(data.dictionary));
-      buildDictionary();
-      if (document.body) translateTree(document.body);
-    })
-    .catch(() => undefined);
 }
 
 export function setLang(code) {
@@ -199,18 +95,6 @@ export function setLang(code) {
   window.location.reload();
 }
 
-export function translatePhrase(text) {
-  return active[text] || text;
-}
-
-const SKIP =
-  "[data-no-nouchi], textarea, [contenteditable], .publication-text, .onvm-post-copy, " +
-  ".message-html, .onvm-tagpost__text, .onvm-live__chat, .onvm-shared__text, " +
-  ".onvm-comments p, .onvm-reel__caption, .onvm-profile-bio, .onvm-profile-name";
-const UI =
-  "button, a, label, h1, h2, h3, h4, nav, small, strong, [role='tab'], [role='status'], " +
-  ".onvm-presence, .onvm-feed-tabs, option";
-
 export function isNouchi() {
   return getLang() !== "fr";
 }
@@ -219,20 +103,99 @@ export function setNouchi(enabled) {
   setLang(enabled ? "nouchi" : "fr");
 }
 
+/* ---------- Dictionnaire actif ---------- */
+let exact = {};
+let patterns = [];
+let full = false;
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+}
+
+function buildDictionary() {
+  const code = getLang();
+  full = FULL.includes(code);
+  exact = code === "nouchi" ? NOUCHI : TRANSLATIONS[code] || {};
+  patterns = [];
+  Object.entries(exact).forEach(([source, target]) => {
+    if (!source.includes("{}")) return;
+    const parts = source.split("{}").map(escapeRegex);
+    patterns.push({ regex: new RegExp(`^${parts.join("(.*?)")}$`), target });
+  });
+  // Les plus longs d'abord : plus précis
+  patterns.sort((a, b) => b.regex.source.length - a.regex.source.length);
+}
+
+function fill(target, values) {
+  let next = 0;
+  return target.replace(/\{(\d*)\}/g, (_, n) => {
+    const index = n === "" ? next++ : Number(n);
+    const value = values[index] ?? "";
+    return translatePhrase(value.trim()) === value.trim() ? value : translatePhrase(value.trim());
+  });
+}
+
+const MONTHS = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  ru: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+};
+const FR_MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const DATE_RE = new RegExp(`^(\\d{1,2}) (${FR_MONTHS.join("|")})( \\d{4})?$`, "i");
+
+export function translatePhrase(text) {
+  if (!text) return text;
+  if (exact[text]) return exact[text];
+  if (!full) return text;
+  for (const { regex, target } of patterns) {
+    const match = regex.exec(text);
+    if (match) return fill(target, match.slice(1));
+  }
+  const date = DATE_RE.exec(text);
+  if (date) {
+    const month = FR_MONTHS.indexOf(date[2].toLowerCase());
+    const year = date[3] ? date[3].trim() : "";
+    const code = getLang();
+    if (code === "zh") return `${year ? `${year}年` : ""}${month + 1}月${date[1]}日`;
+    if (code === "en") return `${MONTHS.en[month]} ${date[1]}${year ? `, ${year}` : ""}`;
+    return `${date[1]} ${MONTHS.ru[month]}${year ? ` ${year}` : ""}`;
+  }
+  return text;
+}
+
+const SKIP =
+  "[data-no-nouchi], textarea, [contenteditable], .publication-text, .onvm-post-copy, " +
+  ".mobile-message-bubble, .onvm-story-ov, .onvm-story-stage__maintext, .onvm-viewer-moment__foot p, " +
+  ".onvm-insights__row q, .onvm-insights__answers span, .onvm-msg-poll__question, .onvm-msg-poll__label, " +
+  ".message-html, .onvm-tagpost__text, .onvm-live__chat, .onvm-shared__text, " +
+  ".onvm-comments p, .onvm-reel__caption, .onvm-profile-bio, .onvm-profile-name";
+const UI =
+  "button, a, label, h1, h2, h3, h4, nav, small, strong, [role='tab'], [role='status'], " +
+  ".onvm-presence, .onvm-feed-tabs, option";
+
 function translateText(node) {
   const parent = node.parentElement;
-  if (!parent || parent.closest(SKIP) || !parent.closest(UI)) return;
+  if (!parent || parent.closest(SKIP) || (!full && !parent.closest(UI))) return;
+  if (parent.tagName === "SCRIPT" || parent.tagName === "STYLE") return;
   const raw = node.nodeValue;
   const trimmed = raw.trim();
-  const next = active[trimmed];
+  if (!trimmed) return;
+  const next = translatePhrase(trimmed);
   if (next && next !== trimmed) node.nodeValue = raw.replace(trimmed, next);
 }
 
 function translateElement(element) {
-  if (element.closest?.(SKIP)) return;
   if ((element.tagName === "INPUT" || element.tagName === "TEXTAREA") && element.placeholder) {
-    const next = active[element.placeholder.trim()];
-    if (next) element.placeholder = next;
+    const next = translatePhrase(element.placeholder.trim());
+    if (next !== element.placeholder.trim()) element.placeholder = next;
+  }
+  if (element.closest?.(SKIP)) return;
+  if (full) {
+    ["aria-label", "title", "alt"].forEach((name) => {
+      const value = element.getAttribute?.(name);
+      if (!value) return;
+      const next = translatePhrase(value.trim());
+      if (next !== value.trim()) element.setAttribute(name, next);
+    });
   }
 }
 
@@ -244,7 +207,9 @@ function translateTree(root) {
   }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   translateElement(root);
-  root.querySelectorAll?.("input[placeholder], textarea[placeholder]").forEach(translateElement);
+  root
+    .querySelectorAll?.(full ? "input[placeholder], textarea[placeholder], [aria-label], [title], img[alt]" : "input[placeholder], textarea[placeholder]")
+    .forEach(translateElement);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node = walker.nextNode();
   while (node) {
@@ -258,7 +223,15 @@ let observer = null;
 export function startNouchi() {
   if (typeof document === "undefined" || observer || !isNouchi()) return;
   buildDictionary();
-  refreshRemote();
+  const lang = LANGUAGES.find((l) => l.code === getLang());
+  if (full && lang) {
+    document.documentElement.lang = lang.html;
+    // Boîtes de confirmation et alertes du navigateur
+    const confirmNative = window.confirm.bind(window);
+    const alertNative = window.alert.bind(window);
+    window.confirm = (message) => confirmNative(translatePhrase(String(message ?? "").trim()));
+    window.alert = (message) => alertNative(translatePhrase(String(message ?? "").trim()));
+  }
   translateTree(document.body);
 
   let queued = new Set();
@@ -283,6 +256,6 @@ export function startNouchi() {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["placeholder"],
+    attributeFilter: full ? ["placeholder", "aria-label", "title", "alt"] : ["placeholder"],
   });
 }
