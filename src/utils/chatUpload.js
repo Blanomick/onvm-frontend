@@ -95,3 +95,15 @@ export async function uploadChatFile(file, onProgress) {
     file_size: file.size || 0,
   };
 }
+
+// Lien d'ouverture d'un document : Cloudinary refuse d'afficher directement
+// les PDF et ZIP (erreur 401), on passe donc par le serveur ONVM qui donne
+// un lien signé. Les autres fichiers s'ouvrent tels quels.
+export function documentUrl(url) {
+  if (!url) return url;
+  const base = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
+  if (/^https:\/\/res\.cloudinary\.com\//.test(url) && (/\/raw\/upload\//.test(url) || /\.(pdf|zip)(\?|$)/i.test(url))) {
+    return `${base}/api/messages/file?u=${encodeURIComponent(url)}`;
+  }
+  return url;
+}

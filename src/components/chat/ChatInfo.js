@@ -6,7 +6,7 @@ import {
 } from "react-icons/fi";
 import ProfileAvatar from "../ProfileAvatar";
 import { absUrl, guessKind } from "./MessageBody";
-import { uploadChatFile, formatSize } from "../../utils/chatUpload";
+import { uploadChatFile, formatSize, documentUrl } from "../../utils/chatUpload";
 import { showToast } from "../../utils/toast";
 import CircleInvite from "./CircleInvite";
 
@@ -277,7 +277,7 @@ export default function ChatInfo({
             <ul className="onvm-chatinfo__list">
               {library.files.map((m) => (
                 <li key={m.id}>
-                  <a href={m.url} target="_blank" rel="noreferrer">
+                  <a href={m.kind === "voice" ? m.url : documentUrl(m.url)} target="_blank" rel="noreferrer">
                     <span className="onvm-chatinfo__icon">{m.kind === "voice" ? <FiMic /> : <FiFileText />}</span>
                     <span>
                       <strong>{m.kind === "voice" ? "Message vocal" : m.file_name || "Fichier"}</strong>

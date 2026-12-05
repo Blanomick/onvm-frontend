@@ -1,6 +1,6 @@
 import React from "react";
 import { FiFileText, FiDownload, FiMapPin, FiCheck, FiBarChart2, FiPlay } from "react-icons/fi";
-import { formatSize } from "../../utils/chatUpload";
+import { formatSize, documentUrl } from "../../utils/chatUpload";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -163,10 +163,9 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
   return (
     <a
       className="onvm-msg-file"
-      href={url}
+      href={documentUrl(url)}
       target="_blank"
       rel="noreferrer"
-      download={name}
       onClick={(event) => event.stopPropagation()}
     >
       <span className="onvm-msg-file__icon">
