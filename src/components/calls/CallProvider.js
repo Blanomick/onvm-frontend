@@ -428,7 +428,8 @@ useEffect(() => {
 
       if (!disposed) {
         setCall(null);
-        if (message) setNotice(message);
+        // Message seulement s'il y avait vraiment un appel en cours
+        if (message && item) setNotice(message);
       }
     }
 
