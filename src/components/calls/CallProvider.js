@@ -39,6 +39,16 @@ function tuneVideoSdp(description) {
   if (!description?.sdp) return description;
   const sections = description.sdp.split(/\r\n(?=m=)/);
   const tuned = sections.map((section) => {
+    if (section.startsWith("m=audio")) {
+      // Son Opus plus résistant aux pertes (réseaux mobiles, international)
+      const lines = section.split("\r\n");
+      const opus = lines.map((line) => line.match(/^a=rtpmap:(\d+) opus\//i)).find(Boolean);
+      if (!opus) return section;
+      const index = lines.findIndex((line) => line.startsWith(`a=fmtp:${opus[1]} `));
+      if (index >= 0 && !/useinbandfec=1/.test(lines[index])) lines[index] += ";useinbandfec=1";
+      if (index >= 0 && !/maxaveragebitrate/.test(lines[index])) lines[index] += ";maxaveragebitrate=48000";
+      return lines.join("\r\n");
+    }
     if (!section.startsWith("m=video")) return section;
     const lines = section.split("\r\n");
     const payloads = [];
@@ -398,6 +408,7 @@ useEffect(() => {
 
         clearTimeout(item.disconnectTimer);
         clearTimeout(item.restartTimer);
+        clearTimeout(item.relayTimer);
         clearInterval(item.statsTimer);
 
         if (item.pc) {
@@ -465,6 +476,7 @@ useEffect(() => {
 
       item.pc = pc;
       item.local = stream;
+
       item.remote = new MediaStream();
       item.candidates = [];
 
@@ -494,6 +506,7 @@ useEffect(() => {
         if (active !== item) return;
 
         if (pc.connectionState === "connected") {
+          clearTimeout(item.relayTimer);
           clearTimeout(item.disconnectTimer);
           clearTimeout(item.restartTimer);
           item.disconnectTimer = null;
@@ -507,14 +520,15 @@ useEffect(() => {
           if (item.type === "video" && !item.qualityApplied) {
             item.qualityApplied = true;
             applySendQuality(item, item.requestedQuality || DEFAULT_QUALITY);
-            watchStats(item);
           }
+          if (!item.statsTimer) watchStats(item);
         } else if (
           pc.connectionState === "failed" ||
           pc.connectionState === "disconnected"
         ) {
           // Réseau faible ou changement 4G/Wi-Fi : on cherche un nouveau
           // chemin (relais compris) au lieu de raccrocher, comme WhatsApp.
+          if (pc.connectionState === "failed") forceRelay(item, false);
           const wasConnected = Boolean(item.connectedAt);
           update(item, { phase: wasConnected ? "reconnecting" : item.phase });
 
@@ -564,6 +578,28 @@ useEffect(() => {
           // non pris en charge
         }
       });
+    }
+
+    // Chemin direct bloqué (opérateurs, pays différents) : 9 s après que
+    // l'appel est décroché, toujours pas connecté → tout passe par le relais.
+    function armRelay(item) {
+      clearTimeout(item.relayTimer);
+      item.relayTimer = setTimeout(() => forceRelay(item), 9000);
+    }
+
+    // Tout faire passer par le relais TURN (Cloudflare)
+    function forceRelay(item, restart = true) {
+      const pc = item?.pc;
+      if (active !== item || !pc || item.relayOnly) return;
+      if (["connected", "closed"].includes(pc.connectionState)) return;
+      try {
+        pc.setConfiguration({ ...pc.getConfiguration(), iceTransportPolicy: "relay" });
+        item.relayOnly = true;
+        update(item, { viaRelay: true });
+        if (restart) restartIce(item);
+      } catch (error) {
+        console.warn("Relais :", error.message);
+      }
     }
 
     // Relance la recherche de chemin réseau (seul l'appelant envoie l'offre)
@@ -663,6 +699,7 @@ useEffect(() => {
 
         update(item, { phase: "connecting" });
         await request("call:accept", { callId: item.id });
+        armRelay(item);
       } catch (error) {
         fail(item, error);
       }
@@ -674,6 +711,7 @@ useEffect(() => {
 
       try {
         update(item, { phase: "connecting" });
+        armRelay(item);
 
         const offer = await item.pc.createOffer();
         if (active !== item) return;
@@ -850,9 +888,13 @@ useEffect(() => {
       });
     }
 
-    // Mesure l'image réellement reçue (taille, images/s) toutes les 2 s
+    // Mesure toutes les 2 s : image reçue, qualité du réseau, relais.
+    // En mode Auto, si le réseau faiblit, on réduit l'image pour garder le son.
     function watchStats(item) {
       clearInterval(item.statsTimer);
+      item.lastLoss = null;
+      item.weakCount = 0;
+      item.goodCount = 0;
       item.statsTimer = setInterval(async () => {
         if (active !== item || !item.pc) {
           clearInterval(item.statsTimer);
@@ -861,19 +903,79 @@ useEffect(() => {
         try {
           const stats = await item.pc.getStats();
           let info = "";
+          let rtt = null;
+          let lost = 0;
+          let received = 0;
+          let relay = false;
+          let pairLocal = null;
           stats.forEach((report) => {
             if (report.type === "inbound-rtp" && report.kind === "video" && report.frameHeight) {
               const fps = Math.round(report.framesPerSecond || 0);
               info = `${report.frameWidth} × ${report.frameHeight}${fps ? ` · ${fps} i/s` : ""}`;
             }
+            if (report.type === "inbound-rtp" && report.kind === "audio") {
+              lost += report.packetsLost || 0;
+              received += report.packetsReceived || 0;
+            }
+            if (report.type === "candidate-pair" && (report.nominated || report.selected) && report.state === "succeeded") {
+              if (report.currentRoundTripTime != null) rtt = report.currentRoundTripTime * 1000;
+              pairLocal = report.localCandidateId;
+            }
           });
-          if (active === item && info !== item.receiveInfo) {
-            update(item, { receiveInfo: info });
+          if (pairLocal) relay = stats.get?.(pairLocal)?.candidateType === "relay";
+
+          // Pertes sur les 2 dernières secondes
+          let lossRate = 0;
+          if (item.lastLoss) {
+            const dLost = lost - item.lastLoss.lost;
+            const dRecv = received - item.lastLoss.received;
+            lossRate = dLost + dRecv > 0 ? Math.max(0, dLost) / (dLost + dRecv) : 0;
           }
+          item.lastLoss = { lost, received };
+
+          const weak = lossRate > 0.08 || (rtt != null && rtt > 450);
+          const medium = !weak && (lossRate > 0.03 || (rtt != null && rtt > 250));
+          const network = weak ? "faible" : medium ? "moyen" : "bon";
+          item.weakCount = weak ? item.weakCount + 1 : 0;
+          item.goodCount = network === "bon" ? item.goodCount + 1 : 0;
+
+          // Mode Auto : image réduite quand le réseau faiblit, rétablie ensuite
+          const auto = (item.requestedQuality || DEFAULT_QUALITY) === "auto";
+          if (item.type === "video" && auto) {
+            if (item.weakCount >= 2 && !item.saver) {
+              item.saver = true;
+              setSendBitrate(item, 300000, 2);
+              setNotice("Réseau faible : image réduite pour garder le son");
+            } else if (item.goodCount >= 5 && item.saver) {
+              item.saver = false;
+              setSendBitrate(item, QUALITIES.auto.bitrate, 1);
+            }
+          }
+
+          const patch = {};
+          if (info !== item.receiveInfo) patch.receiveInfo = info;
+          if (network !== item.network) patch.network = network;
+          if (relay !== Boolean(item.viaRelay)) patch.viaRelay = relay;
+          if (rtt != null) patch.rtt = Math.round(rtt);
+          if (active === item && Object.keys(patch).length) update(item, patch);
         } catch {
           // statistiques indisponibles
         }
       }, 2000);
+    }
+
+    async function setSendBitrate(item, bitrate, scale) {
+      const sender = item.pc?.getSenders().find((x) => x.track?.kind === "video");
+      if (!sender?.getParameters) return;
+      try {
+        const params = sender.getParameters();
+        if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+        params.encodings[0].maxBitrate = bitrate;
+        params.encodings[0].scaleResolutionDownBy = scale;
+        await sender.setParameters(params);
+      } catch {
+        // non pris en charge
+      }
     }
 
     // Choix de l'utilisateur : vaut pour tout l'appel.

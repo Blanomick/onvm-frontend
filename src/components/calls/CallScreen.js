@@ -204,6 +204,22 @@ export default function CallScreen({
             </span>
           )}
 
+          {connected && call.network && (
+            <span
+              className={`oc-network is-${call.network}`}
+              aria-label={`Réseau ${call.network}`}
+              title={call.rtt ? `${call.rtt} ms` : ""}
+            >
+              <i /><i /><i />
+              {call.network === "faible"
+                ? "Réseau faible"
+                : call.network === "moyen"
+                  ? "Réseau moyen"
+                  : "Bonne connexion"}
+              {call.viaRelay ? " · relais" : ""}
+            </span>
+          )}
+
           {call.local && !call.microphone && (
             <span className="oc-muted-label">
               <FiMicOff /> Ton micro est coupé

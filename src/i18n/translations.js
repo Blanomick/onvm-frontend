@@ -2,6 +2,10 @@
 // Clé = texte français affiché, valeur = traduction. {} = partie variable (nombre, nom…).
 const TRANSLATIONS = {
 "en": {
+"Réseau faible": "Weak network",
+"Réseau moyen": "Fair network",
+"Bonne connexion": "Good connection",
+"Réseau faible : image réduite pour garder le son": "Weak network: lower video quality to keep the sound",
 "Garder": "Save",
 "Gardée": "Saved",
 "Fais tourner": "Share",
@@ -1072,6 +1076,10 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "Translation unavailable · retry"
 },
 "zh": {
+"Réseau faible": "网络较差",
+"Réseau moyen": "网络一般",
+"Bonne connexion": "连接良好",
+"Réseau faible : image réduite pour garder le son": "网络较差：降低画质以保证声音",
 "Garder": "收藏",
 "Gardée": "已收藏",
 "Fais tourner": "转发",
@@ -2142,6 +2150,10 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "翻译不可用 · 重试"
 },
 "ru": {
+"Réseau faible": "Слабая сеть",
+"Réseau moyen": "Средняя сеть",
+"Bonne connexion": "Хорошая связь",
+"Réseau faible : image réduite pour garder le son": "Слабая сеть: качество видео снижено, чтобы сохранить звук",
 "Garder": "Сохранить",
 "Gardée": "Сохранено",
 "Fais tourner": "Поделиться",
