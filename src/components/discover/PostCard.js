@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
+import CommentsSection from "../CommentsSection";
+import { showToast } from "../../utils/toast";
 import { useNavigate } from "react-router-dom";
 import { FiHeart, FiMessageCircle, FiShare2 } from "react-icons/fi";
 import RichText from "./RichText";
@@ -25,6 +27,40 @@ export default function PostCard({ post, onShare }) {
   const me = readUser();
   const mine = me?.id && Number(me.id) === Number(post.userId);
   const leave = useLeaving();
+  const [liked, setLiked] = useState(Boolean(post.userHasLiked));
+  const [likes, setLikes] = useState(Number(post.likeCount) || 0);
+  const [comments, setComments] = useState(post.comments || []);
+  const [showComments, setShowComments] = useState(false);
+  const [pop, setPop] = useState(false);
+
+  const toggleLike = async () => {
+    if (!me?.id) {
+      showToast("Connecte-toi pour aimer une publication.", "error");
+      return;
+    }
+    const next = !liked;
+    setLiked(next);
+    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
+    if (next) {
+      setPop(true);
+      setTimeout(() => setPop(false), 400);
+    }
+    try {
+      const token = localStorage.getItem("token");
+      const r = await fetch(`${apiUrl}/api/publications/${post.id}/like${next ? "" : `?userId=${me.id}`}`, {
+        method: next ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ userId: me.id }),
+      });
+      // « déjà liké » : on garde l'état aimé
+      if (!r.ok && !(next && r.status === 400)) throw new Error();
+    } catch {
+      setLiked(!next);
+      setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
+      showToast("Action impossible pour le moment.", "error");
+    }
+  };
+
   return (
     <article ref={leave.ref} className={`onvm-tagpost ${leave.className}`}>
       <div className="onvm-tagpost__head">
@@ -59,14 +95,38 @@ export default function PostCard({ post, onShare }) {
       )}
 
       <footer>
-        <span><FiHeart /> {post.likeCount || 0}</span>
-        <span><FiMessageCircle /> {(post.comments || []).length}</span>
+        <button
+          type="button"
+          className={`onvm-tagpost__like ${liked ? "is-on" : ""} ${pop ? "is-pop" : ""}`}
+          onClick={toggleLike}
+          aria-pressed={liked}
+          aria-label={liked ? "Je n’aime plus" : "J’aime"}
+        >
+          <FiHeart /> {likes}
+        </button>
+        <button
+          type="button"
+          className={`onvm-tagpost__comment ${showComments ? "is-on" : ""}`}
+          onClick={() => setShowComments((v) => !v)}
+          aria-label="Afficher les commentaires"
+        >
+          <FiMessageCircle /> {comments.length}
+        </button>
         {onShare && (
           <button type="button" onClick={() => onShare(post)}>
             <FiShare2 /> Partager
           </button>
         )}
       </footer>
+
+      {showComments && (
+        <CommentsSection
+          publication={{ ...post, comments }}
+          user={me}
+          onClose={() => setShowComments(false)}
+          onUpdated={(list) => setComments(list || [])}
+        />
+      )}
     </article>
   );
 }

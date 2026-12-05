@@ -488,3 +488,40 @@
   align-items: center;
   gap: 10px;
 }
+
+/* J'aime / commentaires */
+.onvm-tagpost footer .onvm-tagpost__like,
+.onvm-tagpost footer .onvm-tagpost__comment {
+  margin-left: 0;
+  padding: 6px 4px;
+  background: none;
+  color: #4b5563;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.onvm-tagpost footer .onvm-tagpost__like svg {
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), fill 0.15s;
+}
+
+.onvm-tagpost footer .onvm-tagpost__like.is-on {
+  color: #ff3b5c;
+}
+
+.onvm-tagpost footer .onvm-tagpost__like.is-on svg {
+  fill: #ff3b5c;
+}
+
+.onvm-tagpost footer .onvm-tagpost__like.is-pop svg {
+  transform: scale(1.35);
+}
+
+.onvm-tagpost footer .onvm-tagpost__comment.is-on {
+  color: #5b3fe0;
+}
+
+.onvm-tagpost footer .onvm-tagpost__comment + button:not(.onvm-tagpost__like) {
+  margin-left: auto;
+}
