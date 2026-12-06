@@ -37,14 +37,14 @@ function Interactive({ overlay, result, onAnswer, isOwner }) {
   }
 
   if (overlay.kind === "poll") {
-    const counts = result?.counts || [0, 0];
-    const total = counts[0] + counts[1];
+    const counts = result?.counts || (overlay.options || [0, 0]).map(() => 0);
+    const total = counts.reduce((a, b) => a + (Number(b) || 0), 0);
     const showResults = isOwner || mine !== null;
     return (
       <div className="onvm-ix onvm-ix--poll" onPointerDown={stop} onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onMouseUp={stop}>
         <b>{overlay.text}</b>
         {(overlay.options || ["Oui", "Non"]).map((label, i) => {
-          const pct = total ? Math.round((counts[i] / total) * 100) : 0;
+          const pct = total ? Math.round(((counts[i] || 0) / total) * 100) : 0;
           return (
             <button
               key={i}

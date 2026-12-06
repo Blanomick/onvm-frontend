@@ -661,15 +661,35 @@ useEffect(() => {
 
   // Partager un média du groupe en story : « publié par le groupe & moi »
   const canShareToStory = (msg) =>
-    isGroup && !msg?.deleted && (msg?.media || (msg?.type === "voice" && msg?.voice_url) || (msg?.type || "text") === "text");
+    isGroup && !msg?.deleted && (msg?.media || (msg?.type === "voice" && msg?.voice_url) || ["text", "poll"].includes(msg?.type || "text"));
   const shareToStory = async (msg) => {
     setActionFor(null);
     const token = localStorage.getItem("token");
     const form = new FormData();
     form.append("userId", currentUser.id);
     form.append("sourceGroupId", currentGroupId);
-    const kind = msg.type === "voice" ? "audio" : msg.media_type || (msg.media ? "image" : "text");
-    if (kind === "image" || kind === "video") {
+    const kind = msg.type === "voice" ? "audio" : msg.type === "poll" ? "poll" : msg.media_type || (msg.media ? "image" : "text");
+    if (kind === "poll") {
+      // Le sondage du groupe devient un sondage interactif dans la story
+      let meta = msg.metadata;
+      if (typeof meta === "string") {
+        try {
+          meta = JSON.parse(meta);
+        } catch {
+          meta = null;
+        }
+      }
+      const options = (meta?.options || []).slice(0, 4);
+      if (options.length < 2) return showToast("Ce sondage ne peut pas aller en story.", "error");
+      form.append("type", "text");
+      form.append("background", "violet");
+      form.append(
+        "overlays",
+        JSON.stringify([
+          { id: `ov${Date.now()}`, kind: "poll", text: String(msg.content || "Sondage").slice(0, 120), options, x: 50, y: 50, rotate: 0 },
+        ])
+      );
+    } else if (kind === "image" || kind === "video") {
       form.append("type", kind);
       form.append("mediaUrl", msg.media);
       if (msg.content) form.append("text", String(msg.content).replace(/<[^>]*>/g, " ").slice(0, 300));
