@@ -1,6 +1,7 @@
 import React from "react";
 import { FiFileText, FiDownload, FiMapPin, FiCheck, FiBarChart2, FiPlay } from "react-icons/fi";
 import { formatSize, documentUrl } from "../../utils/chatUpload";
+import { fastImage, videoPoster } from "../../utils/fastMedia";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -133,7 +134,7 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
           onOpenMedia?.({ url, kind });
         }}
       >
-        <img src={url} alt={msg.file_name || "Photo"} loading="lazy" />
+        <img src={fastImage(url, 800)} alt={msg.file_name || "Photo"} loading="lazy" decoding="async" />
       </button>
     );
   }
@@ -141,7 +142,7 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
   if (kind === "video") {
     return (
       <div className="onvm-msg-video">
-        <video src={url} controls playsInline preload="metadata" />
+        <video src={url} poster={videoPoster(url)} controls playsInline preload="metadata" />
         <span className="onvm-msg-video__badge" aria-hidden="true">
           <FiPlay />
         </span>

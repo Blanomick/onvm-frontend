@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PostMedia.css";
 import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle } from "react-icons/fi";
+import { fastImage, videoPoster } from "../../utils/fastMedia";
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 function mediaUrl(url) {
   if (!url) return "";
@@ -159,7 +160,7 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
             {isVideoItem(item) ? (
               <video data-index={i} src={mediaUrl(item.url)} controls playsInline loop autoPlay={i === start} />
             ) : (
-              <img src={mediaUrl(item.url)} alt="" draggable={false} />
+              <img src={fastImage(mediaUrl(item.url), 1600)} alt="" draggable={false} />
             )}
           </div>
         ))}
@@ -226,13 +227,13 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
               {video ? (
                 <InlineVideo
                   src={mediaUrl(item.url)}
-                  poster={item.thumbnail ? mediaUrl(item.thumbnail) : undefined}
+                  poster={item.thumbnail ? mediaUrl(item.thumbnail) : videoPoster(mediaUrl(item.url))}
                   muted={muted}
                   onToggleMute={() => setMuted((m) => !m)}
                   onOpen={() => setOpen(i)}
                 />
               ) : (
-                <img src={mediaUrl(item.url)} alt="" loading="lazy" decoding="async" draggable={false} />
+                <img src={fastImage(mediaUrl(item.url), 900)} alt="" loading="lazy" decoding="async" draggable={false} />
               )}
             </div>
           );

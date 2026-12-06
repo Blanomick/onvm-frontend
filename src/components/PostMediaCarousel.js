@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./PostMediaCarousel.css";
 import SmartVideo from "./SmartVideo";
+import { fastImage } from "../utils/fastMedia";
 
 function MediaItem({ item, index, onOpen, autoPlay }) {
   const [failed, setFailed] = useState(false);
@@ -92,7 +93,7 @@ function MediaItem({ item, index, onOpen, autoPlay }) {
   const image = (
     <img
       key={`${item.url}-${attempt}`}
-      src={item.url}
+      src={fastImage(item.url, 1080)}
       alt={item.name || `Photo ${index + 1}`}
       loading="lazy"
       decoding="async"

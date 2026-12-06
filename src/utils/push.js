@@ -107,6 +107,14 @@ export async function enableWebPush(askPermission = false) {
 
 let nativeListeners = false;
 
+function nativeCalls() {
+  try {
+    return localStorage.getItem("onvm_native_calls") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export async function enableNativePush() {
   const PushNotifications = nativePush();
   if (!PushNotifications || !apiUrl || !token()) return "unsupported";
@@ -120,9 +128,15 @@ export async function enableNativePush() {
       } catch {
         // ignore
       }
-      post("/api/push/register-fcm", { token: value }).catch((error) =>
+      post("/api/push/register-fcm", { token: value, nativeCalls: nativeCalls() }).catch((error) =>
         console.warn("Enregistrement des notifications :", error.message)
       );
+    });
+
+    // Appli Android 1.2.2+ : la sonnerie d'appel est gérée par le téléphone
+    window.addEventListener("onvm:native", () => {
+      const saved = localStorage.getItem("onvm_fcm_token");
+      if (saved && token()) post("/api/push/register-fcm", { token: saved, nativeCalls: true }).catch(() => undefined);
     });
 
     await PushNotifications.addListener("registrationError", (error) =>

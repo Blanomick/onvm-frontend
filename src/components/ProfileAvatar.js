@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import "./ProfileAvatar.css";
+import { fastImage } from "../utils/fastMedia";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -30,7 +31,7 @@ export default function ProfileAvatar({
   className = "",
 }) {
   const [failedUrl, setFailedUrl] = useState(null);
-  const photo = resolvePhoto(src);
+  const photo = fastImage(resolvePhoto(src), Math.min(400, Math.max(96, size * 3)));
   const showPhoto = photo && failedUrl !== photo;
 
   return (

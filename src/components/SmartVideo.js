@@ -1,4 +1,5 @@
 import React, { forwardRef } from "react";
+import { videoPoster } from "../utils/fastMedia";
 
 /* Lecteur vidéo ONVM
    Essaie d'abord la version MP4 convertie par Cloudinary (lisible sur tous
@@ -27,7 +28,7 @@ const SmartVideo = forwardRef(function SmartVideo(
   return (
     <video
       ref={ref}
-      poster={poster || media?.thumbnail || undefined}
+      poster={poster || media?.thumbnail || videoPoster(media?.url) || undefined}
       playsInline
       {...videoProps}
     >

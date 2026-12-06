@@ -316,6 +316,9 @@ jobs:
                   super.onCreate(savedInstanceState);
                   createRingChannel();
                   handleShare(getIntent());
+                  handleOpen(getIntent());
+                  // Prévient l'appli web que ce téléphone gère la sonnerie d'appel native
+                  runJs("try{localStorage.setItem('onvm_native_calls','1');window.dispatchEvent(new Event('onvm:native'));}catch(e){}", 0);
               }
 
               @Override
@@ -323,6 +326,7 @@ jobs:
                   super.onNewIntent(intent);
                   setIntent(intent);
                   handleShare(intent);
+                  handleOpen(intent);
               }
 
               // Photo ou vidéo partagée depuis Snapchat, la galerie… :
@@ -379,6 +383,30 @@ jobs:
                   }, attempt == 0 ? 600 : 1000);
               }
 
+              // Ouvert depuis la sonnerie d'appel : on affiche l'appli même
+              // écran verrouillé, puis on va à la bonne page (décrocher…)
+              private void handleOpen(Intent intent) {
+                  if (intent == null) return;
+                  final String url = intent.getStringExtra("onvm_url");
+                  if (intent.getBooleanExtra("onvm_call", false) && Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  }
+                  if (url == null || !url.startsWith("/")) return;
+                  intent.removeExtra("onvm_url");
+                  runJs("try{window.location.assign(" + JSONObject.quote(url) + ");}catch(e){}", 0);
+              }
+
+              private void runJs(final String js, final int attempt) {
+                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                      if (getBridge() == null || getBridge().getWebView() == null) {
+                          if (attempt < 20) runJs(js, attempt + 1);
+                          return;
+                      }
+                      getBridge().getWebView().evaluateJavascript(js, null);
+                  }, attempt == 0 ? 700 : 1000);
+              }
+
               private void createRingChannel() {
                   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
                   NotificationManager manager = getSystemService(NotificationManager.class);
@@ -404,6 +432,259 @@ jobs:
           JAVA
           sed -i 's/^          //' "$DIR/MainActivity.java"
           echo "Sonnerie d'appel ajoutée dans $DIR/MainActivity.java"
+
+      # Sonnerie d'appel comme un vrai appel : un service reçoit l'appel
+      # (même appli fermée), fait sonner le téléphone EN CONTINU avec la
+      # sonnerie choisie par l'utilisateur et affiche l'écran d'appel.
+      - name: Sonnerie d'appel native (Firebase)
+        if: env.ONVM_PUSH == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE=$(find android/app/src/main/java -name 'MainActivity.java' | head -1)
+          PKG=$(grep -m1 -oE '^package [A-Za-z0-9_.]+' "$FILE" | sed 's/^package //')
+          DIR=$(dirname "$FILE")
+          cat > "$DIR/CallMessagingService.java" <<JAVA
+          package $PKG;
+
+          import android.app.ActivityManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.media.AudioAttributes;
+          import android.media.AudioManager;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import com.capacitorjs.plugins.pushnotifications.MessagingService;
+          import com.google.firebase.messaging.RemoteMessage;
+          import java.util.List;
+          import java.util.Map;
+
+          public class CallMessagingService extends MessagingService {
+              static final String CHANNEL = "onvm_call_ring";
+              static final int CALL_ID = 4242;
+
+              @Override
+              public void onMessageReceived(RemoteMessage message) {
+                  Map<String, String> data = message.getData();
+                  String type = data.get("type");
+                  if ("call".equals(type)) { showCall(this, data); return; }
+                  if ("call-end".equals(type)) { endCall(this, data); return; }
+                  super.onMessageReceived(message);
+              }
+
+              static boolean inForeground(Context context) {
+                  ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+                  if (am == null) return false;
+                  List<ActivityManager.RunningAppProcessInfo> list = am.getRunningAppProcesses();
+                  if (list == null) return false;
+                  for (ActivityManager.RunningAppProcessInfo p : list) {
+                      if (p.processName.equals(context.getPackageName())
+                          && p.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return true;
+                  }
+                  return false;
+              }
+
+              static Uri ringtone(Context context) {
+                  Uri uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE);
+                  return uri != null ? uri : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+              }
+
+              static void ensureChannel(Context context, NotificationManager manager) {
+                  if (Build.VERSION.SDK_INT < 26 || manager.getNotificationChannel(CHANNEL) != null) return;
+                  NotificationChannel channel = new NotificationChannel(CHANNEL, "Appels entrants", NotificationManager.IMPORTANCE_HIGH);
+                  channel.setDescription("Sonnerie des appels ONVM");
+                  AudioAttributes attributes = new AudioAttributes.Builder()
+                      .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                      .build();
+                  channel.setSound(ringtone(context), attributes);
+                  channel.enableVibration(true);
+                  channel.setVibrationPattern(new long[] {0, 1000, 800, 1000, 800, 1000});
+                  channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                  manager.createNotificationChannel(channel);
+              }
+
+              static PendingIntent openApp(Context context, String url, int code, boolean call) {
+                  Intent intent = new Intent(context, MainActivity.class);
+                  intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  intent.putExtra("onvm_url", url);
+                  intent.putExtra("onvm_call", call);
+                  return PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              }
+
+              static void showCall(Context context, Map<String, String> data) {
+                  String callId = data.get("callId");
+                  long expiresAt = 0;
+                  try { expiresAt = Long.parseLong(data.get("expiresAt")); } catch (Exception ignored) {}
+                  long left = expiresAt > 0 ? expiresAt - System.currentTimeMillis() : 45000;
+                  if (left < 1500) return;
+
+                  SharedPreferences prefs = context.getSharedPreferences("onvm_calls", Context.MODE_PRIVATE);
+                  if (callId != null && callId.equals(prefs.getString("ended", null))) return;
+                  // Même appel déjà en train de sonner : on ne recommence pas la sonnerie
+                  if (callId != null && callId.equals(prefs.getString("ringing", null))) return;
+                  // Appli ouverte : c'est elle qui sonne et affiche l'appel
+                  if (inForeground(context)) return;
+                  prefs.edit().putString("ringing", callId).apply();
+
+                  NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (manager == null) return;
+                  ensureChannel(context, manager);
+
+                  String answer = data.get("answerUrl") != null ? data.get("answerUrl") : "/conversations";
+                  String show = data.get("url") != null ? data.get("url") : answer;
+                  PendingIntent full = openApp(context, show, 11, true);
+                  PendingIntent pick = openApp(context, answer, 12, true);
+
+                  Intent decline = new Intent(context, CallDeclineReceiver.class);
+                  decline.putExtra("callId", callId);
+                  decline.putExtra("userId", data.get("userId"));
+                  decline.putExtra("sig", data.get("sig"));
+                  decline.putExtra("api", data.get("declineApi"));
+                  PendingIntent refuse = PendingIntent.getBroadcast(context, 13, decline, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  String title = data.get("title") != null ? data.get("title") : "ONVM";
+                  String body = data.get("body") != null ? data.get("body") : "Appel entrant…";
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
+                      .setSmallIcon(android.R.drawable.sym_call_incoming)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setCategory(NotificationCompat.CATEGORY_CALL)
+                      .setPriority(NotificationCompat.PRIORITY_MAX)
+                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                      .setOngoing(true)
+                      .setAutoCancel(true)
+                      .setTimeoutAfter(left)
+                      .setContentIntent(full)
+                      .setFullScreenIntent(full, true)
+                      .setSound(ringtone(context), AudioManager.STREAM_RING)
+                      .setVibrate(new long[] {0, 1000, 800, 1000, 800, 1000})
+                      .addAction(0, "Refuser", refuse)
+                      .addAction(0, "Répondre", pick);
+
+                  Notification notification = builder.build();
+                  // Sonne en boucle jusqu'à la réponse, le refus ou la fin de l'appel
+                  notification.flags |= Notification.FLAG_INSISTENT;
+                  manager.notify(CALL_ID, notification);
+              }
+
+              static void endCall(Context context, Map<String, String> data) {
+                  SharedPreferences prefs = context.getSharedPreferences("onvm_calls", Context.MODE_PRIVATE);
+                  String callId = data.get("callId");
+                  String ringing = prefs.getString("ringing", null);
+                  prefs.edit().putString("ended", callId).remove("ringing").apply();
+                  NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (manager == null) return;
+                  manager.cancel(CALL_ID);
+                  boolean missed = "true".equals(data.get("missed"));
+                  if (!missed || callId == null || !callId.equals(ringing)) return;
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(context, "onvm_messages")
+                      .setSmallIcon(android.R.drawable.sym_call_missed)
+                      .setContentTitle(data.get("title") != null ? data.get("title") : "ONVM")
+                      .setContentText(data.get("body") != null ? data.get("body") : "Appel manqué")
+                      .setAutoCancel(true)
+                      .setContentIntent(openApp(context, "/conversations", 14, false));
+                  manager.notify(CALL_ID + 1, builder.build());
+              }
+          }
+          JAVA
+          cat > "$DIR/CallDeclineReceiver.java" <<JAVA
+          package $PKG;
+
+          import android.app.NotificationManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import org.json.JSONObject;
+
+          // « Refuser » depuis la sonnerie : arrête la sonnerie et prévient le serveur
+          public class CallDeclineReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (manager != null) manager.cancel(CallMessagingService.CALL_ID);
+                  final String callId = intent.getStringExtra("callId");
+                  context.getSharedPreferences("onvm_calls", Context.MODE_PRIVATE).edit()
+                      .putString("ended", callId).remove("ringing").apply();
+                  final String api = intent.getStringExtra("api");
+                  final String userId = intent.getStringExtra("userId");
+                  final String sig = intent.getStringExtra("sig");
+                  if (api == null || callId == null) return;
+                  final PendingResult pending = goAsync();
+                  new Thread(() -> {
+                      try {
+                          JSONObject body = new JSONObject();
+                          body.put("callId", callId);
+                          body.put("userId", userId);
+                          body.put("sig", sig);
+                          HttpURLConnection connection = (HttpURLConnection) new URL(api).openConnection();
+                          connection.setRequestMethod("POST");
+                          connection.setRequestProperty("Content-Type", "application/json");
+                          connection.setDoOutput(true);
+                          connection.setConnectTimeout(10000);
+                          connection.setReadTimeout(10000);
+                          OutputStream out = connection.getOutputStream();
+                          out.write(body.toString().getBytes("UTF-8"));
+                          out.close();
+                          connection.getResponseCode();
+                          connection.disconnect();
+                      } catch (Exception ignored) {
+                      } finally {
+                          pending.finish();
+                      }
+                  }).start();
+              }
+          }
+          JAVA
+          sed -i 's/^          //' "$DIR/CallMessagingService.java" "$DIR/CallDeclineReceiver.java"
+
+          python3 - "$PKG" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          pkg = sys.argv[1]
+          A = "http://schemas.android.com/apk/res/android"
+          T = "http://schemas.android.com/tools"
+          ET.register_namespace("android", A)
+          ET.register_namespace("tools", T)
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          names = {e.get("{%s}name" % A) for e in root.findall("uses-permission")}
+          for perm in ["android.permission.USE_FULL_SCREEN_INTENT"]:
+              if perm not in names:
+                  ET.SubElement(root, "uses-permission", {"{%s}name" % A: perm})
+          app = root.find("application")
+          # Le service du plugin est remplacé par le nôtre (qui le prolonge)
+          ET.SubElement(app, "service", {
+              "{%s}name" % A: "com.capacitorjs.plugins.pushnotifications.MessagingService",
+              "{%s}node" % T: "remove",
+          })
+          service = ET.SubElement(app, "service", {
+              "{%s}name" % A: pkg + ".CallMessagingService",
+              "{%s}exported" % A: "false",
+          })
+          f = ET.SubElement(service, "intent-filter")
+          ET.SubElement(f, "action", {"{%s}name" % A: "com.google.firebase.MESSAGING_EVENT"})
+          ET.SubElement(app, "receiver", {
+              "{%s}name" % A: pkg + ".CallDeclineReceiver",
+              "{%s}exported" % A: "false",
+          })
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          print("Manifeste : service d'appel ajouté")
+          PY
+          echo "Sonnerie d'appel native ajoutée"
 
       - name: Générer les icônes ONVM
         shell: bash
