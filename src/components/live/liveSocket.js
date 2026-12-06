@@ -11,6 +11,7 @@ export function connectLives() {
   return io(`${SERVER_URL}/lives`, {
     transports: ["websocket", "polling"],
       tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
+      forceNew: true, // connexion à part : ne dépend pas de celle des autres écrans
     auth: (callback) => callback({ token: localStorage.getItem("token") }),
   });
 }
