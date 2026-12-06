@@ -128,7 +128,7 @@ export function openNetwork(network, url, text) {
 }
 
 // Envoie le lien dans une discussion privée ONVM
-export async function sendToOnvmFriend({ fromId, toId, url, text }) {
+export async function sendToOnvmFriend({ fromId, toId, url, text, metadata }) {
   const token = localStorage.getItem("token");
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
@@ -145,7 +145,8 @@ export async function sendToOnvmFriend({ fromId, toId, url, text }) {
   const form = new FormData();
   form.append("conversation_id", convo.id);
   form.append("sender_id", fromId);
-  form.append("content", `${text ? `${text}\n` : ""}${url}`);
+  form.append("content", `${text ? `${text}${url ? "\n" : ""}` : ""}${url || ""}`);
+  if (metadata) form.append("metadata", JSON.stringify(metadata));
 
   const response = await fetch(`${apiUrl}/api/messages/send`, {
     method: "POST",

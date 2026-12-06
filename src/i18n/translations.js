@@ -2,6 +2,10 @@
 // Clé = texte français affiché, valeur = traduction. {} = partie variable (nombre, nom…).
 const TRANSLATIONS = {
 "en": {
+"Mentionner tout le groupe": "Mention the whole group",
+"Story expirée": "Story expired",
+"★ À la une": "★ Highlight",
+"Ce message ne peut pas aller en story.": "This message can’t be shared to a story.",
 "Réseau faible": "Weak network",
 "Réseau moyen": "Fair network",
 "Bonne connexion": "Good connection",
@@ -1076,6 +1080,10 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "Translation unavailable · retry"
 },
 "zh": {
+"Mentionner tout le groupe": "提及全部成员",
+"Story expirée": "快拍已过期",
+"★ À la une": "★ 精选",
+"Ce message ne peut pas aller en story.": "此消息无法分享到快拍。",
 "Réseau faible": "网络较差",
 "Réseau moyen": "网络一般",
 "Bonne connexion": "连接良好",
@@ -2150,6 +2158,10 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "翻译不可用 · 重试"
 },
 "ru": {
+"Mentionner tout le groupe": "Упомянуть всю группу",
+"Story expirée": "История истекла",
+"★ À la une": "★ Актуальное",
+"Ce message ne peut pas aller en story.": "Это сообщение нельзя добавить в историю.",
 "Réseau faible": "Слабая сеть",
 "Réseau moyen": "Средняя сеть",
 "Bonne connexion": "Хорошая связь",

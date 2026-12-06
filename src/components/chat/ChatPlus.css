@@ -1561,3 +1561,74 @@
   box-shadow: none;
   padding: 4px 0 0;
 }
+
+/* ---------- Réactions et réponses aux stories ---------- */
+.onvm-scard {
+  position: relative; display: block; width: 132px; height: 196px; padding: 0; border: 0; border-radius: 18px;
+  overflow: hidden; background: #1a1a1d; cursor: pointer; box-shadow: 0 10px 26px rgba(20, 10, 60, .2);
+}
+.onvm-scard__thumb, .onvm-squote .onvm-scard__thumb {
+  position: absolute; inset: 0; display: grid; place-items: center; background: #2a2a2e; overflow: hidden;
+}
+.onvm-scard__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.onvm-scard__thumb em {
+  padding: 8px; color: #fff; font: 700 12px "Space Grotesk", Inter, sans-serif; font-style: normal; text-align: center;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.onvm-scard__thumb.is-blur { filter: blur(6px) saturate(.6); transform: scale(1.12); }
+.onvm-scard__emoji {
+  position: absolute; z-index: 1; transform: translate(-50%, -50%); font-size: 30px; line-height: 1;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .45)); animation: onvm-scard-pop .45s cubic-bezier(.3, 1.6, .5, 1) backwards;
+}
+.onvm-scard__emoji:nth-child(3) { animation-delay: .08s; }
+.onvm-scard__emoji:nth-child(4) { animation-delay: .16s; }
+@keyframes onvm-scard-pop { from { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } }
+.onvm-scard__loose {
+  position: absolute; z-index: 1; left: 50%; top: 46%; transform: translate(-50%, -50%); font-size: 40px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45)); animation: onvm-scard-pop .45s cubic-bezier(.3, 1.6, .5, 1) backwards;
+}
+.onvm-scard__count {
+  position: absolute; z-index: 2; top: 8px; right: 8px; padding: 2px 8px; border-radius: 99px; background: #fff;
+  color: #0a0a0b; font-size: 11px; font-weight: 800;
+}
+.onvm-scard__tag {
+  position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 8px; padding: 4px 8px; border-radius: 99px;
+  background: rgba(0, 0, 0, .5); color: #fff; font-size: 10.5px; font-weight: 700; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.onvm-scard__expired {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; background: rgba(10, 10, 11, .35); color: #fff; font-size: 11.5px; font-weight: 700;
+}
+.onvm-scard__expired b { font-size: 22px; }
+.onvm-scard__caption { display: block; max-width: 220px; margin-top: 6px; color: #5f5f68; font-size: 12.5px; line-height: 1.35; }
+.mobile-message-row.sent .onvm-scard__caption { margin-left: auto; text-align: right; }
+.mobile-message-row.is-story-card .mobile-message-bubble { padding: 0; border: 0; background: none; box-shadow: none; }
+.mobile-message-row.is-story-card.sent .mobile-message-bubble { display: flex; flex-direction: column; align-items: flex-end; }
+.mobile-message-row.is-story-card .onvm-msg-time { color: #8d8d96; }
+
+.onvm-squote {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0; border: 0; background: none;
+  color: inherit; text-align: left; cursor: pointer;
+}
+.onvm-squote .onvm-scard__thumb { position: relative; inset: auto; width: 38px; height: 56px; flex-shrink: 0; border-radius: 9px; }
+.onvm-squote small { font-size: 12px; opacity: .8; line-height: 1.3; }
+
+/* ---------- Mentions dans les groupes ---------- */
+.onvm-mention { font-weight: 700; color: #6a48f0; }
+.mobile-message-row.sent .onvm-mention { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.onvm-mention.is-me { padding: 0 3px; border-radius: 6px; background: rgba(124, 92, 255, .16); }
+.onvm-mention-list {
+  position: absolute; left: 10px; right: 10px; bottom: 100%; z-index: 20; max-height: 260px; overflow-y: auto;
+  margin-bottom: 6px; padding: 6px; border: 1px solid rgba(0, 0, 0, .06); border-radius: 18px; background: #fff;
+  box-shadow: 0 -10px 30px rgba(20, 10, 60, .15);
+}
+.onvm-mention-list button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px;
+  background: none; color: #0a0a0b; font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.onvm-mention-list button:hover, .onvm-mention-list button:focus-visible { background: #f3f3f5; }
+.onvm-mention-list .is-all span:first-child {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #7c5cff; color: #fff; font-weight: 800;
+}
+.onvm-mention-list small { display: block; color: #8d8d96; font-size: 12px; }

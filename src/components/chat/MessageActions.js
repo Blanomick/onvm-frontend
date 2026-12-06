@@ -5,15 +5,14 @@ import {
   FiEdit2,
   FiMapPin,
   FiShare,
-  FiTrash2,
-} from "react-icons/fi";
+  FiTrash2, FiAperture } from "react-icons/fi";
 import "./ChatExtras.css";
 
 export const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 // Appui long sur un message : réactions + actions
-export default function MessageActions({ message, isOwn, onClose, onReact, onReply, onForward, onCopy, onPin, onEdit, onDelete }) {
+export default function MessageActions({ message, isOwn, onClose, onReact, onReply, onForward, onCopy, onPin, onEdit, onDelete, onShareStory }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -34,6 +33,7 @@ export default function MessageActions({ message, isOwn, onClose, onReact, onRep
   const actions = [
     { id: "reply", label: "Répondre", icon: <FiCornerUpLeft />, run: onReply },
     { id: "forward", label: "Transférer", icon: <FiShare />, run: onForward },
+    onShareStory && { id: "story", label: "Partager en story", icon: <FiAperture />, run: onShareStory },
     text && { id: "copy", label: "Copier", icon: <FiCopy />, run: onCopy },
     { id: "pin", label: message.pinned ? "Désépingler" : "Épingler", icon: <FiMapPin />, run: onPin },
     canEdit && { id: "edit", label: "Modifier", hint: "15 min", icon: <FiEdit2 />, run: onEdit },

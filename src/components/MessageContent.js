@@ -19,11 +19,33 @@ function onvmPath(href) {
   return null;
 }
 
-function Linkified({ text }) {
+// @pseudo et @tous en couleur ; ma propre mention est surlignée
+const MENTION = /((?:^|(?<=\s))@[\p{L}\p{N}_.-]+)/u;
+function Mentions({ text, me }) {
+  const parts = String(text).split(MENTION);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return <React.Fragment key={i}>{part}</React.Fragment>;
+    const name = part.slice(1).replace(/[.,!?;:]+$/, "").toLowerCase();
+    const isMe = name === "tous" || (me && name === String(me).toLowerCase());
+    return (
+      <span key={i} className={`onvm-mention ${isMe ? "is-me" : ""}`}>
+        {part}
+      </span>
+    );
+  });
+}
+
+function Linkified({ text, me }) {
   const navigate = useNavigate();
   const parts = String(text || "").split(URL_PATTERN);
   return parts.map((part, index) => {
-    if (index % 2 === 0) return <React.Fragment key={index}>{part}</React.Fragment>;
+    if (index % 2 === 0)
+      return (
+        <React.Fragment key={index}>
+          <Mentions text={part} me={me} />
+        </React.Fragment>
+      );
     const clean = part.replace(/[.,!?;:)]+$/, "");
     const rest = part.slice(clean.length);
     const inApp = onvmPath(clean);
@@ -81,12 +103,12 @@ function LegacyHtml({ html, toAbs }) {
   );
 }
 
-export default function MessageContent({ content, toAbs }) {
+export default function MessageContent({ content, toAbs, me }) {
   const value = String(content || "");
   if (/<[a-z][\s\S]*>/i.test(value)) return <LegacyHtml html={value} toAbs={toAbs} />;
   return (
     <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-      <Linkified text={value} />
+      <Linkified text={value} me={me} />
     </span>
   );
 }

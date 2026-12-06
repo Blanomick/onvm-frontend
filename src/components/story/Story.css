@@ -1737,3 +1737,9 @@ textarea.onvm-story-stage__maintext::placeholder {
 }
 @keyframes onvm-pick-pop { from { transform: translateY(14px) scale(.3); opacity: 0; } }
 .onvm-heartpick button.is-hover { transform: translateY(-14px) scale(1.55); }
+
+/* Story partagée depuis un groupe : avatar du groupe + avatar de la personne */
+.onvm-storyplayer__av.is-group { width: 46px; height: 38px; }
+.onvm-storyplayer__av.is-group img { position: absolute; width: 30px; height: 30px; border: 2px solid #000; border-radius: 50%; object-fit: cover; }
+.onvm-storyplayer__av.is-group .onvm-storyplayer__gav { left: 0; top: 0; border-radius: 10px; }
+.onvm-storyplayer__av.is-group img:not(.onvm-storyplayer__gav) { right: 0; bottom: 0; }

@@ -38,6 +38,7 @@ import PollSheet from './chat/PollSheet';
 import ChatInfo from './chat/ChatInfo';
 import CircleInvite from './chat/CircleInvite';
 import MessageBody from './chat/MessageBody';
+import { storyMeta, StoryReactionCard, StoryQuote } from './chat/StoryCard';
 import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 import Translatable from './Translatable';
@@ -609,6 +610,107 @@ useEffect(() => {
     );
   };
 
+  // Réactions à une même story qui se suivent : une seule carte « ×2 »
+  const storyGroups = React.useMemo(() => {
+    const heads = new Map();
+    let head = null;
+    messages.forEach((m) => {
+      const meta = storyMeta(m);
+      if (!meta || meta.action !== "reaction" || m.deleted) {
+        head = null;
+        return;
+      }
+      const item = { emoji: meta.emoji || "❤️", x: meta.x, y: meta.y };
+      if (head && head.storyId === meta.storyId && String(head.sender) === String(m.sender_id)) {
+        heads.get(head.id).push(item);
+        return;
+      }
+      head = { id: String(m.id), storyId: meta.storyId, sender: m.sender_id };
+      heads.set(head.id, [item]);
+    });
+    return heads;
+  }, [messages]);
+
+  // @mention : suggestions pendant la saisie (groupes)
+  const [mentionQuery, setMentionQuery] = useState(null);
+  const updateMention = (value, caret) => {
+    if (!isGroup) return setMentionQuery(null);
+    const before = value.slice(0, caret ?? value.length);
+    const match = before.match(/(^|\s)@([\p{L}\p{N}_.-]*)$/u);
+    setMentionQuery(match ? match[2].toLowerCase() : null);
+  };
+  const mentionOptions =
+    mentionQuery === null
+      ? []
+      : groupMembers
+          .filter((m) => String(m.id) !== String(currentUser.id) && m.username)
+          .filter((m) => m.username.toLowerCase().includes(mentionQuery))
+          .slice(0, 6);
+  const pickMention = (name) => {
+    const el = textInputRef.current;
+    const caret = el?.selectionStart ?? content.length;
+    const before = content.slice(0, caret).replace(/@[\p{L}\p{N}_.-]*$/u, `@${name} `);
+    const next = before + content.slice(caret);
+    setContent(next);
+    setMentionQuery(null);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(before.length, before.length);
+    });
+  };
+
+  // Partager un média du groupe en story : « publié par le groupe & moi »
+  const canShareToStory = (msg) =>
+    isGroup && !msg?.deleted && (msg?.media || (msg?.type === "voice" && msg?.voice_url) || (msg?.type || "text") === "text");
+  const shareToStory = async (msg) => {
+    setActionFor(null);
+    const token = localStorage.getItem("token");
+    const form = new FormData();
+    form.append("userId", currentUser.id);
+    form.append("sourceGroupId", currentGroupId);
+    const kind = msg.type === "voice" ? "audio" : msg.media_type || (msg.media ? "image" : "text");
+    if (kind === "image" || kind === "video") {
+      form.append("type", kind);
+      form.append("mediaUrl", msg.media);
+      if (msg.content) form.append("text", String(msg.content).replace(/<[^>]*>/g, " ").slice(0, 300));
+    } else if (kind === "audio" || kind === "voice") {
+      const url = msg.voice_url || msg.media;
+      form.append("type", "text");
+      form.append("background", "nuit");
+      form.append("text", `🎵 ${chatUser?.username || "Le groupe"}`);
+      form.append(
+        "music",
+        JSON.stringify({
+          source: "onvm",
+          id: `msg-${msg.id}`,
+          title: msg.type === "voice" ? "Vocal du groupe" : msg.file_name || "Son du groupe",
+          artist: authorName(msg),
+          preview: url,
+          start: 0,
+          duration: Math.min(30, Number(msg.duration) || 30),
+        })
+      );
+    } else if (msg.content) {
+      form.append("type", "text");
+      form.append("background", "violet");
+      form.append("text", String(msg.content).replace(/<[^>]*>/g, " ").slice(0, 600));
+    } else {
+      return showToast("Ce message ne peut pas aller en story.", "error");
+    }
+    try {
+      const r = await fetch(`${apiUrl}/api/stories`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(data?.error || "Partage impossible.");
+      showToast(`Partagé en story · ${chatUser?.username || "le groupe"} & toi`, "success");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
   const authorName = (msg) => {
     if (!msg) return "";
     if (Number(msg.sender_id) === Number(currentUser.id)) return "Toi";
@@ -1051,6 +1153,9 @@ useEffect(() => {
         )}
 
         {messages.map((msg, index) => {
+          const sMeta = storyMeta(msg);
+          const sGroup = storyGroups.get(String(msg.id));
+          if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
           const isOwn = Number(msg.sender_id) === Number(currentUser.id);
           const day = dayLabel(msg.created_at);
           const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
@@ -1075,7 +1180,7 @@ useEffect(() => {
     String(highlightId) === String(msg.id) ? "is-highlight" : ""
   } ${sameAuthorAsPrevious ? "is-follow" : ""} ${
     msg.media || msg.type === "poll" || msg.type === "location" ? "has-rich" : ""
-  }`}
+  } ${sGroup ? "is-story-card" : ""}`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
   {...gestures(msg)}
@@ -1111,10 +1216,24 @@ useEffect(() => {
 
   {msg.deleted && <span className="onvm-msg-deleted">Message supprimé</span>}
 
-  {msg.content && !msg.deleted && !["poll", "location"].includes(msg.type) && (
+  {sGroup && !msg.deleted && (
+    <StoryReactionCard
+      meta={sMeta}
+      emojis={sGroup}
+      ownStory={!isOwn}
+      senderName={isOwn ? "Tu" : authorName(msg)}
+      currentUser={currentUser}
+    />
+  )}
+
+  {sMeta && sMeta.action !== "reaction" && !msg.deleted && (
+    <StoryQuote meta={sMeta} ownStory={!isOwn} currentUser={currentUser} />
+  )}
+
+  {msg.content && !sGroup && !msg.deleted && !["poll", "location"].includes(msg.type) && (
                   <div className="message-html">
                     <Translatable text={String(msg.content).replace(/<[^>]*>/g, " ")} compact>
-                      <MessageContent content={msg.content} toAbs={toAbs} />
+                      <MessageContent content={msg.content} toAbs={toAbs} me={isGroup ? currentUser.username : null} />
                     </Translatable>
                     {msg.edited && <span className="onvm-msg-edited">modifié</span>}
                   </div>
@@ -1264,6 +1383,7 @@ useEffect(() => {
     onPin={() => togglePin(actionFor)}
     onEdit={() => startEdit(actionFor)}
     onDelete={() => removeMessage(actionFor)}
+    onShareStory={canShareToStory(actionFor) ? () => shareToStory(actionFor) : null}
   />
 )}
 
@@ -1281,6 +1401,28 @@ useEffect(() => {
 <input ref={audioRef} type="file" accept="audio/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 
 <footer className="mobile-chat-input-bar onvm-composer">
+        {mentionQuery !== null && (mentionOptions.length > 0 || "tous".startsWith(mentionQuery)) && (
+          <div className="onvm-mention-list" role="listbox" aria-label="Mentionner">
+            {"tous".startsWith(mentionQuery) && (
+              <button type="button" className="is-all" onMouseDown={(e) => e.preventDefault()} onClick={() => pickMention("tous")}>
+                <span>@</span>
+                <span>
+                  <b>@tous</b>
+                  <small>Mentionner tout le groupe</small>
+                </span>
+              </button>
+            )}
+            {mentionOptions.map((m) => (
+              <button key={m.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pickMention(m.username)}>
+                <ProfileAvatar src={m.profilePicture} name={m.username} size={34} />
+                <span>
+                  <b>{m.username}</b>
+                  <small>@{m.username}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           className={`onvm-composer__plus ${attachOpen ? "is-open" : ""}`}
@@ -1300,6 +1442,7 @@ useEffect(() => {
             value={content}
             onChange={(e) => {
               setContent(e.target.value);
+              updateMention(e.target.value, e.target.selectionStart);
               e.target.style.height = "auto";
               e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
               signalTyping(Boolean(e.target.value.trim()));

@@ -244,6 +244,19 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     else t.timer = setTimeout(go, 260);
   };
 
+  // Ce qui accompagne le message : la carte de la story dans la discussion
+  const storyMeta = (extra) => ({
+    kind: "story",
+    storyId: story.id,
+    media: story.media || null,
+    mediaType: story.type,
+    background: story.background || null,
+    text: story.text ? String(story.text).slice(0, 140) : null,
+    storyAt: story.created_at,
+    owner: group.username,
+    ...extra,
+  });
+
   // Emoji envoyé (et collé si une position est donnée)
   const react = async (emoji, x = null, y = null, silent = false) => {
     if (x != null) setStuck((list) => [...list, { id: `me${Date.now()}`, emoji, x, y, username: "" }]);
@@ -258,6 +271,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
         toId: group.userId,
         url: "",
         text: x != null ? `${emoji} collé sur ta story` : `${emoji} Réaction à ta story`,
+        metadata: storyMeta({ action: "reaction", emoji, x, y }),
       });
       if (!silent) showToast(`${emoji} envoyé à ${group.username}`, "success");
     } catch (error) {
@@ -395,6 +409,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
       form.append("conversation_id", String(conversationId));
       form.append("userId", String(currentUser.id));
       form.append("duration", String(duration));
+      form.append("metadata", JSON.stringify(storyMeta({ action: "voice" })));
       form.append("voice", blob, `story_reply_${Date.now()}.${/mp4/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm"}`);
       const r = await fetch(`${API}/api/voice-notes`, { method: "POST", headers: authHeaders(false), body: form });
       const data = await r.json().catch(() => null);
@@ -482,7 +497,13 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ reply: value, userId: currentUser.id }),
       }).catch(() => undefined);
-      await sendToOnvmFriend({ fromId: currentUser.id, toId: group.userId, url: "", text: `💬 Réponse à ta story : ${value}` });
+      await sendToOnvmFriend({
+        fromId: currentUser.id,
+        toId: group.userId,
+        url: "",
+        text: value,
+        metadata: storyMeta({ action: "reply" }),
+      });
       setReply("");
       showToast(`Envoyé à ${group.username}`, "success");
     } catch (error) {
@@ -577,13 +598,20 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
       </div>
 
       <header className="onvm-viewer-moment__head">
-        <span className="onvm-storyplayer__av">
+        <span className={`onvm-storyplayer__av ${story.source_group_name ? "is-group" : ""}`}>
+          {story.source_group_name && (
+            <img className="onvm-storyplayer__gav" src={avatar(story.source_group_photo)} alt="" data-avatar="true" />
+          )}
           <img src={avatar(group.profilePicture)} alt="" data-avatar="true" />
           {presence.online && <i className="onvm-online-dot" aria-label="En ligne" />}
         </span>
         <span>
           <b>
-            {mine ? "Ta story" : group.username}
+            {story.source_group_name
+              ? `${story.source_group_name} & ${mine ? "toi" : group.username}`
+              : mine
+                ? "Ta story"
+                : group.username}
             {story.audience === "close" && (
               <em className="is-close">
                 <FiStar /> Cercle proche
