@@ -684,6 +684,13 @@ jobs:
           tree.write(path, encoding="utf-8", xml_declaration=True)
           print("Manifeste : service d'appel ajouté")
           PY
+          # Le service d'appel a besoin de Firebase Messaging dans l'appli
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          dependencies {
+              implementation "com.google.firebase:firebase-messaging:${rootProject.ext.has('firebaseMessagingVersion') ? rootProject.ext.firebaseMessagingVersion : '24.1.0'}"
+          }
+          GRADLE
           echo "Sonnerie d'appel native ajoutée"
 
       - name: Générer les icônes ONVM
