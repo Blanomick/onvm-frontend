@@ -1199,8 +1199,8 @@ useEffect(() => {
             const why = lastErrorRef.current;
             setNotice(
               why
-                ? `Connexion aux appels impossible (${why}). Nouvel essai en cours…`
-                : "Connexion aux appels… réessaie dans 2 secondes."
+                ? `Connexion aux appels impossible (${why}). Ouvre Réglages › Diagnostic des appels.`
+                : "Connexion aux appels en cours… Si ça dure, ouvre Réglages › Diagnostic des appels."
             );
             return;
           }

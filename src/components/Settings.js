@@ -11,8 +11,7 @@ import {
   FiLogOut,
   FiRefreshCw,
   FiShield,
-  FiTrash2,
-} from "react-icons/fi";
+  FiTrash2, FiActivity } from "react-icons/fi";
 
 import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
@@ -155,6 +154,21 @@ const Settings = ({ currentUser }) => {
           <h2 id="settings-account-title">Mon compte</h2>
 
           <div className="onvm-settings__options">
+            <button
+              type="button"
+              className="onvm-settings__option"
+              onClick={() => navigate("/diag-appels")}
+            >
+              <span className="onvm-settings__icon">
+                <FiActivity aria-hidden="true" />
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>Diagnostic des appels</strong>
+                <span>Vérifier pourquoi un appel ne part pas</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
+
             <button
               type="button"
               className="onvm-settings__option"
