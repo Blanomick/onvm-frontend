@@ -18,7 +18,7 @@ export default function Around({ user }) {
   const [lives, setLives] = useState([]);
   const [commune, setCommune] = useState(user?.commune || null);
   const [unread, setUnread] = useState(0);
-  const [tab, setTab] = useState("nearby");
+  const [tab, setTab] = useState("foryou");
   const [posts, setPosts] = useState(null);
   usePostRemoval(setPosts);
   const [shareId, setShareId] = useState(null);
@@ -62,8 +62,8 @@ export default function Around({ user }) {
   }, [tab, commune, user?.id]);
 
   const tabs = [
-    { id: "nearby", label: "Près de moi" },
     { id: "foryou", label: "Pour toi" },
+    { id: "nearby", label: "Près de moi" },
     { id: "following", label: "Abonnements" },
   ];
 
