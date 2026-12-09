@@ -639,6 +639,39 @@ useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChatId, messages.length, currentUser?.id]);
 
+  // Coches bleues sans connexion directe : qui a ouvert la discussion et quand
+  const [seenBy, setSeenBy] = useState([]);
+  useEffect(() => {
+    if (!currentUser?.id || !activeChatId) return undefined;
+    const key = `${isGroup ? "g" : "c"}${isGroup ? currentGroupId : conversationId}`;
+    let alive = true;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch(`${apiUrl}/api/conversations/seen/${key}?userId=${currentUser.id}`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows) => alive && Array.isArray(rows) && setSeenBy(rows))
+        .catch(() => undefined);
+    };
+    load();
+    const timer = setInterval(load, 5000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChatId, currentUser?.id]);
+
+  const readersOf = (msg) => {
+    const fromSocket = messageStatus.readers?.[String(msg.id)] || [];
+    const at = new Date(msg.created_at || msg.timestamp || 0).getTime();
+    if (!at) return fromSocket;
+    const known = new Set(fromSocket.map((p) => String(p.user_id || p.id)));
+    const extra = seenBy
+      .filter((r) => !known.has(String(r.user_id)) && new Date(r.read_at).getTime() >= at - 2000)
+      .map((r) => ({ user_id: r.user_id, username: r.username }));
+    return extra.length ? [...fromSocket, ...extra] : fromSocket;
+  };
+
   // Réactions à une même story qui se suivent : une seule carte « ×2 »
   const storyGroups = React.useMemo(() => {
     const heads = new Map();
@@ -1311,7 +1344,7 @@ useEffect(() => {
   Number(msg.id) > 0 && (
     <MessageReceipt
       messageId={msg.id}
-      readers={messageStatus.readers}
+      readers={{ [String(msg.id)]: readersOf(msg) }}
       isGroup={isGroup}
     />
   )}
