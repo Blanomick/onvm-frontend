@@ -39,6 +39,7 @@ import ChatInfo from './chat/ChatInfo';
 import CircleInvite from './chat/CircleInvite';
 import MessageBody from './chat/MessageBody';
 import { storyMeta, StoryReactionCard, StoryQuote } from './chat/StoryCard';
+import { saveToDevice } from '../utils/fastMedia';
 import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 import Translatable from './Translatable';
@@ -1538,9 +1539,17 @@ useEffect(() => {
             <FaTimes />
           </button>
           <img src={viewer.url} alt="" onClick={(e) => e.stopPropagation()} />
-          <a href={viewer.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-            Ouvrir / télécharger
-          </a>
+          <button
+            type="button"
+            className="onvm-viewer__save"
+            onClick={(e) => {
+              e.stopPropagation();
+              saveToDevice(viewer.url, `onvm-${Date.now()}`);
+              showToast("Enregistrement dans ta galerie…", "success");
+            }}
+          >
+            Enregistrer dans la galerie
+          </button>
         </div>
       )}
     </div>

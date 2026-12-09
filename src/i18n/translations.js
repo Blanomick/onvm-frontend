@@ -2,6 +2,13 @@
 // Clé = texte français affiché, valeur = traduction. {} = partie variable (nombre, nom…).
 const TRANSLATIONS = {
 "en": {
+"Enregistrés": "Saved",
+"Les publications et vidéos que tu as gardées": "Posts and videos you saved",
+"Rien d’enregistré pour l’instant": "Nothing saved yet",
+"Enregistrer dans la galerie": "Save to gallery",
+"Enregistrement dans ta galerie…": "Saving to your gallery…",
+"Enregistrée 🔖": "Saved 🔖",
+"Retirée de tes enregistrements": "Removed from saved",
 "Mentionner tout le groupe": "Mention the whole group",
 "Story expirée": "Story expired",
 "★ À la une": "★ Highlight",
@@ -1080,6 +1087,13 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "Translation unavailable · retry"
 },
 "zh": {
+"Enregistrés": "收藏",
+"Les publications et vidéos que tu as gardées": "你收藏的帖子和视频",
+"Rien d’enregistré pour l’instant": "还没有收藏",
+"Enregistrer dans la galerie": "保存到相册",
+"Enregistrement dans ta galerie…": "正在保存到相册…",
+"Enregistrée 🔖": "已收藏 🔖",
+"Retirée de tes enregistrements": "已取消收藏",
 "Mentionner tout le groupe": "提及全部成员",
 "Story expirée": "快拍已过期",
 "★ À la une": "★ 精选",
@@ -2158,6 +2172,13 @@ const TRANSLATIONS = {
 "Traduction indisponible · réessayer": "翻译不可用 · 重试"
 },
 "ru": {
+"Enregistrés": "Сохранённое",
+"Les publications et vidéos que tu as gardées": "Сохранённые публикации и видео",
+"Rien d’enregistré pour l’instant": "Пока ничего не сохранено",
+"Enregistrer dans la galerie": "Сохранить в галерею",
+"Enregistrement dans ta galerie…": "Сохранение в галерею…",
+"Enregistrée 🔖": "Сохранено 🔖",
+"Retirée de tes enregistrements": "Удалено из сохранённого",
 "Mentionner tout le groupe": "Упомянуть всю группу",
 "Story expirée": "История истекла",
 "★ À la une": "★ Актуальное",

@@ -525,3 +525,19 @@
 .onvm-tagpost footer .onvm-tagpost__comment + button:not(.onvm-tagpost__like) {
   margin-left: auto;
 }
+
+/* Enregistrer une publication */
+.onvm-tagpost footer .onvm-tagpost__save { margin-left: auto; }
+.onvm-tagpost__save.is-on svg { fill: #7c5cff; stroke: #7c5cff; }
+.onvm-tagpost footer .onvm-tagpost__save + button { margin-left: 0; }
+
+/* Page Enregistrés */
+.onvm-saved { min-height: 100dvh; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px 110px; background: #fff; box-sizing: border-box; }
+.onvm-saved__top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.onvm-saved__top button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 14px; background: #f3f3f5; font-size: 20px; }
+.onvm-saved__top h1 { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 24px; }
+.onvm-saved__list { display: flex; flex-direction: column; gap: 12px; }
+.onvm-saved__empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 60px 20px; color: #5f5f68; text-align: center; }
+.onvm-saved__empty span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: #f3f3f5; color: #7c5cff; font-size: 26px; }
+.onvm-saved__empty b { color: #0a0a0b; font-size: 16px; }
+.onvm-saved__empty p { margin: 0; max-width: 260px; }

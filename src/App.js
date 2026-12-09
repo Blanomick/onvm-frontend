@@ -39,6 +39,7 @@ import { CallProvider } from "./components/calls";
 import { USER_EVENT, syncSavedUser } from './utils/currentUser';
 import { startPresence } from './utils/presence';
 import CallDiag from './components/CallDiag';
+import SavedPosts from './components/SavedPosts';
 import JoinCircle from './components/chat/JoinCircle';
 import { MessagingProvider } from "./components/MessagingProvider";
 // Photo/vidéo partagée vers ONVM (Snapchat, galerie…) : ouvre le moment du jour
@@ -171,6 +172,7 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 />
 
 <Route path="/diag-appels" element={<CallDiag />} />
+<Route path="/enregistres" element={<SavedPosts user={user} />} />
 <Route path="/create-story" element={<CreateStory currentUser={user} />} />
 
    <Route

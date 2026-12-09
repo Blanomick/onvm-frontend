@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PostMedia.css";
-import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle } from "react-icons/fi";
-import { fastImage, videoPoster } from "../../utils/fastMedia";
+import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle, FiDownload } from "react-icons/fi";
+import { fastImage, videoPoster, saveToDevice } from "../../utils/fastMedia";
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 function mediaUrl(url) {
   if (!url) return "";
@@ -140,6 +140,14 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
     >
       <button type="button" className="onvm-pviewer__close" onClick={onClose} aria-label="Fermer">
         <FiX />
+      </button>
+      <button
+        type="button"
+        className="onvm-pviewer__save"
+        onClick={() => saveToDevice(mediaUrl(items[index]?.url), `onvm-${Date.now()}`)}
+        aria-label="Enregistrer dans la galerie"
+      >
+        <FiDownload />
       </button>
       {items.length > 1 && (
         <span className="onvm-pviewer__count">

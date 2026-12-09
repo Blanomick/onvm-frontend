@@ -11,7 +11,7 @@ import {
   FiLogOut,
   FiRefreshCw,
   FiShield,
-  FiTrash2, FiActivity } from "react-icons/fi";
+  FiTrash2, FiActivity, FiBookmark } from "react-icons/fi";
 
 import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
@@ -154,6 +154,20 @@ const Settings = ({ currentUser }) => {
           <h2 id="settings-account-title">Mon compte</h2>
 
           <div className="onvm-settings__options">
+            <button
+              type="button"
+              className="onvm-settings__option"
+              onClick={() => navigate("/enregistres")}
+            >
+              <span className="onvm-settings__icon">
+                <FiBookmark aria-hidden="true" />
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>Enregistrés</strong>
+                <span>Les publications et vidéos que tu as gardées</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
             <button
               type="button"
               className="onvm-settings__option"

@@ -1632,3 +1632,16 @@
   display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #7c5cff; color: #fff; font-weight: 800;
 }
 .onvm-mention-list small { display: block; color: #8d8d96; font-size: 12px; }
+
+/* ✓ envoyé · ✓✓ bleu vu */
+.onvm-message-receipt { display: inline-flex; align-items: center; gap: 3px; }
+.onvm-ticks { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.onvm-message-receipt.is-read { color: #34b7f1; }
+.onvm-message-receipt.is-read .onvm-ticks { opacity: 1; }
+.mobile-message-row.sent .onvm-message-receipt.is-read { color: #9fe3ff; }
+.onvm-readers-toggle { display: inline-flex; align-items: center; gap: 3px; color: inherit; }
+.onvm-viewer .onvm-viewer__save {
+  position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%);
+  padding: 12px 20px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .16); color: #fff;
+  font: 700 14px Inter, sans-serif; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}

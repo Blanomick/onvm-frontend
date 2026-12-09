@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import CommentsSection from "../CommentsSection";
 import { showToast } from "../../utils/toast";
 import { useNavigate } from "react-router-dom";
-import { FiHeart, FiMessageCircle, FiShare2 } from "react-icons/fi";
+import { FiHeart, FiMessageCircle, FiShare2, FiBookmark } from "react-icons/fi";
 import RichText from "./RichText";
 import DeletePost from "../DeletePost";
 import useLeaving from "../../utils/useLeaving";
@@ -30,6 +30,27 @@ export default function PostCard({ post, onShare }) {
   const [comments, setComments] = useState(post.comments || []);
   const [showComments, setShowComments] = useState(false);
   const [pop, setPop] = useState(false);
+  const [saved, setSaved] = useState(Boolean(post.savedByMe));
+
+  // Enregistrer la publication (page « Enregistrés »)
+  const toggleSave = async () => {
+    if (!me?.id) return showToast("Connecte-toi pour enregistrer.", "error");
+    const next = !saved;
+    setSaved(next);
+    try {
+      const token = localStorage.getItem("token");
+      const r = await fetch(`${apiUrl}/api/publications/${post.id}/save`, {
+        method: next ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ userId: me.id }),
+      });
+      if (!r.ok) throw new Error();
+      showToast(next ? "Enregistrée 🔖" : "Retirée de tes enregistrements", "success");
+    } catch {
+      setSaved(!next);
+      showToast("Action impossible pour le moment.", "error");
+    }
+  };
 
   const toggleLike = async () => {
     if (!me?.id) {
@@ -111,6 +132,15 @@ export default function PostCard({ post, onShare }) {
           aria-label="Afficher les commentaires"
         >
           <FiMessageCircle /> {comments.length}
+        </button>
+        <button
+          type="button"
+          className={`onvm-tagpost__save ${saved ? "is-on" : ""}`}
+          onClick={toggleSave}
+          aria-pressed={saved}
+          aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"}
+        >
+          <FiBookmark />
         </button>
         {onShare && (
           <button type="button" onClick={() => onShare(post)}>

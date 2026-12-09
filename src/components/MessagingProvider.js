@@ -275,14 +275,32 @@ export function MessageReceipt({ messageId, readers, isGroup }) {
 
   const people = readers[String(messageId)] || [];
 
+  // ✓ envoyé · ✓✓ bleu : vu
+  const ticks = (read) => (
+    <svg className="onvm-ticks" viewBox="0 0 24 16" width="19" height="13" aria-hidden="true">
+      {read ? (
+        <>
+          <path d="M1.5 8.5l3.5 3.5L13.5 3.5" />
+          <path d="M8 11l1 1L19.5 3.5" />
+        </>
+      ) : (
+        <path d="M4 8.5l3.5 3.5L16 3.5" />
+      )}
+    </svg>
+  );
+
   if (!people.length) {
-    return <span className="onvm-message-receipt">Envoyé</span>;
+    return (
+      <span className="onvm-message-receipt" aria-label="Envoyé">
+        {ticks(false)}
+      </span>
+    );
   }
 
   if (!isGroup) {
     return (
-      <span className="onvm-message-receipt is-read">
-        Vu
+      <span className="onvm-message-receipt is-read" aria-label="Vu">
+        {ticks(true)}
       </span>
     );
   }
@@ -295,7 +313,7 @@ export function MessageReceipt({ messageId, readers, isGroup }) {
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
       >
-        Vu par {people.length}
+        {ticks(true)} {people.length}
       </button>
 
       {expanded && (
