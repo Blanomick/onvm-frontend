@@ -1241,6 +1241,49 @@ useEffect(() => {
           const sGroup = storyGroups.get(String(msg.id));
           if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
           const isOwn = Number(msg.sender_id) === Number(currentUser.id);
+
+          // Appel : petite ligne centrée (manqué en rouge) + bouton Rappeler
+          if (msg.type === "call") {
+            let cm = msg.metadata;
+            if (typeof cm === "string") {
+              try {
+                cm = JSON.parse(cm);
+              } catch {
+                cm = null;
+              }
+            }
+            const video = cm?.callType === "video";
+            const kind = video ? "vidéo" : "vocal";
+            const status = cm?.status || "missed";
+            const missed = !isOwn && status !== "completed";
+            const label =
+              status === "completed"
+                ? msg.content || `Appel ${kind}`
+                : isOwn
+                  ? status === "declined"
+                    ? `Appel ${kind} refusé`
+                    : `Appel ${kind} sans réponse`
+                  : `Appel ${kind} manqué`;
+            const day = dayLabel(msg.created_at);
+            const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
+            return (
+              <React.Fragment key={msg.id}>
+                {showDay && <div className="onvm-day-sep"><span>{day}</span></div>}
+                <div className={`onvm-call-log ${missed ? "is-missed" : ""}`}>
+                  <span className="onvm-call-log__icon">{video ? "🎥" : "📞"}</span>
+                  <span>
+                    <b>{label}</b>
+                    <small>{timeLabel(msg.created_at)}</small>
+                  </span>
+                  {!isGroup && calls?.startCall && (
+                    <button type="button" onClick={() => calls.startCall(conversationId, video ? "video" : "audio")}>
+                      Rappeler
+                    </button>
+                  )}
+                </div>
+              </React.Fragment>
+            );
+          }
           const day = dayLabel(msg.created_at);
           const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
           const sameAuthorAsPrevious =

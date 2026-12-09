@@ -380,3 +380,20 @@
   border-radius: 99px; background: #22c55e; color: #fff; font-size: 11px; font-weight: 800;
 }
 .onvm-inbox .is-unread .onvm-inbox-preview { color: #0a0a0b; font-weight: 600; }
+
+/* Aperçu : coches et appels */
+.onvm-inbox-preview { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.onvm-inbox-ticks { flex-shrink: 0; fill: none; stroke: #8d8d96; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onvm-inbox-ticks.is-read { stroke: #34b7f1; }
+.onvm-inbox-call { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.onvm-inbox-call svg { flex-shrink: 0; width: 15px; height: 15px; }
+.onvm-inbox-call.is-missed { color: #e0244a; font-weight: 600; }
+
+/* Aperçu : coches et appels */
+.onvm-inbox .onvm-inbox-preview { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.onvm-inbox-previewtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.onvm-inbox-ticks { flex-shrink: 0; fill: none; stroke: #8d8d96; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onvm-inbox-ticks.is-read { stroke: #34b7f1; }
+.onvm-inbox-call { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.onvm-inbox-call svg { flex-shrink: 0; width: 15px; height: 15px; }
+.onvm-inbox-call.is-missed { color: #e0244a; font-weight: 600; }

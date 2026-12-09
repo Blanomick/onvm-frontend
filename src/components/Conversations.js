@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { FiEdit3, FiSearch, FiPlus, FiX } from "react-icons/fi";
+import { FiEdit3, FiSearch, FiPlus, FiX, FiPhone, FiVideo, FiPhoneMissed } from "react-icons/fi";
 import "./Conversations.css";
 import BottomNav from "./BottomNav";
 
@@ -94,6 +94,52 @@ function previewText(value) {
   }
 
   return text;
+}
+
+// Ligne d'aperçu façon WhatsApp : coches sur mes messages, appels manqués en rouge
+function Ticks({ read }) {
+  return (
+    <svg className={`onvm-inbox-ticks ${read ? "is-read" : ""}`} viewBox="0 0 24 16" width="17" height="12" aria-label={read ? "Vu" : "Envoyé"}>
+      {read ? (
+        <>
+          <path d="M1.5 8.5l3.5 3.5L13.5 3.5" />
+          <path d="M8 11l1 1L19.5 3.5" />
+        </>
+      ) : (
+        <path d="M4 8.5l3.5 3.5L16 3.5" />
+      )}
+    </svg>
+  );
+}
+
+function LastLine({ conversation }) {
+  const call = conversation.last_call;
+  if (call) {
+    const video = call.type === "video";
+    const kind = video ? "vidéo" : "vocal";
+    const mine = conversation.last_from_me;
+    const missed = !mine && (call.status === "missed" || call.status === "declined");
+    const text =
+      call.status === "completed"
+        ? conversation.last_message || `Appel ${kind}`
+        : mine
+          ? call.status === "declined"
+            ? `Appel ${kind} refusé`
+            : `Appel ${kind} sans réponse`
+          : `Appel ${kind} manqué`;
+    const Icon = missed ? FiPhoneMissed : video ? FiVideo : FiPhone;
+    return (
+      <span className={`onvm-inbox-call ${missed ? "is-missed" : ""}`}>
+        <Icon aria-hidden="true" /> {text}
+      </span>
+    );
+  }
+  return (
+    <>
+      {conversation.last_from_me && <Ticks read={conversation.last_read} />}
+      <span className="onvm-inbox-previewtext">{previewText(conversation.last_message)}</span>
+    </>
+  );
 }
 
 const Conversations = ({ currentUser, mode }) => {
@@ -332,7 +378,7 @@ const Conversations = ({ currentUser, mode }) => {
                     <span className="onvm-inbox-message">
                       <span className="onvm-inbox-name">{name}</span>
                       <span className="onvm-inbox-preview">
-                        {previewText(conversation.last_message)}
+                        <LastLine conversation={conversation} />
                       </span>
                     </span>
 
