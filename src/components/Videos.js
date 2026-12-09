@@ -24,6 +24,7 @@ import ProfileAvatar from "./ProfileAvatar";
 import CommentsSection from "./CommentsSection";
 import BottomNav from "./BottomNav";
 import SmartVideo from "./SmartVideo";
+import { canPreload } from "../utils/dataSaver";
 import Translatable from "./Translatable";
 import "./Videos.css";
 import RichText from "./discover/RichText";
@@ -226,7 +227,7 @@ function VideoSlide({
             media={item.video}
             loop
             muted={muted}
-            preload={active ? "auto" : "metadata"}
+            preload={active ? (canPreload() ? "auto" : "metadata") : canPreload() ? "metadata" : "none"}
             onTimeUpdate={(event) => {
               const v = event.currentTarget;
               if (v.duration && !seeking) setProgress((v.currentTime / v.duration) * 100);

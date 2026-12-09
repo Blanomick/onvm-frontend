@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PostMedia.css";
 import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle, FiDownload } from "react-icons/fi";
-import { fastImage, videoPoster, saveToDevice } from "../../utils/fastMedia";
+import { fastImage, videoPoster, saveToDevice, lightVideo } from "../../utils/fastMedia";
+import { canAutoplay, countSavedVideo } from "../../utils/dataSaver";
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 function mediaUrl(url) {
   if (!url) return "";
@@ -25,6 +26,11 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && entry.intersectionRatio > 0.6 && !document.hidden) {
+          if (!canAutoplay()) {
+            // Mode petit forfait : la vidéo attend un toucher
+            if (!video.dataset.counted) { video.dataset.counted = "1"; countSavedVideo(); }
+            return;
+          }
           video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
         } else {
           video.pause();
@@ -48,12 +54,12 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
     <>
       <video
         ref={ref}
-        src={src}
+        src={lightVideo(src)}
         poster={poster}
         muted={muted}
         loop
         playsInline
-        preload="metadata"
+        preload={canAutoplay() ? "metadata" : "none"}
         onClick={onOpen}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
       />
@@ -66,6 +72,9 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
         <span className="onvm-pmedia__play" aria-hidden="true">
           <FiPlay />
         </span>
+      )}
+      {!playing && !canAutoplay() && (
+        <span className="onvm-pmedia__saver">⚡ Petit forfait · toucher pour lire</span>
       )}
       <button
         type="button"

@@ -1,0 +1,106 @@
+/* Pages du lot 1 : petit forfait, parrainage, dico nouchi */
+.l1-page {
+  min-height: 100vh;
+  padding: 0 0 calc(110px + env(safe-area-inset-bottom));
+  background: #fff;
+  color: #0a0a0b;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+.l1-page * { box-sizing: border-box; }
+.l1-page button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+.l1-top { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 16px 8px; }
+.l1-top button { width: 38px; height: 38px; border-radius: 50%; background: #f3f3f5; display: grid; place-items: center; font-size: 18px; }
+.l1-top h1 { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 21px; }
+.l1-h2 { margin: 22px 18px 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #8d8d96; }
+.l1-muted { margin: 6px 18px; color: #8d8d96; font-size: 13px; }
+.l1-error { margin: 10px 18px; color: #b42318; font-size: 13.5px; }
+.l1-tip { margin: 8px 16px; padding: 10px 12px; border-radius: 12px; background: #eeeaff; color: #4a32c8; font-size: 13px; font-weight: 600; }
+
+.l1-card { margin: 10px 16px; padding: 14px 16px; border-radius: 20px; background: #f6f5fa; }
+.l1-card--warm { background: #fff6e5; }
+.l1-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.l1-row > div { flex: 1; min-width: 0; }
+.l1-row > span { flex: 1; font-size: 14.5px; }
+.l1-row b { display: block; font-size: 15px; }
+.l1-row small { display: block; margin-top: 3px; color: #8d8d96; font-size: 12.5px; line-height: 1.35; }
+.l1-row--col { flex-direction: column; align-items: stretch; gap: 8px; }
+
+.l1-sw { flex-shrink: 0; position: relative; width: 46px; height: 28px; border-radius: 99px; background: #d9d9e0 !important; transition: background 0.2s; }
+.l1-sw i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.l1-sw.is-on { background: #7c5cff !important; }
+.l1-sw.is-on i { transform: translateX(18px); }
+
+.l1-choice { display: flex; flex-wrap: wrap; gap: 7px; }
+.l1-choice--pad { padding: 4px 16px 6px; }
+.l1-choice button { padding: 7px 13px; border-radius: 99px; background: #fff !important; font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1px #e6e6ec; transition: transform 0.15s; }
+.l1-choice button:active { transform: scale(0.94); }
+.l1-choice button.is-on { background: #0a0a0b !important; color: #fff; box-shadow: none; }
+
+.l1-hero { margin: 8px 16px 6px; padding: 18px; border-radius: 22px; color: #fff; background: linear-gradient(140deg, #7c5cff, #4b2fd6); box-shadow: 0 14px 30px rgba(91, 63, 224, 0.3); }
+.l1-hero small { color: #e4dcff; font-size: 12.5px; font-weight: 600; }
+.l1-hero__big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.l1-hero__big b { font-family: "Space Grotesk", Inter, sans-serif; font-size: 40px; }
+.l1-hero__big span { font-weight: 700; }
+.l1-hero__row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 700; flex-wrap: wrap; }
+.l1-hero__note { margin: 8px 0 0; font-size: 11px; color: #d6ccff; }
+.l1-bar { height: 8px; border-radius: 9px; background: rgba(255, 255, 255, 0.25); margin: 10px 0 8px; overflow: hidden; }
+.l1-bar i { display: block; height: 100%; border-radius: 9px; background: #fff; transition: width 0.6s ease; }
+.l1-bar--gold i { background: linear-gradient(90deg, #f5c542, #ff8fb1); }
+.l1-link { display: block; margin: 16px auto; color: #8d8d96 !important; font-size: 13px; text-decoration: underline; }
+
+.l1-trophy { margin: 8px 16px; padding: 20px; border-radius: 22px; text-align: center; color: #fff; background: linear-gradient(140deg, #0a0a0b, #2a1f55); }
+.l1-trophy__icon { font-size: 48px; animation: l1-pulse 2s ease-in-out infinite; }
+.l1-trophy > b { display: block; font-family: "Space Grotesk", Inter, sans-serif; font-size: 22px; margin-top: 4px; }
+.l1-trophy > small { color: #c9c3e0; font-size: 13px; }
+.l1-trophy__tiers { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #9c99aa; }
+.l1-trophy__tiers .is-done { color: #f5c542; }
+
+.l1-code { display: flex; align-items: center; gap: 8px; }
+.l1-code > div { flex: 1; }
+.l1-code small { color: #8d8d96; font-size: 12px; }
+.l1-code b { display: block; font-family: "Space Grotesk", Inter, sans-serif; font-size: 22px; letter-spacing: 1.5px; word-break: break-all; }
+.l1-code button, .l1-code a { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 99px; background: #fff !important; font-size: 13px; font-weight: 700; text-decoration: none; color: #0a0a0b; }
+.l1-code a.is-wa { background: #25d366 !important; color: #fff; }
+
+.l1-actions { display: flex; gap: 8px; padding: 4px 16px; }
+.l1-actions button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; background: #f3f3f5 !important; font-weight: 700; font-size: 13.5px; }
+.l1-actions .is-primary { background: #7c5cff !important; color: #fff; }
+.l1-qr { display: grid; place-items: center; padding: 14px; }
+
+.l1-board { list-style: none; margin: 0; padding: 0 12px; }
+.l1-board li { display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-radius: 14px; animation: l1-in 0.35s ease both; }
+.l1-board li.is-me { background: #eeeaff; }
+.l1-board li > b { width: 26px; text-align: center; }
+.l1-board li > span:not(.l1-face) { flex: 1; font-weight: 700; font-size: 14px; }
+.l1-board em { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: #f3f3f5; }
+.l1-face { position: relative; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; overflow: hidden; color: #fff; font-weight: 800; font-size: 13px; background: linear-gradient(140deg, #7c5cff, #ff8fb1); }
+.l1-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.l1-recent { display: flex; gap: 12px; overflow-x: auto; padding: 4px 16px 10px; }
+.l1-recent button { display: grid; justify-items: center; gap: 4px; width: 60px; }
+.l1-recent small { font-size: 11px; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.l1-input { width: 100%; margin-top: 8px; padding: 11px 13px; border: 1px solid #e6e6ec; border-radius: 12px; font: inherit; font-size: 14.5px; background: #fff; resize: vertical; }
+.l1-input:focus { outline: none; border-color: #7c5cff; }
+.l1-search { display: flex; align-items: center; gap: 8px; margin: 14px 16px 6px; padding: 11px 14px; border-radius: 14px; background: #f3f3f5; color: #8d8d96; }
+.l1-search input { flex: 1; border: 0; outline: none; background: none; font: inherit; font-size: 14.5px; color: #0a0a0b; }
+.l1-form > b { display: block; }
+.l1-fab { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 16px; width: calc(100% - 32px); padding: 13px; border-radius: 16px; background: #7c5cff !important; color: #fff !important; font-weight: 800; box-shadow: 0 10px 22px rgba(124, 92, 255, 0.35); }
+.l1-dico { list-style: none; margin: 6px 0 0; padding: 0 16px; }
+.l1-dico li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f0f0f3; }
+.l1-dico li > div { flex: 1; min-width: 0; }
+.l1-dico b { font-size: 16px; margin-right: 8px; }
+.l1-dico span { font-size: 14px; color: #3a3a40; }
+.l1-dico em, .l1-dico li > div > small { display: block; margin-top: 3px; font-size: 12.5px; color: #8d8d96; }
+.l1-dico li > button { display: grid; justify-items: center; min-width: 48px; padding: 6px 8px; border-radius: 12px; background: #f3f3f5 !important; font-weight: 800; transition: transform 0.15s; }
+.l1-dico li > button:active { transform: scale(0.9); }
+.l1-dico li > button.is-on { background: #eeeaff !important; color: #5b3fe0; }
+.l1-dico li > button small { font-size: 12px; }
+
+/* Avertissement « 80 % du forfait » */
+.l1-toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4000; width: min(92vw, 420px); display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #0a0a0b; color: #fff; font-size: 13.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); animation: l1-in 0.3s ease; }
+.l1-toast button { margin-left: auto; padding: 7px 12px; border: 0; border-radius: 99px; background: #7c5cff; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+
+@keyframes l1-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.l1-toast { animation-name: l1-toast-in; }
+@keyframes l1-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes l1-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }

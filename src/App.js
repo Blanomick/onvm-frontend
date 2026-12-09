@@ -39,6 +39,10 @@ import { CallProvider } from "./components/calls";
 import { USER_EVENT, syncSavedUser } from './utils/currentUser';
 import { startPresence } from './utils/presence';
 import CallDiag from './components/CallDiag';
+import PetitForfait from './components/PetitForfait';
+import NouchiDico from './components/NouchiDico';
+import DataWarnToast from './components/DataWarnToast';
+import { startUsageMeter } from './utils/dataSaver';
 import SavedPosts from './components/SavedPosts';
 import BadgesAdmin from './components/BadgesAdmin';
 import JoinCircle from './components/chat/JoinCircle';
@@ -116,6 +120,7 @@ const currentUser = user;
 
   // Point vert « en ligne » pour les autres
   useEffect(() => (user?.id ? startPresence() : undefined), [user?.id]);
+  useEffect(() => { startUsageMeter(); }, []);
 
 
  const handleLogout = () => {
@@ -145,6 +150,7 @@ const currentUser = user;
 
 
         <AfterLoginRedirect user={user} />
+        <DataWarnToast />
         <SharedIntentHandler user={user} />
         <Routes>
 
@@ -173,6 +179,8 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 />
 
 <Route path="/diag-appels" element={<CallDiag />} />
+<Route path="/petit-forfait" element={<PetitForfait />} />
+<Route path="/dico-nouchi" element={<NouchiDico />} />
 <Route path="/enregistres" element={<SavedPosts user={user} />} />
 <Route path="/admin-badges" element={<BadgesAdmin />} />
 <Route path="/create-story" element={<CreateStory currentUser={user} />} />

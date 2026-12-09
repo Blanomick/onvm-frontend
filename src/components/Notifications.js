@@ -18,6 +18,12 @@ function textFor(n) {
     case 'like_story':         return `${actor} a aimé votre story`;
     case 'comment_story':      return `${actor} a commenté votre story`;
     case 'message':            return `${actor} vous a envoyé un message`;
+    case 'like_comment':       return `${actor} a aimé ton commentaire`;
+    case 'react_comment':      return `${actor} a réagi ${n?.metadata?.emoji || ''} à ton commentaire`;
+    case 'reply_comment':      return `${actor} a répondu à ton commentaire`;
+    case 'follow':             return `${actor} s’est abonné(e) à toi`;
+    case 'referral_join':      return `🎉 ${actor} a rejoint ONVM grâce à toi`;
+    case 'digest':             return n?.metadata?.text || 'Ton résumé du jour';
     default:                   return `${actor} a interagi avec votre contenu`;
   }
 }
@@ -191,6 +197,29 @@ const handleClick = async (notif) => {
     "Compte indisponible";
 
   const photo = avatarUrl(notif.actor_photo);
+
+  if (notif.type === "digest") {
+    return (
+      <li key={notif.id} style={{ marginBottom: 12 }}>
+        <button
+          type="button"
+          onClick={() => handleClick(notif)}
+          style={{
+            display: "block", width: "100%", padding: 16, border: 0, borderRadius: 20, textAlign: "left",
+            background: "linear-gradient(140deg,#FFF1D6,#FFE0EA)", color: "#17171b", cursor: "pointer", font: "inherit",
+          }}
+        >
+          <span style={{ display: "block", fontSize: 11.5, fontWeight: 800, color: "#B66A00", letterSpacing: 0.4 }}>
+            ✨ {String(notif.metadata?.title || "Ton résumé du matin").replace(/^✨\s*/, "").toUpperCase()}
+          </span>
+          <strong style={{ display: "block", fontSize: 15.5, lineHeight: 1.4, marginTop: 5 }}>{notif.metadata?.text}</strong>
+          <small style={{ display: "block", marginTop: 6, color: "#8a6a3a" }}>
+            {new Date(notif.created_at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+          </small>
+        </button>
+      </li>
+    );
+  }
 
   return (
     <li key={notif.id} style={{ marginBottom: 10 }}>

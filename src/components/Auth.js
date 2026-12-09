@@ -55,14 +55,15 @@ const Auth = ({ onLogin }) => {
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
+    // Lien de parrainage : /auth?ref=CODE → on ouvre l'inscription avec le code
+    const ref = params.get('ref') || localStorage.getItem('onvm_ref');
+    if (ref) {
+      try { localStorage.setItem('onvm_ref', ref); } catch { /* rien */ }
+      setReferralCode(ref);
+      if (params.get('ref')) setIsLogin(false);
+    }
     if (params.get('session') === 'expired') {
       setError('Ta session a expiré. Reconnecte-toi pour continuer.');
-    }
-    const ref = params.get('ref');
-
-    if (ref) {
-      setReferralCode(ref);
-      setIsLogin(false);
     }
   }, [location.search]);
 

@@ -34,3 +34,27 @@
 @keyframes onvm-translated-in {
   from { opacity: 0; transform: translateY(3px); }
 }
+
+.onvm-nouchi {
+  margin: 6px 0 2px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fff6e5;
+  animation: onvm-nouchi-in 0.3s ease;
+}
+.onvm-nouchi small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #b66a00;
+}
+.onvm-nouchi p {
+  margin: 3px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@keyframes onvm-nouchi-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

@@ -11,7 +11,7 @@ import {
   FiLogOut,
   FiRefreshCw,
   FiShield,
-  FiTrash2, FiActivity, FiBookmark, FiAward } from "react-icons/fi";
+  FiTrash2, FiActivity, FiBookmark, FiAward, FiWifi, FiBookOpen } from "react-icons/fi";
 
 import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
@@ -197,6 +197,34 @@ const Settings = ({ currentUser }) => {
             <button
               type="button"
               className="onvm-settings__option"
+              onClick={() => navigate("/petit-forfait")}
+            >
+              <span className="onvm-settings__icon">
+                <FiWifi aria-hidden="true" />
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>Mode petit forfait</strong>
+                <span>Économise tes mégas, compteur du mois</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="onvm-settings__option"
+              onClick={() => navigate("/dico-nouchi")}
+            >
+              <span className="onvm-settings__icon">
+                <FiBookOpen aria-hidden="true" />
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>Le dico nouchi</strong>
+                <span>Propose des mots, vote, active l’appli en nouchi</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="onvm-settings__option"
               onClick={() => navigate("/diag-appels")}
             >
               <span className="onvm-settings__icon">
@@ -260,7 +288,7 @@ const Settings = ({ currentUser }) => {
 
               <span className="onvm-settings__option-text">
                 <strong>Inviter des amis</strong>
-                <span>Faire découvrir ONVM à tes proches</span>
+                <span>Ton code, tes paliers et le classement de la semaine</span>
               </span>
 
               <FiChevronRight

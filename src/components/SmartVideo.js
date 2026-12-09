@@ -1,5 +1,5 @@
 import React, { forwardRef } from "react";
-import { videoPoster } from "../utils/fastMedia";
+import { videoPoster, lightVideo } from "../utils/fastMedia";
 
 /* Lecteur vidéo ONVM
    Essaie d'abord la version MP4 convertie par Cloudinary (lisible sur tous
@@ -19,7 +19,8 @@ const SmartVideo = forwardRef(function SmartVideo(
   { media, onFail, poster, ...videoProps },
   ref
 ) {
-  const sources = [media?.mp4Url, media?.url].filter(
+  // Mode petit forfait : on essaie d'abord la version légère
+  const sources = [lightVideo(media?.mp4Url), lightVideo(media?.url), media?.mp4Url, media?.url].filter(
     (value, index, list) => value && list.indexOf(value) === index
   );
 

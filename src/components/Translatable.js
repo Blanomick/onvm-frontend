@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { getLang } from "../utils/nouchi";
+import { toNouchi, hasNouchi } from "../utils/nouchiTranslate";
 import "./Translatable.css";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
@@ -38,6 +39,34 @@ export default function Translatable({ text, children, className = "", compact =
   const key = `${target}:${text}`;
   const [state, setState] = useState(cache.has(key) ? "done" : "idle"); // idle | loading | done | error
   const [showOriginal, setShowOriginal] = useState(!cache.has(key));
+  const [nouchi, setNouchi] = useState(false);
+
+  // Texte en français : on propose la version nouchi 🇨🇮
+  if (text && target === "fr" && source !== "en" && source !== "zh" && source !== "ru" && hasNouchi(text)) {
+    return (
+      <>
+        {nouchi ? (
+          <div className={`onvm-nouchi ${className}`} dir="auto">
+            <small>🇨🇮 EN NOUCHI</small>
+            <p>{toNouchi(text)}</p>
+          </div>
+        ) : (
+          children
+        )}
+        <button
+          type="button"
+          className={`onvm-translate-btn ${compact ? "is-compact" : ""}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            event.preventDefault();
+            setNouchi((v) => !v);
+          }}
+        >
+          {nouchi ? "Voir l’original" : "🇨🇮 En nouchi"}
+        </button>
+      </>
+    );
+  }
 
   if (!text || !source || source === target) return children;
 
