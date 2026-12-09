@@ -541,3 +541,23 @@
 .onvm-saved__empty span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: #f3f3f5; color: #7c5cff; font-size: 26px; }
 .onvm-saved__empty b { color: #0a0a0b; font-size: 16px; }
 .onvm-saved__empty p { margin: 0; max-width: 260px; }
+
+/* Administration des badges */
+.onvm-badmin { min-height: 100dvh; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 40px; background: #fff; box-sizing: border-box; }
+.onvm-badmin header { display: flex; align-items: center; gap: 12px; }
+.onvm-badmin header button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 14px; background: #f3f3f5; font-size: 20px; }
+.onvm-badmin h1 { margin: 0; font-family: "Space Grotesk", Inter, sans-serif; font-size: 24px; }
+.onvm-badmin__info { margin: 12px 0; color: #5f5f68; font-size: 13px; line-height: 1.6; }
+.onvm-badmin__search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 16px; background: #f3f3f5; color: #8d8d96; }
+.onvm-badmin__search input { flex: 1; border: 0; background: none; font: inherit; font-size: 15px; outline: none; color: #0a0a0b; }
+.onvm-badmin__error { color: #e0244a; }
+.onvm-badmin ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.onvm-badmin li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0f2; }
+.onvm-badmin__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.onvm-badmin__who b { display: flex; align-items: center; font-size: 15px; }
+.onvm-badmin__who small { color: #8d8d96; font-size: 12.5px; }
+.onvm-badmin__acts { display: flex; gap: 6px; }
+.onvm-badmin__acts button { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid #ececef; border-radius: 14px; background: #fff; opacity: .45; }
+.onvm-badmin__acts button.is-on { border-color: #7c5cff; background: #f4f1ff; opacity: 1; }
+.onvm-badmin__acts svg { margin: 0 !important; }
+.onvm-vbadge { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .18)); }

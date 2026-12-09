@@ -11,7 +11,7 @@ import {
   FiLogOut,
   FiRefreshCw,
   FiShield,
-  FiTrash2, FiActivity, FiBookmark } from "react-icons/fi";
+  FiTrash2, FiActivity, FiBookmark, FiAward } from "react-icons/fi";
 
 import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
@@ -24,6 +24,16 @@ const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const Settings = ({ currentUser }) => {
   const navigate = useNavigate();
   const [lang] = useState(getLang);
+  const [isBadgeAdmin, setIsBadgeAdmin] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${apiUrl}/api/badges/admin/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setIsBadgeAdmin(Boolean(data?.admin)))
+      .catch(() => undefined);
+  }, []);
 
   const [balance, setBalance] = useState(null);
   const [loadingBalance, setLoadingBalance] = useState(true);
@@ -154,6 +164,22 @@ const Settings = ({ currentUser }) => {
           <h2 id="settings-account-title">Mon compte</h2>
 
           <div className="onvm-settings__options">
+            {isBadgeAdmin && (
+              <button
+                type="button"
+                className="onvm-settings__option"
+                onClick={() => navigate("/admin-badges")}
+              >
+                <span className="onvm-settings__icon">
+                  <FiAward aria-hidden="true" />
+                </span>
+                <span className="onvm-settings__option-text">
+                  <strong>Badges (administration)</strong>
+                  <span>Donner le badge jaune ou noir</span>
+                </span>
+                <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className="onvm-settings__option"

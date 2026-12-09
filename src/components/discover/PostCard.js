@@ -10,6 +10,7 @@ import { readUser } from "../../utils/currentUser";
 import "./Discover.css";
 import Translatable from "../Translatable";
 import PostMedia from "./PostMedia";
+import VerifiedBadge from "../VerifiedBadge";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -90,7 +91,7 @@ export default function PostCard({ post, onShare }) {
       >
         <img src={mediaUrl(post.profilePicture) || "/default-profile.svg"} alt="" data-avatar="true" />
         <span>
-          <strong>{post.username || "Membre ONVM"}</strong>
+          <strong>{post.username || "Membre ONVM"}<VerifiedBadge userId={post.userId} /></strong>
           <small>
             {new Date(post.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
           </small>

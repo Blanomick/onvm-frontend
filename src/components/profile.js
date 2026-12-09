@@ -26,6 +26,7 @@ import {
   FiEdit2,
   FiMessageCircle,
 } from 'react-icons/fi';
+import VerifiedBadge from './VerifiedBadge';
 const apiUrl = process.env.REACT_APP_API_URL;
 
 const normalizeMedia = (media, kind = 'image') => {
@@ -749,6 +750,7 @@ console.log("🧪 Retweets :", retweets);
 
   <h1 className="onvm-profile-name">
     {profileUser.username || 'Membre ONVM'}
+    <VerifiedBadge userId={profileUser.id} size={22} />
   </h1>
 
   {profileUser.commune && (

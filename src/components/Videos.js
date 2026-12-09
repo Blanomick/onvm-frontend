@@ -29,6 +29,7 @@ import Translatable from "./Translatable";
 import "./Videos.css";
 import RichText from "./discover/RichText";
 import { usePostRemoval } from "../utils/postRemoval";
+import VerifiedBadge from "./VerifiedBadge";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const PAGE_SIZE = 6;
@@ -303,7 +304,7 @@ function VideoSlide({
             <ProfileAvatar src={item.profilePicture} name={item.username} size={42} />
           </button>
           <button type="button" className="onvm-reel__who" onClick={() => onOpenProfile(item)}>
-            <b>@{item.username || "onvm"}</b>
+            <b>@{item.username || "onvm"}<VerifiedBadge userId={item.userId} size={15} /></b>
             <small>{ago(item.created_at)}</small>
           </button>
           {!isMe && !item.isFollowing && (

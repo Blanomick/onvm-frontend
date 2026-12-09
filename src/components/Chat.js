@@ -43,6 +43,7 @@ import { saveToDevice } from '../utils/fastMedia';
 import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 import Translatable from './Translatable';
+import VerifiedBadge from './VerifiedBadge';
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -1003,7 +1004,7 @@ useEffect(() => {
   )}
 </div>
          <div className="chat-header-text">
-  <strong>{title}</strong>
+  <strong>{title}{!isGroup && chatUser?.id && <VerifiedBadge userId={chatUser.id} />}</strong>
 <small
   className={`onvm-presence ${
     Object.keys(typingUsers).length > 0 ||

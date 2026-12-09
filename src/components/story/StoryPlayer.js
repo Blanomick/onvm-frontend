@@ -12,6 +12,7 @@ import { guessLang } from "../Translatable";
 import { getLang } from "../../utils/nouchi";
 import "../moment/MomentViewer.css";
 import "./Story.css";
+import VerifiedBadge from "../VerifiedBadge";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const EMOJIS = ["😂", "😍", "🔥", "👏", "😎", "❤️", "🤣", "😮", "💯", "🇨🇮", "😭", "🙏"];
@@ -612,6 +613,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
               : mine
                 ? "Ta story"
                 : group.username}
+            <VerifiedBadge userId={group.userId} size={15} />
             {story.audience === "close" && (
               <em className="is-close">
                 <FiStar /> Cercle proche

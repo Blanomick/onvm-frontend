@@ -11,6 +11,7 @@ import { FiSend } from 'react-icons/fi';
 import './CommentsSection.css';
 import RichText from './discover/RichText';
 import Translatable from "./Translatable";
+import VerifiedBadge from './VerifiedBadge';
 
 const apiUrl = process.env.REACT_APP_API_URL;
 
@@ -521,6 +522,7 @@ export default function CommentsSection({
               <div className="onvm-comments__meta">
                 <strong>
                   {comment.username || 'Membre ONVM'}
+                  <VerifiedBadge userId={comment.userId || comment.user_id} size={13} />
                 </strong>
 
                 {comment.created_at && (
