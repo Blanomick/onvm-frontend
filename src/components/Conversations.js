@@ -173,6 +173,14 @@ const Conversations = ({ currentUser, mode }) => {
 
   const search = query.trim().toLocaleLowerCase("fr");
 
+  // Non lus par onglet (Mes cercles / Discussions / Demandes)
+  const tabUnread = (id) =>
+    conversations
+      .filter((c) =>
+        id === "groupes" ? c.is_group : id === "demandes" ? !c.is_group && c.is_request : !c.is_group && !c.is_request
+      )
+      .reduce((sum, c) => sum + (Number(c.unread_count) || 0), 0);
+
   const filteredConversations = conversations
     .filter((conversation) => {
       const matchesTab =
@@ -251,6 +259,7 @@ const Conversations = ({ currentUser, mode }) => {
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.label}
+              {tabUnread(tab.id) > 0 && <span className="onvm-inbox-tabcount">{tabUnread(tab.id)}</span>}
             </button>
           ))}
         </div>
@@ -334,6 +343,7 @@ const Conversations = ({ currentUser, mode }) => {
 
                       {conversation.is_unread && (
                         <span className="onvm-inbox-unread">
+                          {conversation.unread_count > 99 ? "99+" : conversation.unread_count || ""}
                           <span className="onvm-inbox-sr-only">
                             Messages non lus
                           </span>

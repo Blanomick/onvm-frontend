@@ -21,6 +21,7 @@ const BottomNav = () => {
   const { pathname } = useLocation();
 
   const [notificationCount, setNotificationCount] = useState(0);
+  const [messageCount, setMessageCount] = useState(0);
 
   let user = null;
 
@@ -72,6 +73,27 @@ try {
       }
     };
 
+    // Messages non lus : pastille sur « Cercles »
+    const refreshMessages = async () => {
+      if (document.hidden) return;
+      try {
+        const { data } = await axios.get(`${apiUrl}/api/conversations/unread/${userId}`, {
+          signal: controller.signal,
+          timeout: 15000,
+        });
+        if (active) {
+          setMessageCount(Number(data?.unreadCount) || 0);
+          window.dispatchEvent(new CustomEvent("onvm:unread", { detail: data }));
+        }
+      } catch {
+        // pas grave
+      }
+    };
+    refreshMessages();
+    const messagesInterval = window.setInterval(refreshMessages, 12000);
+    window.addEventListener("onvm:read", refreshMessages);
+    window.addEventListener("focus", refreshMessages);
+
     refreshCount();
 
     const interval = window.setInterval(refreshCount, 15000);
@@ -80,6 +102,10 @@ try {
     document.addEventListener("visibilitychange", refreshCount);
 
     return () => {
+      window.clearInterval(messagesInterval);
+      window.removeEventListener("onvm:read", refreshMessages);
+      window.removeEventListener("focus", refreshMessages);
+
       active = false;
       controller.abort();
       window.clearInterval(interval);
@@ -182,7 +208,17 @@ try {
             </span>
           </button>
 
-          {tab(circlesActive, "Cercles", () => navigate("/cercles"), <FiUsers aria-hidden="true" />)}
+          {tab(
+            circlesActive,
+            "Cercles",
+            () => navigate("/cercles"),
+            <FiUsers aria-hidden="true" />,
+            messageCount > 0 ? (
+              <span className="onvm-nav-count" aria-label={`${messageCount} nouveaux messages`}>
+                {messageCount > 99 ? "99+" : messageCount}
+              </span>
+            ) : null
+          )}
           {tab(
             profileActive,
             "Moi",

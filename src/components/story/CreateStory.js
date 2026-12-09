@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiX, FiRefreshCw, FiImage, FiChevronLeft, FiArrowRight, FiCheck, FiUsers, FiStar, FiCircle, FiMusic, FiSmile } from "react-icons/fi";
-import StoryCanvas from "./StoryCanvas";
+import { FiX, FiRefreshCw, FiImage, FiChevronLeft, FiArrowRight, FiCheck, FiUsers, FiStar, FiCircle, FiMusic, FiSmile, FiMaximize, FiMinimize } from "react-icons/fi";
+import StoryCanvas, { fitModeOf } from "./StoryCanvas";
 import { BACKGROUNDS, FONTS, COLORS, fontStyle } from "./storyStyles";
 import MusicSheet from "../moment/MusicSheet";
 import { playMusic, stopMusic } from "../moment/music";
@@ -517,6 +517,7 @@ export default function CreateStory() {
   const navigate = useNavigate();
   const user = readUser();
   const [story, setStory] = useState(null); // { type, file, mediaUrl, text, background, font, overlays }
+  const [mediaRatio, setMediaRatio] = useState(null);
   const [music, setMusic] = useState(null);
   const [tool, setTool] = useState(null); // 'text' | 'stickers' | 'music' | 'audience'
   const [editingText, setEditingText] = useState(null);
@@ -597,6 +598,7 @@ export default function CreateStory() {
           music: music ? { ...music, preview: music.source === "onvm" ? music.preview : null } : null,
           audience: choice,
           circleId,
+          mediaFit: story.type !== "text" ? fitModeOf(story, mediaRatio) : undefined,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -626,6 +628,7 @@ export default function CreateStory() {
   return (
     <div className="onvm-editor">
       <StoryCanvas
+        onRatio={setMediaRatio}
         story={{ ...story, music }}
         editable
         muted={Boolean(music)}
@@ -653,6 +656,18 @@ export default function CreateStory() {
         <button type="button" onClick={() => setEditingText({})} aria-label="Ajouter du texte">Aa</button>
         <button type="button" onClick={() => setTool("stickers")} aria-label="Stickers"><FiSmile /></button>
         <button type="button" className={music ? "is-on" : ""} onClick={() => setTool("music")} aria-label="Musique"><FiMusic /></button>
+        {story.type !== "text" && (
+          <button
+            type="button"
+            className={`onvm-fit-btn ${fitModeOf(story, mediaRatio) === "fill" ? "is-on" : ""}`}
+            onClick={() =>
+              setStory((s) => ({ ...s, mediaFit: fitModeOf(s, mediaRatio) === "fit" ? "fill" : "fit" }))
+            }
+            aria-label={fitModeOf(story, mediaRatio) === "fit" ? "Remplir l’écran" : "Voir la photo entière"}
+          >
+            {fitModeOf(story, mediaRatio) === "fit" ? <FiMaximize /> : <FiMinimize />}
+          </button>
+        )}
         {music && (
           <button type="button" onClick={() => { stopMusic(); setMusic(null); setStory((s) => ({ ...s, overlays: s.overlays.filter((o) => o.kind !== "music") })); }} aria-label="Retirer la musique">
             <FiX />

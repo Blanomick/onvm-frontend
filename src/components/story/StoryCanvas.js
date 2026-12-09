@@ -1,6 +1,15 @@
 import React, { useRef, useState } from "react";
 import { FiMusic, FiTrash2 } from "react-icons/fi";
 import { BACKGROUNDS, fontStyle } from "./storyStyles";
+import { videoPoster, fastImage } from "../../utils/fastMedia";
+
+// Cadrage : « fit » = photo entière sur fond flou, « fill » = plein écran.
+// Sans choix : entière si elle est plus large que 2:3 (paysage, carré…)
+export function fitModeOf(story, ratio) {
+  const chosen = story?.mediaFit || story?.media_fit;
+  if (chosen === "fit" || chosen === "fill") return chosen;
+  return ratio && ratio > 0.68 ? "fit" : "fill";
+}
 
 // Stickers auxquels les spectateurs répondent : question, sondage, curseur emoji
 function Interactive({ overlay, result, onAnswer, isOwner }) {
@@ -104,9 +113,18 @@ export default function StoryCanvas({
   onAnswer,
   isOwner = false,
   onVideoMeta,
+  onRatio,
   children,
 }) {
   const stageRef = useRef(null);
+  const [ratio, setRatioState] = useState(null);
+  const setRatio = (value) => {
+    setRatioState(value);
+    onRatio?.(value);
+  };
+  const fitMode = fitModeOf(story, ratio);
+  const src = story.mediaUrl || story.media;
+  const blurSrc = story.type === "video" ? videoPoster(src, 200) : story.type === "image" ? fastImage(src, 200) : null;
   const drag = useRef(null);
   const [dragging, setDragging] = useState(null);
   const [overTrash, setOverTrash] = useState(false);
@@ -151,17 +169,35 @@ export default function StoryCanvas({
       onPointerUp={editable ? end : undefined}
       onPointerCancel={editable ? end : undefined}
     >
-      {story.type === "image" && <img className="onvm-story-stage__media" src={story.mediaUrl || story.media} alt="" />}
+      {/* Photo/vidéo entière sur fond flou (rien n'est coupé), ou plein écran */}
+      {fitMode === "fit" && (story.type === "image" || story.type === "video") && (
+        <span
+          className="onvm-story-stage__blur"
+          aria-hidden="true"
+          style={blurSrc ? { backgroundImage: `url("${blurSrc}")` } : undefined}
+        />
+      )}
+      {story.type === "image" && (
+        <img
+          className={`onvm-story-stage__media ${fitMode === "fit" ? "is-fit" : ""}`}
+          src={story.mediaUrl || story.media}
+          alt=""
+          onLoad={(e) => setRatio(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))}
+        />
+      )}
       {story.type === "video" && (
         <video
           ref={videoRef}
-          className="onvm-story-stage__media"
+          className={`onvm-story-stage__media ${fitMode === "fit" ? "is-fit" : ""}`}
           src={story.mediaUrl || story.media}
           autoPlay
           loop={editable}
           playsInline
           muted={muted}
-          onLoadedMetadata={onVideoMeta}
+          onLoadedMetadata={(e) => {
+            setRatio(e.currentTarget.videoWidth / Math.max(1, e.currentTarget.videoHeight));
+            onVideoMeta?.(e);
+          }}
         />
       )}
 

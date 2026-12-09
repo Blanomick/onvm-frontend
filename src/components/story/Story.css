@@ -1743,3 +1743,16 @@ textarea.onvm-story-stage__maintext::placeholder {
 .onvm-storyplayer__av.is-group img { position: absolute; width: 30px; height: 30px; border: 2px solid #000; border-radius: 50%; object-fit: cover; }
 .onvm-storyplayer__av.is-group .onvm-storyplayer__gav { left: 0; top: 0; border-radius: 10px; }
 .onvm-storyplayer__av.is-group img:not(.onvm-storyplayer__gav) { right: 0; bottom: 0; }
+
+/* Story : photo/vidéo entière sur fond flou, rien n'est coupé */
+.onvm-story-stage__blur {
+  position: absolute; inset: -40px; z-index: 0; background: #111 center / cover no-repeat;
+  filter: blur(28px) brightness(.72) saturate(1.2); transform: scale(1.1);
+}
+.onvm-story-stage__media.is-fit { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+.onvm-fit-btn.is-on { background: #7c5cff !important; color: #fff; }
+
+/* Cœur aimé : reste rouge */
+.onvm-storyplayer__ic.is-liked { background: rgba(255, 59, 92, .22); color: #ff3b5c; }
+.onvm-storyplayer__ic.is-liked svg { fill: #ff3b5c; stroke: #ff3b5c; animation: onvm-liked-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes onvm-liked-pop { 40% { transform: scale(1.35); } }

@@ -98,6 +98,19 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
   const dragRef = useRef(null);
   const [stuck, setStuck] = useState([]); // emojis collés (spectateur : les miens ; auteur : tous)
   const [hearts, setHearts] = useState([]);
+  // Cœurs : le bouton reste rouge ; tapoter vite plusieurs fois = plusieurs cœurs
+  const [liked, setLiked] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("onvm_story_liked") || "[]"));
+    } catch {
+      return new Set();
+    }
+  });
+  const heartBatch = useRef({ points: [], timer: null, story: null, group: null });
+  const burstRef = useRef(0);
+  const flushRef = useRef(null);
+  // En quittant les stories, les cœurs en attente partent quand même
+  useEffect(() => () => flushRef.current?.(), []);
   const [rec, setRec] = useState(null); // { seconds, cancel, levels }
   const recRef = useRef(null);
   const tapRef = useRef({ timer: null, last: 0, sx: 0, sy: 0 });
@@ -227,14 +240,12 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     if (held > 250) return;
     const now = Date.now();
     const t = tapRef.current;
-    if (!mine && now - t.last < 280) {
-      // Double-tap : gros cœur collé là où on a tapé
+    // Double-tap, puis chaque tap rapide : un cœur de plus là où on tape
+    if (!mine && (now - t.last < 280 || now < burstRef.current)) {
       clearTimeout(t.timer);
       t.last = 0;
-      const heart = { id: now, x: (p.x / window.innerWidth) * 100, y: (p.y / window.innerHeight) * 100 };
-      setHearts((list) => [...list, heart]);
-      setTimeout(() => setHearts((list) => list.filter((h) => h.id !== heart.id)), 900);
-      react("❤️", heart.x, heart.y, true);
+      burstRef.current = now + 900;
+      addHeart((p.x / window.innerWidth) * 100, (p.y / window.innerHeight) * 100);
       return;
     }
     t.last = now;
@@ -243,6 +254,72 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
     const go = () => (x < rect.width * 0.3 ? prev() : next());
     if (mine) go();
     else t.timer = setTimeout(go, 260);
+  };
+
+  // Envoie d'un coup tous les cœurs tapotés (un seul message « ❤️ ×5 »)
+  const flushHearts = () => {
+    const batch = heartBatch.current;
+    clearTimeout(batch.timer);
+    const points = batch.points;
+    const s0 = batch.story;
+    const g0 = batch.group;
+    heartBatch.current = { points: [], timer: null, story: null, group: null };
+    if (!points.length || !s0 || !g0) return;
+    sendToOnvmFriend({
+      fromId: currentUser.id,
+      toId: g0.userId,
+      url: "",
+      text: points.length > 1 ? `❤️ ×${points.length} sur ta story` : "❤️ collé sur ta story",
+      metadata: {
+        kind: "story",
+        action: "reaction",
+        storyId: s0.id,
+        media: s0.media || null,
+        mediaType: s0.type,
+        background: s0.background || null,
+        text: s0.text ? String(s0.text).slice(0, 140) : null,
+        storyAt: s0.created_at,
+        owner: g0.username,
+        emoji: "❤️",
+        x: points[0].x,
+        y: points[0].y,
+        points,
+      },
+    }).catch(() => undefined);
+  };
+
+  flushRef.current = flushHearts;
+
+  const addHeart = (x, y) => {
+    const id = Date.now() + Math.random();
+    setHearts((list) => [...list, { id, x, y }]);
+    setTimeout(() => setHearts((list) => list.filter((h) => h.id !== id)), 900);
+    setStuck((list) => [...list, { id: `h${id}`, emoji: "❤️", x, y, username: "" }]);
+    setLiked((set) => {
+      const next = new Set(set);
+      next.add(String(story.id));
+      try {
+        localStorage.setItem("onvm_story_liked", JSON.stringify([...next].slice(-300)));
+      } catch {
+        // stockage plein
+      }
+      return next;
+    });
+    navigator.vibrate?.(10);
+    // Chaque cœur compte pour l'auteur ; le message part après la rafale
+    const token = localStorage.getItem("token");
+    fetch(`${API}/api/stories/${story.id}/react`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ emoji: "❤️", x, y, userId: currentUser.id }),
+    }).catch(() => undefined);
+    const batch = heartBatch.current;
+    if (batch.story && batch.story.id !== story.id) flushHearts();
+    heartBatch.current.story = story;
+    heartBatch.current.group = group;
+    heartBatch.current.points.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+    clearTimeout(heartBatch.current.timer);
+    heartBatch.current.timer = setTimeout(flushHearts, 1300);
   };
 
   // Ce qui accompagne le message : la carte de la story dans la discussion
@@ -460,7 +537,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
       clearTimeout(state.timer);
       pickRef.current = null;
       if (!state.open) {
-        react("❤️");
+        addHeart(42 + Math.random() * 16, 38 + Math.random() * 14);
         return;
       }
       const chosen = e.type === "pointercancel" ? null : under(e) || state.hover;
@@ -715,7 +792,7 @@ export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClo
                 </label>
                 <button
                   type="button"
-                  className={`onvm-storyplayer__ic ${pick ? "is-holding" : ""}`}
+                  className={`onvm-storyplayer__ic ${pick ? "is-holding" : ""} ${liked.has(String(story.id)) ? "is-liked" : ""}`}
                   onPointerDown={heartDown}
                   onContextMenu={(e) => e.preventDefault()}
                   aria-label="J’aime (maintiens pour choisir un emoji)"

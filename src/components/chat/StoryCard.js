@@ -113,7 +113,10 @@ export function StoryReactionCard({ meta, emojis, ownStory, senderName, currentU
         )}
       </button>
       <span className="onvm-scard__caption">
-        {senderName} a {placed.length ? "collé" : "réagi avec"} {emojis.map((e) => e.emoji).join(" ")}{" "}
+        {senderName} a {placed.length ? "collé" : "réagi avec"}{" "}
+        {new Set(emojis.map((e) => e.emoji)).size === 1 && emojis.length > 1
+          ? `${emojis[0].emoji} ×${emojis.length}`
+          : emojis.map((e) => e.emoji).join(" ")}{" "}
         {ownStory ? "sur ta story" : "sur la story"}
       </span>
       {open && card?.story && <Player card={card} currentUser={currentUser} onClose={() => setOpen(false)} />}

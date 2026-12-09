@@ -612,6 +612,33 @@ useEffect(() => {
     );
   };
 
+  // Discussion ouverte : tout est lu (pastilles « 2 » remises à zéro)
+  useEffect(() => {
+    if (!currentUser?.id || !activeChatId) return undefined;
+    const key = `${isGroup ? "g" : "c"}${isGroup ? currentGroupId : conversationId}`;
+    let timer = null;
+    const markRead = () => {
+      if (document.visibilityState !== "visible") return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fetch(`${apiUrl}/api/conversations/read`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: currentUser.id, key }),
+        })
+          .then(() => window.dispatchEvent(new Event("onvm:read")))
+          .catch(() => undefined);
+      }, 600);
+    };
+    markRead();
+    document.addEventListener("visibilitychange", markRead);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", markRead);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChatId, messages.length, currentUser?.id]);
+
   // Réactions à une même story qui se suivent : une seule carte « ×2 »
   const storyGroups = React.useMemo(() => {
     const heads = new Map();
@@ -622,13 +649,15 @@ useEffect(() => {
         head = null;
         return;
       }
-      const item = { emoji: meta.emoji || "❤️", x: meta.x, y: meta.y };
+      const items = Array.isArray(meta.points) && meta.points.length
+        ? meta.points.map((p) => ({ emoji: meta.emoji || "❤️", x: p.x, y: p.y }))
+        : [{ emoji: meta.emoji || "❤️", x: meta.x, y: meta.y }];
       if (head && head.storyId === meta.storyId && String(head.sender) === String(m.sender_id)) {
-        heads.get(head.id).push(item);
+        heads.get(head.id).push(...items);
         return;
       }
       head = { id: String(m.id), storyId: meta.storyId, sender: m.sender_id };
-      heads.set(head.id, [item]);
+      heads.set(head.id, items);
     });
     return heads;
   }, [messages]);
