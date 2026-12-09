@@ -12,7 +12,6 @@ import {
   FiSearch,
   FiBookmark,
   FiMapPin,
-  FiX,
   FiDownload,
   FiSend,
   FiLink,
@@ -108,6 +107,19 @@ function VideoSlide({
   useEffect(() => {
     if (videoRef.current) videoRef.current.playbackRate = speed;
   }, [speed, active]);
+
+  // « 0:32 » touché dans un commentaire : on saute à ce moment de la vidéo
+  useEffect(() => {
+    const onSeek = (event) => {
+      const { publicationId, seconds } = event.detail || {};
+      const video = videoRef.current;
+      if (!video || String(publicationId) !== String(item.id)) return;
+      video.currentTime = Math.min(seconds, (video.duration || seconds + 1) - 0.2);
+      video.play?.().catch(() => {});
+    };
+    window.addEventListener("onvm:seek", onSeek);
+    return () => window.removeEventListener("onvm:seek", onSeek);
+  }, [item.id]);
 
   useEffect(
     () => () => {
@@ -744,39 +756,19 @@ export default function Videos({ user }) {
       )}
 
       {commentsFor && (
-        <div
-          className="onvm-videos__sheet-backdrop is-light"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setCommentsFor(null);
+        <CommentsSection
+          key={commentsFor.id}
+          publication={commentsFor}
+          user={user}
+          onClose={() => setCommentsFor(null)}
+          onUpdated={(comments) => {
+            setCommentsFor((current) => (current ? { ...current, comments } : current));
+            updateItem(commentsFor.id, {
+              comments,
+              commentCount: comments.length,
+            });
           }}
-        >
-          <div className="onvm-videos__sheet" role="dialog" aria-label="Commentaires">
-            <span className="onvm-vsheet__grip" />
-            <div className="onvm-videos__sheethead">
-              <h3>
-                {formatCount(commentsFor.comments?.length ?? commentsFor.commentCount)} commentaire
-                {(commentsFor.comments?.length ?? commentsFor.commentCount) > 1 ? "s" : ""}
-              </h3>
-              <button type="button" onClick={() => setCommentsFor(null)} aria-label="Fermer">
-                <FiX />
-              </button>
-            </div>
-            <CommentsSection
-              key={commentsFor.id}
-              publication={commentsFor}
-              user={user}
-              quickEmojis
-              onClose={() => setCommentsFor(null)}
-              onUpdated={(comments) => {
-                setCommentsFor((current) => (current ? { ...current, comments } : current));
-                updateItem(commentsFor.id, {
-                  comments,
-                  commentCount: comments.length,
-                });
-              }}
-            />
-          </div>
-        </div>
+        />
       )}
 
       {shareFor && (

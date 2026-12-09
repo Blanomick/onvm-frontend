@@ -128,7 +128,7 @@ export default function PostCard({ post, onShare }) {
         </button>
         <button
           type="button"
-          className={`onvm-tagpost__comment ${showComments ? "is-on" : ""}`}
+          className={`onvm-tagpost__comment ${showComments ? "is-on cx-bounce" : ""}`}
           onClick={() => setShowComments((v) => !v)}
           aria-label="Afficher les commentaires"
         >
