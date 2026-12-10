@@ -1,6 +1,6 @@
 import React from "react";
 import { FiFileText, FiDownload, FiMapPin, FiCheck, FiBarChart2, FiPlay } from "react-icons/fi";
-import { formatSize, documentUrl } from "../../utils/chatUpload";
+import { formatSize, downloadFile } from "../../utils/chatUpload";
 import { fastImage, videoPoster } from "../../utils/fastMedia";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
@@ -162,12 +162,13 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
   const name = msg.file_name || decodeURIComponent(url.split("/").pop() || "Fichier");
   const ext = (name.split(".").pop() || "").slice(0, 4).toUpperCase();
   return (
-    <a
+    <button
+      type="button"
       className="onvm-msg-file"
-      href={documentUrl(url)}
-      target="_blank"
-      rel="noreferrer"
-      onClick={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        downloadFile(url, name, msg.file_type || msg.mime_type || "");
+      }}
     >
       <span className="onvm-msg-file__icon">
         <FiFileText />
@@ -175,9 +176,9 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
       </span>
       <span className="onvm-msg-file__text">
         <strong>{name}</strong>
-        <small>{msg.file_size ? formatSize(msg.file_size) : "Document"} · Ouvrir</small>
+        <small>{msg.file_size ? formatSize(msg.file_size) : "Document"} · Télécharger</small>
       </span>
       <FiDownload className="onvm-msg-file__dl" />
-    </a>
+    </button>
   );
 }

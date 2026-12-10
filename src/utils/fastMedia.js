@@ -2,6 +2,7 @@
 // (format moderne, qualité automatique, taille limitée) au lieu du fichier
 // d'origine de plusieurs Mo. Les autres liens restent inchangés.
 import { lightImages, isSaving, countSavedImage } from "./dataSaver";
+import { downloadFile } from "./chatUpload";
 const CLOUD = /^https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\//;
 
 function hasTransform(url) {
@@ -38,19 +39,9 @@ export function videoPoster(url, width = 720) {
 // (visible dans la galerie).
 export function saveToDevice(url, name = "onvm") {
   if (!url) return false;
-  let href = url;
-  if (/^https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\//.test(url) && !/fl_attachment/.test(url)) {
-    href = url.replace(/\/(image|video)\/upload\//, `/$1/upload/fl_attachment:${encodeURIComponent(name).replace(/[^a-zA-Z0-9_-]/g, "_")}/`);
-  }
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = name;
-  link.target = "_blank";
-  link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  return true;
+  const ext = (String(url).split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (/\/video\//.test(url) ? "mp4" : "jpg");
+  const fileName = /\.[a-z0-9]{2,5}$/i.test(name) ? name : `${name}.${ext}`;
+  return downloadFile(url, fileName);
 }
 
 // Mode petit forfait : vidéo Cloudinary en qualité réduite (≈ 3 fois moins lourde)

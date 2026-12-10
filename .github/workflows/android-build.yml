@@ -303,6 +303,11 @@ jobs:
           import android.database.Cursor;
           import android.provider.OpenableColumns;
           import android.webkit.WebView;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.URLUtil;
+          import android.app.DownloadManager;
+          import android.os.Environment;
+          import android.widget.Toast;
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.InputStream;
@@ -317,6 +322,7 @@ jobs:
                   createRingChannel();
                   handleShare(getIntent());
                   handleOpen(getIntent());
+                  setupDownloads();
                   // Prévient l'appli web que ce téléphone gère la sonnerie d'appel native
                   runJs("try{localStorage.setItem('onvm_native_calls','1');window.dispatchEvent(new Event('onvm:native'));}catch(e){}", 0);
               }
@@ -327,6 +333,49 @@ jobs:
                   setIntent(intent);
                   handleShare(intent);
                   handleOpen(intent);
+              }
+
+              // Téléchargements : documents, photos, vidéos reçus → dossier Téléchargements
+              // du téléphone, avec une notification « Téléchargement terminé ».
+              private void setupDownloads() {
+                  try {
+                      WebView web = getBridge().getWebView();
+                      web.addJavascriptInterface(new DlBridge(), "OnvmNative");
+                      web.setDownloadListener((url, userAgent, disposition, mime, length) ->
+                          startDownload(url, URLUtil.guessFileName(url, disposition, mime), mime));
+                      runJs("try{localStorage.setItem('onvm_native_dl','1');}catch(e){}", 0);
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              public class DlBridge {
+                  @JavascriptInterface
+                  public void download(String url, String name, String mime) {
+                      startDownload(url, name, mime);
+                  }
+              }
+
+              private void startDownload(String url, String name, String mime) {
+                  runOnUiThread(() -> {
+                      try {
+                          String file = (name == null || name.trim().isEmpty()) ? URLUtil.guessFileName(url, null, mime) : name;
+                          file = file.replaceAll("[\\\\/:*?\"<>|]", "_");
+                          DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                          if (mime != null && !mime.isEmpty()) req.setMimeType(mime);
+                          req.setTitle(file);
+                          req.setDescription("ONVM");
+                          req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                          req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "ONVM/" + file);
+                          DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                          dm.enqueue(req);
+                          Toast.makeText(this, "Téléchargement de " + file + "…", Toast.LENGTH_SHORT).show();
+                      } catch (Exception e) {
+                          try {
+                              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                          } catch (Exception ignored) {
+                          }
+                      }
+                  });
               }
 
               // Photo ou vidéo partagée depuis Snapchat, la galerie… :

@@ -107,3 +107,59 @@ export function documentUrl(url) {
   }
   return url;
 }
+
+// Lien de téléchargement : le serveur renvoie le fichier avec son vrai nom
+export function downloadUrl(url, name) {
+  if (!url) return url;
+  const base = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
+  if (!/^https:\/\/res\.cloudinary\.com\//.test(url)) return url;
+  const params = new URLSearchParams({ u: url, dl: "1" });
+  if (name) params.set("name", name);
+  return `${base}/api/messages/file?${params}`;
+}
+
+function nativeApp() {
+  try {
+    return !!(window.Capacitor?.isNativePlatform?.() || window.Capacitor?.platform === "android");
+  } catch {
+    return false;
+  }
+}
+
+function guessName(url, name) {
+  if (name) return name;
+  try {
+    return decodeURIComponent(new URL(url).pathname.split("/").pop() || "document");
+  } catch {
+    return "document";
+  }
+}
+
+// Enregistre n'importe quel fichier (document, photo, vidéo, audio) sur le téléphone.
+// - Nouvelle appli Android : gestionnaire de téléchargements → dossier Téléchargements/ONVM
+// - Ancienne appli Android : le navigateur du téléphone télécharge le fichier
+// - Navigateur web : téléchargement classique
+export function downloadFile(url, name, mime = "") {
+  if (!url) return false;
+  const fileName = guessName(url, name);
+  const href = downloadUrl(url, fileName);
+  try {
+    if (window.OnvmNative && typeof window.OnvmNative.download === "function") {
+      window.OnvmNative.download(href, fileName, mime || "");
+      return true;
+    }
+  } catch { /* on passe au plan B */ }
+  if (nativeApp()) {
+    // Ouvre le lien dans le navigateur du téléphone, qui enregistre le fichier
+    window.location.href = href;
+    return true;
+  }
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  return true;
+}
