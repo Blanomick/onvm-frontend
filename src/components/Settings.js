@@ -11,7 +11,7 @@ import {
   FiLogOut,
   FiRefreshCw,
   FiShield,
-  FiTrash2, FiActivity, FiBookmark, FiAward, FiWifi, FiBookOpen } from "react-icons/fi";
+  FiTrash2, FiActivity, FiBookmark, FiAward, FiWifi, FiBookOpen, FiClock } from "react-icons/fi";
 
 import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
@@ -191,6 +191,20 @@ const Settings = ({ currentUser }) => {
               <span className="onvm-settings__option-text">
                 <strong>Enregistrés</strong>
                 <span>Les publications et vidéos que tu as gardées</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="onvm-settings__option"
+              onClick={() => navigate("/programmes")}
+            >
+              <span className="onvm-settings__icon">
+                <FiClock aria-hidden="true" />
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>Programmés</strong>
+                <span>Messages, publications et stories qui partiront plus tard</span>
               </span>
               <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
             </button>

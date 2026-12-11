@@ -41,6 +41,7 @@ import { startPresence } from './utils/presence';
 import CallDiag from './components/CallDiag';
 import PetitForfait from './components/PetitForfait';
 import NouchiDico from './components/NouchiDico';
+import Programmes from './components/Programmes';
 import DataWarnToast from './components/DataWarnToast';
 import { startUsageMeter } from './utils/dataSaver';
 import SavedPosts from './components/SavedPosts';
@@ -181,6 +182,7 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 <Route path="/diag-appels" element={<CallDiag />} />
 <Route path="/petit-forfait" element={<PetitForfait />} />
 <Route path="/dico-nouchi" element={<NouchiDico />} />
+<Route path="/programmes" element={<Programmes />} />
 <Route path="/enregistres" element={<SavedPosts user={user} />} />
 <Route path="/admin-badges" element={<BadgesAdmin />} />
 <Route path="/create-story" element={<CreateStory currentUser={user} />} />

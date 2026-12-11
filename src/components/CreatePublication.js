@@ -14,6 +14,7 @@ import {
 import ProfileAvatar from "./ProfileAvatar";
 import PostMediaCarousel from "./PostMediaCarousel";
 import "./CreatePublication.css";
+import { ScheduleSheet, scheduleSend } from "../utils/schedule";
 import {
   getUploadSignature,
   uploadToCloudinary,
@@ -96,6 +97,7 @@ export default function CreatePublication({ currentUser }) {
   const [fileError, setFileError] = useState("");
   const [publishError, setPublishError] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [progress, setProgress] = useState(null);
 
   const userId = currentUser?.id;
@@ -277,7 +279,8 @@ export default function CreatePublication({ currentUser }) {
 
  
 
-  async function publish() {
+  async function publish(scheduleAt) {
+    const when = scheduleAt instanceof Date ? scheduleAt : null;
     if (uploadLockRef.current || !canPublish) return;
 
     if (!apiUrl) {
@@ -348,15 +351,28 @@ export default function CreatePublication({ currentUser }) {
 
       if (remoteMedia || attachments.length === 0) {
         // 2a) Enregistrement de la publication (JSON léger)
-        await axios.post(
-          `${apiUrl}/api/publications`,
-          {
-            userId: String(userId),
-            content: publicationText,
-            remoteMedia: remoteMedia || [],
-          },
-          { headers: authHeaders, timeout: 30000 }
-        );
+        const body = {
+          userId: String(userId),
+          content: publicationText,
+          remoteMedia: remoteMedia || [],
+        };
+        if (when) {
+          // ⏰ Publication programmée : le serveur la publiera à l'heure choisie
+          await scheduleSend({
+            kind: "publication",
+            body,
+            sendAt: when,
+            preview: {
+              text: publicationText,
+              media: remoteMedia?.[0]?.url || null,
+              mediaType: remoteMedia?.[0]?.type || remoteMedia?.[0]?.kind || null,
+            },
+          });
+        } else {
+          await axios.post(`${apiUrl}/api/publications`, body, { headers: authHeaders, timeout: 30000 });
+        }
+      } else if (when) {
+        throw new Error("Impossible de programmer ces fichiers pour l’instant. Publie-les maintenant.");
       } else {
         // 2b) Ancien mode : fichiers envoyés au serveur
         const formData = new FormData();
@@ -378,7 +394,7 @@ export default function CreatePublication({ currentUser }) {
       }
 
       if (mountedRef.current) {
-        navigate("/publication", { replace: true });
+        navigate(when ? "/programmes" : "/publication", { replace: true });
       }
     } catch (error) {
       if (!mountedRef.current) return;
@@ -649,12 +665,33 @@ export default function CreatePublication({ currentUser }) {
 
         <button
           type="button"
+          className="onvm-compose__schedule"
+          disabled={!canPublish}
+          onClick={() => setScheduleOpen(true)}
+          aria-label="Programmer la publication"
+          title="Programmer"
+        >
+          ⏰
+        </button>
+        <button
+          type="button"
           className="onvm-compose__publish"
           disabled={!canPublish}
-          onClick={publish}
+          onClick={() => publish()}
         >
           {publishing ? "Publication…" : "Publier"}
         </button>
+        {scheduleOpen && (
+          <ScheduleSheet
+            title="Programmer la publication"
+            what="ta publication"
+            onClose={() => setScheduleOpen(false)}
+            onConfirm={async (date) => {
+              setScheduleOpen(false);
+              await publish(date);
+            }}
+          />
+        )}
       </footer>
     </main>
   );

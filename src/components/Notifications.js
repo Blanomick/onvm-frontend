@@ -23,6 +23,7 @@ function textFor(n) {
     case 'reply_comment':      return `${actor} a répondu à ton commentaire`;
     case 'follow':             return `${actor} s’est abonné(e) à toi`;
     case 'referral_join':      return `🎉 ${actor} a rejoint ONVM grâce à toi`;
+    case 'scheduled_failed':   return `⏰ Ton envoi programmé n’a pas pu partir : ${n?.metadata?.text || ''}`.trim();
     case 'digest':             return n?.metadata?.text || 'Ton résumé du jour';
     default:                   return `${actor} a interagi avec votre contenu`;
   }

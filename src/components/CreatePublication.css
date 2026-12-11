@@ -390,3 +390,14 @@
     max-height: 280px;
   }
 }
+.onvm-compose .onvm-compose__schedule {
+  width: 46px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f1ff;
+  font-size: 19px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.onvm-compose .onvm-compose__schedule:active { transform: scale(0.9); }

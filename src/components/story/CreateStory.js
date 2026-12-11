@@ -9,6 +9,7 @@ import { getUploadSignature, uploadToCloudinary } from "../../utils/cloudinaryUp
 import { readUser } from "../../utils/currentUser";
 import { showToast } from "../../utils/toast";
 import "./Story.css";
+import { ScheduleSheet, scheduleSend, whenLabel } from "../../utils/schedule";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const EMOJIS = ["😂", "🔥", "❤️", "😍", "🎉", "👀", "💯", "🙏", "😎", "🥳", "✨", "🇨🇮"];
@@ -565,7 +566,9 @@ export default function CreateStory() {
     setTool(null);
   };
 
-  const publish = async (choice, circleId) => {
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const publish = async (choice, circleId, scheduleAt) => {
+    const when = scheduleAt instanceof Date ? scheduleAt : null;
     if (!user?.id || busy) return;
     if (story.type === "text" && !story.text?.trim()) {
       showToast("Écris quelque chose avant de partager.", "error");
@@ -584,10 +587,7 @@ export default function CreateStory() {
         );
         mediaUrl = uploaded.url;
       }
-      const response = await fetch(`${API}/api/stories`, {
-        method: "POST",
-        headers: headers(true),
-        body: JSON.stringify({
+      const storyBody = {
           userId: user.id,
           type: story.type,
           mediaUrl,
@@ -599,7 +599,24 @@ export default function CreateStory() {
           audience: choice,
           circleId,
           mediaFit: story.type !== "text" ? fitModeOf(story, mediaRatio) : undefined,
-        }),
+        };
+      if (when) {
+        // ⏰ Story programmée : le serveur la partagera à l'heure choisie
+        await scheduleSend({
+          kind: "story",
+          body: storyBody,
+          sendAt: when,
+          preview: { text: story.type === "text" ? story.text.trim() : "", media: mediaUrl, mediaType: story.type },
+        });
+        stopMusic();
+        showToast(`⏰ Story programmée pour ${whenLabel(when)}`, "success");
+        navigate("/programmes");
+        return;
+      }
+      const response = await fetch(`${API}/api/stories`, {
+        method: "POST",
+        headers: headers(true),
+        body: JSON.stringify(storyBody),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error || "Partage impossible.");
@@ -690,6 +707,9 @@ export default function CreateStory() {
         <button type="button" className="onvm-editor__aud is-close" onClick={() => { setAudience("close"); setTool("audience"); }} disabled={busy}>
           <i><FiStar /></i> Cercle proche
         </button>
+        <button type="button" className="onvm-editor__schedule" onClick={() => setScheduleOpen(true)} disabled={busy} aria-label="Programmer la story">
+          ⏰
+        </button>
         <button type="button" className="onvm-editor__send" onClick={() => setTool("audience")} disabled={busy} aria-label="Choisir qui peut voir">
           <FiArrowRight />
         </button>
@@ -723,6 +743,17 @@ export default function CreateStory() {
               overlays: s.overlays.some((o) => o.kind === "music") ? s.overlays : [...s.overlays, { id: newId(), kind: "music", x: 50, y: 72, rotate: -3 }],
             }));
             setTool(null);
+          }}
+        />
+      )}
+      {scheduleOpen && (
+        <ScheduleSheet
+          title="Programmer la story"
+          what="ta story"
+          onClose={() => setScheduleOpen(false)}
+          onConfirm={async (date) => {
+            setScheduleOpen(false);
+            await publish(audience === "close" ? "followers" : audience, undefined, date);
           }}
         />
       )}

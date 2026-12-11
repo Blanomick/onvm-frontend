@@ -45,6 +45,7 @@ import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUplo
 import Translatable from './Translatable';
 import VerifiedBadge from './VerifiedBadge';
 import { applyPick, pruneMentions, encodeMentions, decodeMentions, MentionMirror } from "../utils/mentions";
+import { ScheduleSheet, scheduleSend, listScheduled, whenLabel } from "../utils/schedule";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -464,7 +465,46 @@ useEffect(() => {
     return savedMessage;
   };
 
-  const handleSend = async () => {
+  // ⏰ Envoi programmé : même contenu, mais le serveur l'enverra à l'heure choisie
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduledCount, setScheduledCount] = useState(0);
+  const [scheduleNote, setScheduleNote] = useState("");
+  const holdTimerRef = useRef(null);
+  const heldRef = useRef(false);
+  const chatKey = isGroup ? `g${currentGroupId}` : `c${conversationId}`;
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => listScheduled({ target: chatKey }).then((list) => {
+      if (alive) setScheduledCount(list.filter((x) => x.status === "pending").length);
+    });
+    refresh();
+    window.addEventListener("onvm:scheduled", refresh);
+    return () => { alive = false; window.removeEventListener("onvm:scheduled", refresh); };
+  }, [chatKey]);
+  const scheduleMessage = (sendAt) => async (fields) => {
+    const body = {
+      ...(isGroup ? { group_id: currentGroupId } : { conversation_id: conversationId }),
+      sender_id: currentUser.id,
+    };
+    Object.entries(fields).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) body[key] = typeof value === "object" ? JSON.stringify(value) : String(value);
+    });
+    await scheduleSend({
+      kind: "message",
+      body,
+      sendAt,
+      preview: {
+        text: fields.content || (fields.type ? `📎 ${fields.file_name || fields.type}` : ""),
+        media: fields.media || fields.media_url || null,
+        mediaType: fields.type || null,
+        target: chatUser?.username || null,
+      },
+    });
+  };
+
+  const handleSend = async (scheduleAt) => {
+    const when = scheduleAt instanceof Date ? scheduleAt : null;
+    const deliver = when ? scheduleMessage(when) : postMessage;
     if (editing) {
       saveEdit();
       return;
@@ -492,7 +532,7 @@ useEffect(() => {
           );
           if (activeChatRef.current !== destination) return;
           const last = i === files.length - 1;
-          await postMessage({
+          await deliver({
             ...uploaded,
             content: last ? originalContent.trim() : "",
             reply_to_id: i === 0 && replying?.id ? replying.id : undefined,
@@ -501,7 +541,7 @@ useEffect(() => {
           URL.revokeObjectURL(files[i].preview);
         }
       } else {
-        await postMessage({
+        await deliver({
           content: originalContent.trim(),
           reply_to_id: replying?.id || undefined,
         });
@@ -510,6 +550,10 @@ useEffect(() => {
       setContent((value) => (value === typedContent ? "" : value));
       setComposeMentions([]);
       setReplyTo((value) => (value === replying ? null : value));
+      if (when) {
+        setScheduleNote(`⏰ Programmé pour ${whenLabel(when)}`);
+        setTimeout(() => setScheduleNote(""), 3500);
+      }
     } catch (error) {
       if (activeChatRef.current === destination) setSendError(error.message || "Envoi impossible. Réessaie.");
     } finally {
@@ -1471,6 +1515,24 @@ useEffect(() => {
         </div>
       )}
 
+      {scheduledCount > 0 && (
+        <button type="button" className="sch-bar" onClick={() => navigate(`/programmes?target=${chatKey}`)}>
+          ⏰ {scheduledCount} message{scheduledCount > 1 ? "s" : ""} programmé{scheduledCount > 1 ? "s" : ""}
+          <span>Voir ›</span>
+        </button>
+      )}
+      {scheduleNote && <p className="sch-bar" role="status" style={{ cursor: "default" }}>{scheduleNote}</p>}
+      {scheduleOpen && (
+        <ScheduleSheet
+          what="ce message"
+          onClose={() => setScheduleOpen(false)}
+          onConfirm={async (date) => {
+            setScheduleOpen(false);
+            signalTyping(false);
+            await handleSend(date);
+          }}
+        />
+      )}
       {sendError && (
   <p className="chat-send-error" role="alert">
     {sendError}
@@ -1603,7 +1665,21 @@ useEffect(() => {
           <button
             type="button"
             className="chat-send-btn onvm-composer__send"
+            onPointerDown={() => {
+              heldRef.current = false;
+              clearTimeout(holdTimerRef.current);
+              if (editing) return;
+              holdTimerRef.current = setTimeout(() => {
+                heldRef.current = true;
+                try { navigator.vibrate?.(15); } catch { /* pas de vibreur */ }
+                setScheduleOpen(true);
+              }, 500);
+            }}
+            onPointerUp={() => clearTimeout(holdTimerRef.current)}
+            onPointerLeave={() => clearTimeout(holdTimerRef.current)}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={() => {
+              if (heldRef.current) { heldRef.current = false; return; }
               signalTyping(false);
               handleSend();
             }}

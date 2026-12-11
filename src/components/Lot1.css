@@ -104,3 +104,21 @@
 .l1-toast { animation-name: l1-toast-in; }
 @keyframes l1-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes l1-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* Page « Programmés » */
+.pg-list { list-style: none; margin: 8px 0 0; padding: 0 16px; }
+.pg-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f0f0f3; animation: l1-in 0.3s ease both; }
+.pg-item.is-failed .pg-when { color: #b42318; }
+.pg-thumb { flex-shrink: 0; width: 56px; height: 72px; border-radius: 12px; object-fit: cover; background: #f3f3f5; }
+.pg-thumb.is-text { display: grid; place-items: center; font-size: 24px; }
+.pg-body { flex: 1; min-width: 0; }
+.pg-body > small { color: #8d8d96; font-size: 12px; font-weight: 700; }
+.pg-body p { margin: 3px 0 6px; font-size: 14.5px; line-height: 1.4; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pg-when { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #5b3fe0; }
+.pg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pg-actions button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 99px; background: #f3f3f5 !important; font-size: 12.5px; font-weight: 700; }
+.pg-actions .is-red { color: #e0245e; }
+.pg-empty { display: grid; justify-items: center; gap: 6px; padding: 50px 20px; text-align: center; color: #6f6f78; }
+.pg-empty span { font-size: 40px; }
+.pg-empty b { color: #0a0a0b; font-size: 16px; }
+.pg-empty small { font-size: 13px; line-height: 1.45; }
