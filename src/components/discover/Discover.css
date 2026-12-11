@@ -5,9 +5,9 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #5b3fe0;
+  color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: 800;
   cursor: pointer;
 }
 

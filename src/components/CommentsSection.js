@@ -14,6 +14,7 @@ import "./CommentsSection.css";
 import RichText from "./discover/RichText";
 import Translatable from "./Translatable";
 import VerifiedBadge from "./VerifiedBadge";
+import { applyPick, pruneMentions, encodeMentions, displayName, MentionMirror } from "../utils/mentions";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const SOCKET_URL = process.env.REACT_APP_WEBSOCKET_URL || API;
@@ -561,7 +562,13 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
     setHoldOn(null);
     const root = c.parentId ? flatten(data?.comments).find((x) => String(x.id) === String(c.parentId)) || c : c;
     setReplyTo({ id: root.id, username: c.username });
-    if (c.parentId && !text.includes(`@${c.username}`)) setText((t) => `@${c.username} ${t}`);
+    if (c.parentId && c.username) {
+      const label = displayName(c.username);
+      if (!text.includes(label)) {
+        setText((t) => `${label} ${t}`);
+        setPicked((list) => [...list, { label, username: c.username }]);
+      }
+    }
     setExpanded((e) => ({ ...e, [root.id]: true }));
     setTimeout(() => inputRef.current?.focus(), 30);
   };
@@ -575,11 +582,19 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
     }
   };
 
+  const [picked, setPicked] = useState([]);
   const pickMention = (u) => {
-    setText((t) => t.replace(/(^|\s)@[\w.]{0,30}$/, `$1@${u.username} `));
+    const el = inputRef.current;
+    const out = applyPick(text, el?.selectionStart ?? text.length, u.username);
+    setText(out.text);
+    setPicked((list) => [...list, out.mention]);
     setMentions([]);
-    inputRef.current?.focus();
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(out.caret, out.caret);
+    });
   };
+  const liveMentions = pruneMentions(text, picked);
 
   const startRec = async () => {
     if (needLogin()) return;
@@ -623,7 +638,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
 
   const send = async () => {
     if (needLogin() || sending || !canSend) return;
-    const body = text.trim();
+    const body = encodeMentions(text, picked).trim();
     const temp = {
       id: `tmp${Date.now()}`, sending: true, userId: me, username: user.username || "Moi",
       profilePicture: user.profilePicture, comment: body, media: gif?.url || preview || null,
@@ -649,14 +664,15 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
       form.append("audio", voice, `comment-audio.${ext}`);
     }
     const keep = { text, replyTo, file, voice, gif };
-    setText(""); setFile(null); setVoice(null); setGif(null); setReplyTo(null); setMentions([]);
+    const keepPicked = picked;
+    setText(""); setFile(null); setVoice(null); setGif(null); setReplyTo(null); setMentions([]); setPicked([]);
     try {
       const res = await fetch(`${API}/api/publications/${pubId}/comment`, { method: "POST", headers: authHeaders(), body: form });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message);
       buzz(10);
       await load();
     } catch (e) {
-      setText(keep.text); setReplyTo(keep.replyTo); setFile(keep.file); setVoice(keep.voice); setGif(keep.gif);
+      setText(keep.text); setPicked(keepPicked); setReplyTo(keep.replyTo); setFile(keep.file); setVoice(keep.voice); setGif(keep.gif);
       setData((d) => d && { ...d, comments: d.comments.filter((c) => c.id !== temp.id).map((c) => ({ ...c, replies: (c.replies || []).filter((r) => r.id !== temp.id) })) });
       showToast(e.message || "Envoi impossible, réessaie.");
     } finally {
@@ -815,9 +831,11 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
           ) : (
             <div className="cx-inp">
               <Avatar c={user || {}} size={32} />
-              <div className="cx-field">
+              <div className="cx-field onvm-mention-field">
+                {liveMentions.length > 0 && <MentionMirror text={text} mentions={liveMentions} inputRef={inputRef} />}
                 <textarea
                   ref={inputRef}
+                  className={liveMentions.length ? "has-mentions" : ""}
                   rows={1}
                   maxLength={2000}
                   value={text}

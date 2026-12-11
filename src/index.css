@@ -11,3 +11,51 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Mentions : « Koffi » en gras, sans @ */
+.onvm-mention-name {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.onvm-mention-name:active { opacity: 0.7; }
+.onvm-mention-name.is-me {
+  padding: 0 3px;
+  border-radius: 6px;
+  background: rgba(124, 92, 255, 0.16);
+}
+.onvm-mention-bold { font-weight: 800; }
+.onvm-mention-field { position: relative; }
+.onvm-mention-mirror {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  overflow: hidden;
+  border-style: solid;
+  border-color: transparent;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  color: inherit;
+  z-index: 0;
+}
+.onvm-mention-ink {
+  font-weight: inherit;
+  -webkit-text-stroke: 0.65px currentColor;
+}
+textarea.has-mentions,
+input.has-mentions {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: #7c5cff;
+}

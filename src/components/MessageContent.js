@@ -1,5 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { MentionName } from "../utils/mentions";
+import { openMention } from "./discover/RichText";
 
 // Affiche un message en toute sécurité (aucun code HTML exécuté)
 // et rend les liens cliquables. Les liens ONVM (/p/… et /u/…) s'ouvrent
@@ -22,16 +24,27 @@ function onvmPath(href) {
 // @pseudo et @tous en couleur ; ma propre mention est surlignée
 const MENTION = /((?:^|(?<=\s))@[\p{L}\p{N}_.-]+)/u;
 function Mentions({ text, me }) {
+  const navigate = useNavigate();
   const parts = String(text).split(MENTION);
   if (parts.length === 1) return text;
   return parts.map((part, i) => {
     if (i % 2 === 0) return <React.Fragment key={i}>{part}</React.Fragment>;
-    const name = part.slice(1).replace(/[.,!?;:]+$/, "").toLowerCase();
-    const isMe = name === "tous" || (me && name === String(me).toLowerCase());
+    const raw = part.slice(1);
+    const name = raw.replace(/[.,!?;:-]+$/, "");
+    const tail = raw.slice(name.length);
+    const lower = name.toLowerCase();
+    const isAll = ["tous", "everyone", "all"].includes(lower);
+    const isMe = isAll || (me && lower === String(me).toLowerCase());
     return (
-      <span key={i} className={`onvm-mention ${isMe ? "is-me" : ""}`}>
-        {part}
-      </span>
+      <React.Fragment key={i}>
+        <MentionName
+          username={name}
+          isMe={isMe}
+          className="onvm-mention"
+          onOpen={isAll ? undefined : (u) => openMention(u, navigate)}
+        />
+        {tail}
+      </React.Fragment>
     );
   });
 }

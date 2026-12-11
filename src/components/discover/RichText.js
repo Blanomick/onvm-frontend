@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./Discover.css";
+import { displayName } from "../../utils/mentions";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -88,7 +89,7 @@ export default function RichText({ text, as: Tag = "span", className }) {
             openMention(name, navigate);
           }}
         >
-          @{name}
+          {displayName(name)}
         </button>
       );
       last = match.index + prefix.length + 1 + name.length;

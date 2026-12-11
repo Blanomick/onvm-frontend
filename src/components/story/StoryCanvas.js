@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { FiMusic, FiTrash2 } from "react-icons/fi";
 import { BACKGROUNDS, fontStyle } from "./storyStyles";
 import { videoPoster, fastImage } from "../../utils/fastMedia";
+import { mentionNodes } from "../../utils/mentions";
 
 // Cadrage : « fit » = photo entière sur fond flou, « fill » = plein écran.
 // Sans choix : entière si elle est plus large que 2:3 (paysage, carré…)
@@ -214,7 +215,7 @@ export default function StoryCanvas({
           />
         ) : (
           <p className="onvm-story-stage__maintext" style={fontStyle(story.font, "#fff")}>
-            {story.text}
+            {mentionNodes(story.text)}
           </p>
         ))}
 
@@ -243,7 +244,7 @@ export default function StoryCanvas({
                 background: o.boxed ? o.color : "transparent",
               }}
             >
-              {o.text}
+              {editable ? o.text : mentionNodes(o.text)}
             </span>
           )}
           {o.kind === "sticker" && <span className={`onvm-story-ov__sticker is-${o.style || "white"}`}>{o.text}</span>}

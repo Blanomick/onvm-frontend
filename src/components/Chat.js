@@ -44,6 +44,7 @@ import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 import Translatable from './Translatable';
 import VerifiedBadge from './VerifiedBadge';
+import { applyPick, pruneMentions, encodeMentions, decodeMentions, MentionMirror } from "../utils/mentions";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -474,7 +475,8 @@ useEffect(() => {
     setSending(true);
     setSendError("");
 
-    const originalContent = content;
+    const typedContent = content;
+    const originalContent = encodeMentions(content, composeMentions);
     const destination = activeChatId;
     const replying = replyTo;
     const files = pending;
@@ -505,7 +507,8 @@ useEffect(() => {
         });
       }
       if (activeChatRef.current !== destination) return;
-      setContent((value) => (value === originalContent ? "" : value));
+      setContent((value) => (value === typedContent ? "" : value));
+      setComposeMentions([]);
       setReplyTo((value) => (value === replying ? null : value));
     } catch (error) {
       if (activeChatRef.current === destination) setSendError(error.message || "Envoi impossible. Réessaie.");
@@ -710,18 +713,21 @@ useEffect(() => {
           .filter((m) => String(m.id) !== String(currentUser.id) && m.username)
           .filter((m) => m.username.toLowerCase().includes(mentionQuery))
           .slice(0, 6);
+  // Les noms choisis restent « Koffi » en gras dans la zone d'écriture,
+  // et deviennent « @koffi » au moment de l'envoi.
+  const [composeMentions, setComposeMentions] = useState([]);
   const pickMention = (name) => {
     const el = textInputRef.current;
-    const caret = el?.selectionStart ?? content.length;
-    const before = content.slice(0, caret).replace(/@[\p{L}\p{N}_.-]*$/u, `@${name} `);
-    const next = before + content.slice(caret);
-    setContent(next);
+    const picked = applyPick(content, el?.selectionStart ?? content.length, name);
+    setContent(picked.text);
+    setComposeMentions((list) => [...list, picked.mention]);
     setMentionQuery(null);
     requestAnimationFrame(() => {
       el?.focus();
-      el?.setSelectionRange(before.length, before.length);
+      el?.setSelectionRange(picked.caret, picked.caret);
     });
   };
+  const liveMentions = pruneMentions(content, composeMentions);
 
   // Partager un média du groupe en story : « publié par le groupe & moi »
   const canShareToStory = (msg) =>
@@ -866,12 +872,14 @@ useEffect(() => {
     setActionFor(null);
     setReplyTo(null);
     setEditing(msg);
-    setContent(plainText(msg));
+    const decoded = decodeMentions(plainText(msg));
+    setContent(decoded.text);
+    setComposeMentions(decoded.mentions);
     setTimeout(() => textInputRef.current?.focus(), 50);
   };
 
   const saveEdit = async () => {
-    const text = content.trim();
+    const text = encodeMentions(content, composeMentions).trim();
     if (!editing || !text) return;
     try {
       applyUpdate(await msgApi(`/${editing.id}`, "PUT", { content: text }));
@@ -1560,10 +1568,11 @@ useEffect(() => {
           <FiPlus />
         </button>
 
-        <div className="onvm-composer__field">
+        <div className="onvm-composer__field onvm-mention-field">
+          {liveMentions.length > 0 && <MentionMirror text={content} mentions={liveMentions} inputRef={textInputRef} />}
           <textarea
             ref={textInputRef}
-            className="mobile-chat-text-input"
+            className={`mobile-chat-text-input ${liveMentions.length ? "has-mentions" : ""}`}
             rows={1}
             placeholder={editing ? "Modifier le message…" : pending.length ? "Ajouter une légende…" : "Message"}
             value={content}
