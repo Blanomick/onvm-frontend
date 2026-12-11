@@ -197,6 +197,20 @@ const Settings = ({ currentUser }) => {
             <button
               type="button"
               className="onvm-settings__option"
+              onClick={() => navigate("/premium")}
+            >
+              <span className="onvm-settings__icon">
+                <span aria-hidden="true">👑</span>
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>ONVM Premium</strong>
+                <span>Abonnement, téléchargements et portefeuille</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="onvm-settings__option"
               onClick={() => navigate("/programmes")}
             >
               <span className="onvm-settings__icon">

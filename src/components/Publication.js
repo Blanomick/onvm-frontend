@@ -39,6 +39,7 @@ import {
 } from "react-icons/fi";
 import { usePostRemoval } from '../utils/postRemoval';
 import Translatable from "./Translatable";
+import SpoilerMedia from "./SpoilerMedia";
 
 
 const apiUrl = process.env.REACT_APP_API_URL;
@@ -630,6 +631,17 @@ const closeShareModal = () => {
 {/* Médias associés à la publication — carrousel + lightbox */}
    
    {(() => {
+  // 👑 Compte Premium vu par un compte gratuit : médias cachés façon Threads
+  const lockedItems = Array.isArray(publication.media) ? publication.media.filter((m) => m?.locked && m.kind !== "audio") : [];
+  if (lockedItems.length) {
+    return (
+      <div className="onvm-post-media onvm-post-media--locked">
+        {lockedItems.map((m, i) => (
+          <SpoilerMedia key={i} blurUrl={m.blurUrl} kind={m.kind} style={{ height: lockedItems.length > 1 ? 240 : 380, borderRadius: 18 }} />
+        ))}
+      </div>
+    );
+  }
   const mediaItems = normalizeMedia(publication.media).filter(
     (item) => viewMode !== "shorts" || item.kind === "video"
   );

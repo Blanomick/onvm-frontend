@@ -42,6 +42,9 @@ import CallDiag from './components/CallDiag';
 import PetitForfait from './components/PetitForfait';
 import NouchiDico from './components/NouchiDico';
 import Programmes from './components/Programmes';
+import PremiumPage from './components/PremiumPage';
+import PremiumAdmin from './components/PremiumAdmin';
+import { PremiumHost } from './utils/premium';
 import DataWarnToast from './components/DataWarnToast';
 import { startUsageMeter } from './utils/dataSaver';
 import SavedPosts from './components/SavedPosts';
@@ -152,6 +155,7 @@ const currentUser = user;
 
         <AfterLoginRedirect user={user} />
         <DataWarnToast />
+        <PremiumHost />
         <SharedIntentHandler user={user} />
         <Routes>
 
@@ -183,6 +187,8 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 <Route path="/petit-forfait" element={<PetitForfait />} />
 <Route path="/dico-nouchi" element={<NouchiDico />} />
 <Route path="/programmes" element={<Programmes />} />
+<Route path="/premium" element={<PremiumPage />} />
+<Route path="/admin-premium" element={<PremiumAdmin />} />
 <Route path="/enregistres" element={<SavedPosts user={user} />} />
 <Route path="/admin-badges" element={<BadgesAdmin />} />
 <Route path="/create-story" element={<CreateStory currentUser={user} />} />

@@ -25,6 +25,8 @@ import CommentsSection from "./CommentsSection";
 import BottomNav from "./BottomNav";
 import SmartVideo from "./SmartVideo";
 import { canPreload } from "../utils/dataSaver";
+import SpoilerMedia from "./SpoilerMedia";
+import { openPremiumUpsell, downloadPublicationMedia } from "../utils/premium";
 import Translatable from "./Translatable";
 import "./Videos.css";
 import RichText from "./discover/RichText";
@@ -218,7 +220,14 @@ function VideoSlide({
         onMouseMove={(e) => holdRef.current && pressMove(e)}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {failed ? (
+        {item.locked ? (
+          <div className="onvm-reel__video onvm-reel__locked">
+            <SpoilerMedia blurUrl={item.video?.blurUrl} kind="video" label="👑 Vidéo Premium" />
+            <button type="button" className="onvm-reel__unlock" onClick={(e) => { e.stopPropagation(); openPremiumUpsell(); }}>
+              Passer Premium pour regarder
+            </button>
+          </div>
+        ) : failed ? (
           <div className="onvm-reel__failed">Cette vidéo ne peut pas être lue.</div>
         ) : near || active ? (
           <SmartVideo
@@ -568,18 +577,13 @@ export default function Videos({ user }) {
   const videoUrl = (item) => item.video?.url || item.video?.src || item.video?.secure_url || (typeof item.video === "string" ? item.video : "");
 
   const download = (item) => {
+    if (item.locked) { openPremiumUpsell("download"); return; }
     const url = videoUrl(item);
-    if (!url) return setToast("Téléchargement indisponible.");
-    const link = document.createElement("a");
-    link.href = /cloudinary\.com/.test(url) ? url.replace("/upload/", "/upload/fl_attachment/") : url;
-    link.download = `onvm-${item.id}.mp4`;
-    link.target = "_blank";
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setToast("Téléchargement lancé ⬇️");
+    if (!url) return;
+    if (item.allowDownload === false && Number(item.userId) !== Number(user?.id)) return;
+    downloadPublicationMedia({ publicationId: item.id, url, kind: "video", name: `onvm-${item.id}.mp4` });
   };
+
 
   const copyLink = async (item) => {
     const url = `${window.location.origin}/p/${item.id}`;
@@ -726,9 +730,11 @@ export default function Videos({ user }) {
               ))}
             </div>
             <div className="onvm-vsheet__grid">
-              <button type="button" onClick={() => { download(hold.item); closeHold(); }}>
-                <i><FiDownload /></i>Télécharger
-              </button>
+              {(hold.item.allowDownload !== false || Number(hold.item.userId) === Number(user?.id)) && (
+                <button type="button" onClick={() => { download(hold.item); closeHold(); }}>
+                  <i><FiDownload /></i>Télécharger
+                </button>
+              )}
               <button type="button" onClick={() => { const it = hold.item; closeHold(false); setShareFor(it); }}>
                 <i><FiSend /></i>Envoyer à un ami
               </button>

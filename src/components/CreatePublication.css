@@ -401,3 +401,41 @@
   transition: transform 0.15s;
 }
 .onvm-compose .onvm-compose__schedule:active { transform: scale(0.9); }
+
+.onvm-compose__dl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #f6f5fa;
+}
+.onvm-compose__dl > span { font-size: 22px; }
+.onvm-compose__dl > div { flex: 1; min-width: 0; }
+.onvm-compose__dl strong { display: block; font-size: 14.5px; }
+.onvm-compose__dl small { display: block; margin-top: 2px; color: #8d8d96; font-size: 12.5px; }
+.onvm-compose .onvm-compose__switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  border: 0;
+  border-radius: 99px;
+  background: #d9d9e0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.onvm-compose .onvm-compose__switch i {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.onvm-compose .onvm-compose__switch.is-on { background: #7c5cff; }
+.onvm-compose .onvm-compose__switch.is-on i { transform: translateX(20px); }

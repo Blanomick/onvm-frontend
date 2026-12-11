@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PostMedia.css";
 import { FiVolume2, FiVolumeX, FiX, FiPlay, FiHeart, FiMessageCircle, FiDownload } from "react-icons/fi";
-import { fastImage, videoPoster, saveToDevice, lightVideo } from "../../utils/fastMedia";
+import { fastImage, videoPoster, lightVideo } from "../../utils/fastMedia";
+import { downloadPublicationMedia } from "../../utils/premium";
+import SpoilerMedia from "../SpoilerMedia";
 import { canAutoplay, countSavedVideo } from "../../utils/dataSaver";
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 function mediaUrl(url) {
@@ -92,7 +94,7 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
 }
 
 // Grand écran : on glisse horizontalement entre les photos et vidéos
-function Viewer({ items, start, onClose, author, liked, likes, comments, onLike, onComments }) {
+function Viewer({ items, start, onClose, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload }) {
   const trackRef = useRef(null);
   const swipeRef = useRef(null);
   const [index, setIndex] = useState(start);
@@ -150,14 +152,22 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
       <button type="button" className="onvm-pviewer__close" onClick={onClose} aria-label="Fermer">
         <FiX />
       </button>
-      <button
-        type="button"
-        className="onvm-pviewer__save"
-        onClick={() => saveToDevice(mediaUrl(items[index]?.url), `onvm-${Date.now()}`)}
-        aria-label="Enregistrer dans la galerie"
-      >
-        <FiDownload />
-      </button>
+      {allowDownload !== false && (
+        <button
+          type="button"
+          className="onvm-pviewer__save"
+          onClick={() =>
+            downloadPublicationMedia({
+              publicationId,
+              url: mediaUrl(items[index]?.url),
+              kind: isVideoItem(items[index]) ? "video" : "image",
+            })
+          }
+          aria-label="Enregistrer dans la galerie"
+        >
+          <FiDownload />
+        </button>
+      )}
       {items.length > 1 && (
         <span className="onvm-pviewer__count">
           {index + 1} / {items.length}
@@ -220,10 +230,24 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
 // - un seul média : assez grand mais sans couvrir l'écran ;
 // - plusieurs : une rangée qu'on fait défiler horizontalement ;
 // - toucher ouvre le grand écran.
-export default function PostMedia({ media, author, liked, likes, comments, onLike, onComments }) {
+export default function PostMedia({ media, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload = true }) {
   const items = (media || []).filter((item) => item?.url && !/audio/i.test(item.kind || item.type || ""));
+  const locked = (media || []).filter((item) => item?.locked && item.kind !== "audio");
   const [open, setOpen] = useState(null);
   const [muted, setMuted] = useState(true);
+
+  // 👑 Compte Premium vu par un compte gratuit : médias cachés façon Threads
+  if (locked.length) {
+    return (
+      <div className={`onvm-pmedia ${locked.length === 1 ? "is-single" : "is-multi"}`} onClick={(e) => e.stopPropagation()}>
+        {locked.map((item, i) => (
+          <div key={i} className={`onvm-pmedia__item ${item.kind === "video" ? "is-video" : ""}`}>
+            <SpoilerMedia blurUrl={item.blurUrl} kind={item.kind} />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (!items.length) return null;
   const single = items.length === 1;
@@ -267,6 +291,8 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
           comments={comments}
           onLike={onLike}
           onComments={onComments}
+          publicationId={publicationId}
+          allowDownload={allowDownload}
         />
       )}
     </>

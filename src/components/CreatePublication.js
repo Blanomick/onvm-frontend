@@ -98,6 +98,7 @@ export default function CreatePublication({ currentUser }) {
   const [publishError, setPublishError] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [allowDownload, setAllowDownload] = useState(true);
   const [progress, setProgress] = useState(null);
 
   const userId = currentUser?.id;
@@ -355,6 +356,7 @@ export default function CreatePublication({ currentUser }) {
           userId: String(userId),
           content: publicationText,
           remoteMedia: remoteMedia || [],
+          allowDownload,
         };
         if (when) {
           // ⏰ Publication programmée : le serveur la publiera à l'heure choisie
@@ -378,6 +380,7 @@ export default function CreatePublication({ currentUser }) {
         const formData = new FormData();
         formData.append("userId", String(userId));
         formData.append("content", publicationText);
+        formData.append("allowDownload", allowDownload ? "true" : "false");
         attachments.forEach(({ file }) => {
           formData.append("media", file);
         });
@@ -630,6 +633,31 @@ export default function CreatePublication({ currentUser }) {
               </section>
             )}
           </>
+        )}
+
+        {attachments.some(({ kind }) => kind === "image" || kind === "video") && (
+          <div className="onvm-compose__dl">
+            <span aria-hidden="true">{allowDownload ? "⬇️" : "🔒"}</span>
+            <div>
+              <strong>Autoriser le téléchargement</strong>
+              <small>
+                {allowDownload
+                  ? "Les gens peuvent enregistrer tes photos et vidéos"
+                  : "Personne ne pourra enregistrer tes photos et vidéos"}
+              </small>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={allowDownload}
+              aria-label="Autoriser le téléchargement"
+              className={`onvm-compose__switch ${allowDownload ? "is-on" : ""}`}
+              onClick={() => setAllowDownload((v) => !v)}
+              disabled={publishing}
+            >
+              <i />
+            </button>
+          </div>
         )}
 
         {publishError && (

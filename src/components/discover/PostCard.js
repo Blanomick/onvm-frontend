@@ -32,6 +32,27 @@ export default function PostCard({ post, onShare }) {
   const [showComments, setShowComments] = useState(false);
   const [pop, setPop] = useState(false);
   const [saved, setSaved] = useState(Boolean(post.savedByMe));
+  const [canDownload, setCanDownload] = useState(post.allowDownload !== false);
+  const hasMedia = Array.isArray(post.media) && post.media.some((m) => m && (m.url || m.locked) && !/audio/i.test(m.kind || ""));
+
+  // Le créateur autorise ou bloque le téléchargement (bouton glissant)
+  const toggleDownload = async () => {
+    const next = !canDownload;
+    setCanDownload(next);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${apiUrl}/api/premium/publication/${post.id}/download`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ allow: next }),
+      });
+      if (!res.ok) throw new Error();
+      showToast(next ? "Téléchargement autorisé ⬇️" : "Téléchargement bloqué 🔒", "success");
+    } catch {
+      setCanDownload(!next);
+      showToast("Modification impossible.", "error");
+    }
+  };
 
   // Enregistrer la publication (page « Enregistrés »)
   const toggleSave = async () => {
@@ -97,6 +118,19 @@ export default function PostCard({ post, onShare }) {
           </small>
         </span>
       </button>
+      {mine && hasMedia && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={canDownload}
+          className={`onvm-dlswitch ${canDownload ? "is-on" : ""}`}
+          onClick={toggleDownload}
+          title={canDownload ? "Téléchargement autorisé" : "Téléchargement bloqué"}
+        >
+          <span>{canDownload ? "⬇️" : "🔒"}</span>
+          <i><b /></i>
+        </button>
+      )}
       {mine && <DeletePost postId={post.id} userId={me.id} onLeaving={leave.onLeaving} />}
       </div>
 
@@ -108,6 +142,8 @@ export default function PostCard({ post, onShare }) {
 
       <PostMedia
         media={post.media}
+        publicationId={post.id}
+        allowDownload={mine || canDownload}
         author={{ name: post.username || "Membre ONVM", avatar: mediaUrl(post.profilePicture), text: post.content }}
         liked={liked}
         likes={likes}

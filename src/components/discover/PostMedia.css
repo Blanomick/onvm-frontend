@@ -101,3 +101,15 @@
   font-weight: 800;
   pointer-events: none;
 }
+
+/* 👑 Médias Premium cachés */
+.onvm-pmedia.is-single .pm-spoiler { width: min(78vw, 340px); height: 360px; }
+.onvm-pmedia.is-multi .pm-spoiler { width: 200px; height: 260px; }
+
+/* Bouton glissant du créateur : autoriser le téléchargement */
+.onvm-dlswitch { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 6px; padding: 4px 6px; border: 0; border-radius: 99px; background: #f6f5fa; cursor: pointer; }
+.onvm-dlswitch span { font-size: 14px; }
+.onvm-dlswitch i { position: relative; display: block; width: 34px; height: 20px; border-radius: 99px; background: #d9d9e0; transition: background 0.2s; }
+.onvm-dlswitch b { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.onvm-dlswitch.is-on i { background: #7c5cff; }
+.onvm-dlswitch.is-on b { transform: translateX(14px); }
