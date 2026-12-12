@@ -239,3 +239,9 @@ video.cx-media { width: 220px; max-height: 300px; }
 @media (prefers-reduced-motion: reduce) {
   .cx-root *, .cx-sheet { animation: none !important; transition: none !important; }
 }
+
+.cx-stk { font-size: 17px !important; background: none !important; border: 0 !important; padding: 0 !important; }
+.cx-stk.is-on { transform: scale(1.15); }
+.cx-sticker { display: block; margin: 4px 0; }
+.cx-sticker img { display: block; width: 120px; height: 120px; object-fit: contain; animation: cx-pop 0.35s ease; }
+.cx-comp .xt { margin: 0 -12px 8px; border-top: 0; }

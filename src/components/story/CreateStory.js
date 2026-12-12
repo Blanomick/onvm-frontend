@@ -10,6 +10,7 @@ import { readUser } from "../../utils/currentUser";
 import { showToast } from "../../utils/toast";
 import "./Story.css";
 import { ScheduleSheet, scheduleSend, whenLabel } from "../../utils/schedule";
+import MediaEditor, { applyVideoEdits } from "../MediaEditor";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const EMOJIS = ["😂", "🔥", "❤️", "😍", "🎉", "👀", "💯", "🙏", "😎", "🥳", "✨", "🇨🇮"];
@@ -567,6 +568,7 @@ export default function CreateStory() {
   };
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [retouch, setRetouch] = useState(false);
   const publish = async (choice, circleId, scheduleAt) => {
     const when = scheduleAt instanceof Date ? scheduleAt : null;
     if (!user?.id || busy) return;
@@ -585,7 +587,7 @@ export default function CreateStory() {
         const uploaded = await uploadToCloudinary(file, signature, story.type, (loaded, total) =>
           setProgress(total ? Math.min(99, Math.round((loaded / total) * 100)) : 0)
         );
-        mediaUrl = uploaded.url;
+        mediaUrl = story.edits ? applyVideoEdits(uploaded.url, story.edits) : uploaded.url;
       }
       const storyBody = {
           userId: user.id,
@@ -671,6 +673,9 @@ export default function CreateStory() {
 
       <div className="onvm-editor__rail">
         <button type="button" onClick={() => setEditingText({})} aria-label="Ajouter du texte">Aa</button>
+        {story.file && (
+          <button type="button" onClick={() => setRetouch(true)} aria-label="Retoucher (rogner, entourer, couper)">✏️</button>
+        )}
         <button type="button" onClick={() => setTool("stickers")} aria-label="Stickers"><FiSmile /></button>
         <button type="button" className={music ? "is-on" : ""} onClick={() => setTool("music")} aria-label="Musique"><FiMusic /></button>
         {story.type !== "text" && (
@@ -743,6 +748,21 @@ export default function CreateStory() {
               overlays: s.overlays.some((o) => o.kind === "music") ? s.overlays : [...s.overlays, { id: newId(), kind: "music", x: 50, y: 72, rotate: -3 }],
             }));
             setTool(null);
+          }}
+        />
+      )}
+      {retouch && story?.file && (
+        <MediaEditor
+          file={story.file}
+          edits={story.edits}
+          onCancel={() => setRetouch(false)}
+          onDone={(result) => {
+            setRetouch(false);
+            if (result.edits) setStory((st) => ({ ...st, edits: result.edits }));
+            else setStory((st) => {
+              URL.revokeObjectURL(st.mediaUrl);
+              return { ...st, file: result.file, mediaUrl: URL.createObjectURL(result.file) };
+            });
           }}
         />
       )}

@@ -2,6 +2,7 @@ import React from "react";
 import { FiFileText, FiDownload, FiMapPin, FiCheck, FiBarChart2, FiPlay } from "react-icons/fi";
 import { formatSize, downloadFile } from "../../utils/chatUpload";
 import { fastImage, videoPoster } from "../../utils/fastMedia";
+import { saveSticker } from "../../utils/stickers";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -123,6 +124,33 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
   if (!msg.media) return null;
   const url = absUrl(msg.media);
   const kind = guessKind(msg);
+
+  // Sticker : en grand, sans bulle. Toucher celui d'un ami = l'ajouter à mes stickers
+  if (msg.metadata?.kind === "sticker") {
+    const mine = Number(msg.user_id || msg.sender_id) === Number(currentUserId);
+    return (
+      <button
+        type="button"
+        className="onvm-msg-sticker"
+        onClick={async (event) => {
+          event.stopPropagation();
+          if (mine) return;
+          if (!window.confirm("Ajouter ce sticker à tes stickers ?")) return;
+          try { await saveSticker(msg.media, msg.user_id || msg.sender_id); window.alert("Ajouté à tes stickers ⭐"); } catch (e) { window.alert(e.message); }
+        }}
+      >
+        <img src={msg.media} alt="Sticker" loading="lazy" decoding="async" />
+      </button>
+    );
+  }
+  if (msg.metadata?.kind === "gif") {
+    return (
+      <span className="onvm-msg-gif">
+        <img src={msg.media} alt="GIF" loading="lazy" decoding="async" />
+        <small>GIF</small>
+      </span>
+    );
+  }
 
   if (kind === "image") {
     return (

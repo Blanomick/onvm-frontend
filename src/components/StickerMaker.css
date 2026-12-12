@@ -1,0 +1,41 @@
+.stm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 4200;
+  overflow-y: auto;
+  background: #0b0a10;
+  color: #fff;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  animation: stm-in 0.25s ease;
+}
+.stm-root button { font: inherit; cursor: pointer; border: 0; }
+.stm-top { display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; }
+.stm-top > button:first-child { width: 38px; height: 38px; border-radius: 50%; background: #17151f; color: #fff; font-size: 16px; }
+.stm-top b { flex: 1; font-family: "Space Grotesk", Inter, sans-serif; font-size: 19px; }
+.stm-save { padding: 9px 16px; border-radius: 99px; background: #7c5cff; color: #fff; font-weight: 800; }
+.stm-save:disabled { opacity: 0.5; }
+.stm-stage {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  margin: 8px auto 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#1c1a24 0 25%, #24212e 0 50%) 0 0 / 24px 24px;
+  touch-action: none;
+}
+.stm-stage canvas { width: 300px; height: 300px; display: block; }
+.stm-pick { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; background: transparent; color: #c9c3e0; font-weight: 800; }
+.stm-pick span { font-size: 44px; }
+.stm-modes { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 16px 12px 6px; }
+.stm-modes button { padding: 9px 14px; border-radius: 99px; background: #17151f; color: #fff; font-weight: 700; font-size: 13.5px; }
+.stm-modes button.is-on { background: #fff; color: #0a0a0b; }
+.stm-help { margin: 6px 20px; text-align: center; color: #c9c3e0; font-size: 13px; line-height: 1.4; }
+.stm-redo { display: block; margin: 0 auto 6px; background: none !important; color: #a98bff; font-weight: 700; font-size: 13px; }
+.stm-zoom { display: flex; align-items: center; gap: 10px; margin: 8px 24px; }
+.stm-zoom input { flex: 1; accent-color: #7c5cff; }
+.stm-text { display: block; width: calc(100% - 32px); margin: 10px 16px 0; padding: 12px 14px; border: 0; border-radius: 14px; background: #17151f; color: #fff; font: inherit; font-size: 15px; }
+.stm-text:focus { outline: 2px solid #7c5cff; }
+.stm-error { margin: 10px 20px 0; color: #ff8fa3; text-align: center; font-size: 13px; font-weight: 700; }
+@keyframes stm-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }

@@ -1664,3 +1664,25 @@
 .onvm-call-log button {
   height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: #7c5cff; color: #fff; font: 700 12.5px Inter, sans-serif;
 }
+
+/* Stickers, GIF et gros emojis : sans bulle */
+.mobile-message-row.is-sticker .mobile-message-bubble,
+.mobile-message-row.is-bigemoji .mobile-message-bubble {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  padding: 2px 0 !important;
+}
+.mobile-message-row.is-bigemoji .message-html { font-size: 52px; line-height: 1.12; letter-spacing: 2px; }
+.mobile-message-row.is-bigemoji .onvm-translate-btn { display: none; }
+.onvm-msg-sticker { display: block; padding: 0; border: 0; background: none; cursor: pointer; animation: onvm-sticker-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.onvm-msg-sticker img { display: block; width: 150px; height: 150px; object-fit: contain; }
+.onvm-msg-gif { position: relative; display: block; }
+.onvm-msg-gif img { display: block; width: 220px; max-height: 260px; object-fit: cover; border-radius: 16px; }
+.onvm-msg-gif small { position: absolute; left: 8px; bottom: 8px; padding: 1px 6px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 10px; font-weight: 800; }
+@keyframes onvm-sticker-pop { from { transform: scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.onvm-composer__smile { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 21px; cursor: pointer; transition: transform 0.15s; }
+.onvm-composer__smile:active, .onvm-composer__smile.is-on { transform: scale(1.15); }
+.onvm-pending__edit { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); font-size: 13px; cursor: pointer; }
+.onvm-pending__badge { position: absolute; left: 4px; bottom: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 10px; font-weight: 800; }

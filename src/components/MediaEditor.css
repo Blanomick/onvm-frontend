@@ -1,0 +1,68 @@
+.med-root {
+  position: fixed;
+  inset: 0;
+  z-index: 4100;
+  display: flex;
+  flex-direction: column;
+  background: #0b0a10;
+  color: #fff;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  padding: calc(10px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom));
+  animation: med-in 0.22s ease;
+}
+.med-root button { font: inherit; cursor: pointer; border: 0; color: inherit; background: none; }
+.med-undo { display: flex; justify-content: flex-end; gap: 6px; padding: 0 14px 6px; }
+.med-undo button { width: 38px; height: 38px; border-radius: 50%; background: #17151f !important; font-size: 18px; }
+.med-undo button:disabled { opacity: 0.35; }
+.med-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 6px 12px; }
+.med-canvas { position: relative; max-width: 100%; max-height: 100%; line-height: 0; }
+.med-canvas canvas { display: block; max-width: calc(100vw - 24px); max-height: 58vh; border-radius: 14px; }
+.med-canvas .med-over { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.med-crop { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.med-crop i { position: absolute; width: 22px; height: 22px; border: 4px solid #fff; }
+.med-crop .nw { left: -5px; top: -5px; border-right: 0; border-bottom: 0; }
+.med-crop .ne { right: -5px; top: -5px; border-left: 0; border-bottom: 0; }
+.med-crop .sw { left: -5px; bottom: -5px; border-right: 0; border-top: 0; }
+.med-crop .se { right: -5px; bottom: -5px; border-left: 0; border-top: 0; }
+.med-colors { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 12px 0; }
+.med-colors button { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); transition: transform 0.15s; }
+.med-colors button.is-on { transform: scale(1.2); box-shadow: 0 0 0 3px #fff; }
+.med-colors input { width: 90px; accent-color: #7c5cff; }
+.med-chips { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px 0; }
+.med-chips button { padding: 8px 14px; border-radius: 99px; background: #17151f !important; font-weight: 700; font-size: 13px; }
+.med-chips button.is-on { background: #7c5cff !important; }
+.med-hint { color: #c9c3e0; font-size: 12.5px; }
+.med-hint--center { min-height: 16px; margin: 4px 0 0; text-align: center; }
+.med-tools { display: flex; justify-content: space-around; gap: 2px; padding: 10px 6px 4px; overflow-x: auto; }
+.med-tools button { display: grid; justify-items: center; gap: 4px; min-width: 50px; font-size: 11.5px; font-weight: 700; color: #c9c3e0 !important; }
+.med-tools button span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: #17151f; font-size: 19px; color: #fff; transition: background 0.15s, transform 0.15s; }
+.med-tools button:active span { transform: scale(0.9); }
+.med-tools button.is-on span { background: #7c5cff; }
+.med-foot { display: flex; gap: 10px; padding: 10px 14px 0; }
+.med-foot button { flex: 1; padding: 14px; border-radius: 16px; background: #17151f !important; font-weight: 800; }
+.med-foot .is-primary { background: #7c5cff !important; }
+.med-foot button:disabled { opacity: 0.5; }
+.med-ask { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.55); }
+.med-ask form { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+.med-ask input { flex: 1; padding: 14px; border: 0; border-radius: 14px; background: #fff; color: #0a0a0b; font: inherit; font-size: 16px; }
+.med-ask form button { padding: 0 18px; border-radius: 14px; background: #7c5cff !important; font-weight: 800; }
+.med-emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; max-height: 50vh; overflow-y: auto; width: 100%; max-width: 420px; padding: 12px; border-radius: 18px; background: #17151f; }
+.med-emojis button { font-size: 28px; padding: 6px 0; }
+
+/* Vidéo */
+.med-vwrap { position: relative; max-width: calc(100vw - 24px); max-height: 56vh; overflow: hidden; border-radius: 14px; background: #000; transition: transform 0.25s; display: grid; place-items: center; }
+.med-vwrap video { width: 100%; height: 100%; max-height: 56vh; object-fit: cover; display: block; }
+.med-vtext { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); max-width: 90%; padding: 6px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.6); font-weight: 900; font-size: 18px; text-align: center; }
+.med-badge { position: absolute; left: 22px; top: 14px; padding: 6px 11px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); font-size: 12px; font-weight: 800; }
+.med-trim { padding: 10px 16px 0; }
+.med-trim__bar { position: relative; height: 52px; border-radius: 12px; background: linear-gradient(90deg, #2d3b5e, #7aa2ff, #a98bff, #ff8fb1, #f5c542); overflow: hidden; }
+.med-trim__off { position: absolute; top: 0; bottom: 0; background: rgba(0, 0, 0, 0.66); pointer-events: none; }
+.med-trim__sel { position: absolute; top: 0; bottom: 0; border: 3px solid #f5c542; border-radius: 10px; pointer-events: none; }
+.med-trim__now { position: absolute; top: -2px; bottom: -2px; width: 3px; border-radius: 2px; background: #fff; pointer-events: none; }
+.med-trim__bar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.med-trim__bar input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 52px; border-radius: 6px; background: #f5c542; cursor: ew-resize; }
+.med-trim__bar input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 52px; border: 0; border-radius: 6px; background: #f5c542; cursor: ew-resize; }
+.med-trim__labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #9c99aa; }
+.med-trim__labels b { color: #f5c542; }
+.med-input { margin: 10px 16px 0; padding: 12px 14px; border: 0; border-radius: 14px; background: #17151f; color: #fff; font: inherit; font-size: 15px; }
+@keyframes med-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }

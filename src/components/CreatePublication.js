@@ -15,6 +15,7 @@ import ProfileAvatar from "./ProfileAvatar";
 import PostMediaCarousel from "./PostMediaCarousel";
 import "./CreatePublication.css";
 import { ScheduleSheet, scheduleSend } from "../utils/schedule";
+import MediaEditor, { applyVideoEdits } from "./MediaEditor";
 import {
   getUploadSignature,
   uploadToCloudinary,
@@ -99,6 +100,7 @@ export default function CreatePublication({ currentUser }) {
   const [publishing, setPublishing] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [allowDownload, setAllowDownload] = useState(true);
+  const [editIndex, setEditIndex] = useState(null);
   const [progress, setProgress] = useState(null);
 
   const userId = currentUser?.id;
@@ -326,7 +328,7 @@ export default function CreatePublication({ currentUser }) {
           let doneBytes = 0;
           remoteMedia = [];
 
-          for (const { file, kind } of attachments) {
+          for (const { file, kind, edits } of attachments) {
             const offset = doneBytes;
             const uploaded = await uploadToCloudinary(
               file,
@@ -343,6 +345,7 @@ export default function CreatePublication({ currentUser }) {
               }
             );
             doneBytes += file.size;
+            if (edits && uploaded?.url) uploaded.url = applyVideoEdits(uploaded.url, edits);
             remoteMedia.push(uploaded);
           }
 
@@ -510,8 +513,37 @@ export default function CreatePublication({ currentUser }) {
       onRemove={preview ? undefined : removeFile}
       disabled={publishing}
     />
+    {!preview && (
+      <div className="onvm-compose__retouch">
+        {attachments.map((a, i) => (a.kind === "image" || a.kind === "video") && (
+          <button key={a.url} type="button" disabled={publishing} onClick={() => setEditIndex(i)}>
+            ✏️ Retoucher {attachments.length > 1 ? i + 1 : ""}{a.edits ? " ✓" : ""}
+          </button>
+        ))}
+      </div>
+    )}
   </div>
 )}
+        {editIndex !== null && attachments[editIndex] && (
+          <MediaEditor
+            file={attachments[editIndex].file}
+            edits={attachments[editIndex].edits}
+            onCancel={() => setEditIndex(null)}
+            onDone={(result) => {
+              const index = editIndex;
+              setEditIndex(null);
+              setAttachments((list) => list.map((a, i) => {
+                if (i !== index) return a;
+                if (result.edits) return { ...a, edits: result.edits };
+                URL.revokeObjectURL(a.url);
+                urlsRef.current.delete(a.url);
+                const url = URL.createObjectURL(result.file);
+                urlsRef.current.add(url);
+                return { ...a, file: result.file, url };
+              }));
+            }}
+          />
+        )}
 
         {!preview && (
           <>

@@ -46,6 +46,9 @@ import Translatable from './Translatable';
 import VerifiedBadge from './VerifiedBadge';
 import { applyPick, pruneMentions, encodeMentions, decodeMentions, MentionMirror } from "../utils/mentions";
 import { ScheduleSheet, scheduleSend, listScheduled, whenLabel } from "../utils/schedule";
+import MediaEditor, { applyVideoEdits } from "./MediaEditor";
+import ExpressionTray from "./ExpressionTray";
+import { bigEmoji } from "../utils/stickers";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -531,6 +534,7 @@ useEffect(() => {
             setUploadState({ index: i, total: files.length, percent: Math.round((loaded / (total || 1)) * 100) })
           );
           if (activeChatRef.current !== destination) return;
+          if (files[i].edits) uploaded.media_url = applyVideoEdits(uploaded.media_url, files[i].edits);
           const last = i === files.length - 1;
           await deliver({
             ...uploaded,
@@ -568,10 +572,36 @@ useEffect(() => {
     const problems = files.map(checkFile).filter(Boolean);
     if (problems.length) showToast(problems[0], "error");
     const ok = files.filter((file) => !checkFile(file));
-    setPending((list) =>
-      [...list, ...ok.map((file) => ({ file, kind: kindOf(file), preview: URL.createObjectURL(file) }))].slice(0, 10)
-    );
+    const added = ok.map((file) => ({ file, kind: kindOf(file), preview: URL.createObjectURL(file) }));
+    setPending((list) => [...list, ...added].slice(0, 10));
+    // Une seule photo ou vidéo : l'éditeur s'ouvre tout de suite (comme WhatsApp)
+    if (added.length === 1 && ["image", "video"].includes(added[0].kind)) setEditItem(added[0]);
+    else setTimeout(() => textInputRef.current?.focus(), 50);
+  };
+
+  // ✏️ Retoucher une photo ou une vidéo avant l'envoi
+  const [editItem, setEditItem] = useState(null);
+  const finishEdit = (result) => {
+    const item = editItem;
+    setEditItem(null);
+    if (!item || !result) return;
+    setPending((list) => list.map((entry) => {
+      if (entry !== item) return entry;
+      if (result.edits) return { ...entry, edits: result.edits };
+      URL.revokeObjectURL(entry.preview);
+      return { ...entry, file: result.file, preview: URL.createObjectURL(result.file) };
+    }));
     setTimeout(() => textInputRef.current?.focus(), 50);
+  };
+
+  // 😊 Emojis, GIF et stickers
+  const [trayOpen, setTrayOpen] = useState(false);
+  const sendExpression = async (fields) => {
+    try {
+      await postMessage(fields);
+    } catch (error) {
+      showToast(error.message || "Envoi impossible.", "error");
+    }
   };
 
   const pickAttachment = (id) => {
@@ -1359,7 +1389,9 @@ useEffect(() => {
     String(highlightId) === String(msg.id) ? "is-highlight" : ""
   } ${sameAuthorAsPrevious ? "is-follow" : ""} ${
     msg.media || msg.type === "poll" || msg.type === "location" ? "has-rich" : ""
-  } ${sGroup ? "is-story-card" : ""}`}
+  } ${sGroup ? "is-story-card" : ""} ${
+    ["sticker", "gif"].includes(msg.metadata?.kind) && !msg.deleted ? "is-sticker" : ""
+  } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""}`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
   {...gestures(msg)}
@@ -1475,6 +1507,19 @@ useEffect(() => {
         </button>
       )}
 
+      {editItem && <MediaEditor file={editItem.file} edits={editItem.edits} onCancel={() => setEditItem(null)} onDone={finishEdit} />}
+      {trayOpen && (
+        <ExpressionTray
+          initialTab="stickers"
+          onClose={() => setTrayOpen(false)}
+          onEmoji={(e) => setContent((c) => c + e)}
+          onGif={(g) => { setTrayOpen(false); sendExpression({ content: "", media_url: g.url, media_type: "image", metadata: JSON.stringify({ kind: "gif" }) }); }}
+          onSticker={(st) => {
+            if (st.emoji) sendExpression({ content: st.emoji });
+            else sendExpression({ content: "", media_url: st.url, media_type: "image", metadata: JSON.stringify({ kind: "sticker" }) });
+          }}
+        />
+      )}
       {pending.length > 0 && (
         <div className="onvm-pending">
           {pending.map((item) => (
@@ -1490,6 +1535,12 @@ useEffect(() => {
                   <small>{formatSize(item.file.size)}</small>
                 </span>
               )}
+              {!sending && ["image", "video"].includes(item.kind) && (
+                <button type="button" className="onvm-pending__edit" aria-label="Retoucher" onClick={() => setEditItem(item)}>
+                  ✏️
+                </button>
+              )}
+              {item.edits && <span className="onvm-pending__badge">✂️ {Math.round(item.edits.end - item.edits.start)} s</span>}
               {!sending && (
                 <button
                   type="button"
@@ -1654,6 +1705,16 @@ useEffect(() => {
               }
             }}
           />
+          {!editing && (
+            <button
+              type="button"
+              className={`onvm-composer__smile ${trayOpen ? "is-on" : ""}`}
+              aria-label="Emojis, GIF et stickers"
+              onClick={() => setTrayOpen((v) => !v)}
+            >
+              😊
+            </button>
+          )}
           {!content.trim() && !pending.length && !editing && (
             <button type="button" className="onvm-composer__cam" aria-label="Prendre une photo" onClick={() => cameraRef.current?.click()}>
               <FiCamera />

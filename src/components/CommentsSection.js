@@ -15,6 +15,8 @@ import RichText from "./discover/RichText";
 import Translatable from "./Translatable";
 import VerifiedBadge from "./VerifiedBadge";
 import { applyPick, pruneMentions, encodeMentions, displayName, MentionMirror } from "../utils/mentions";
+import ExpressionTray from "./ExpressionTray";
+import { isStickerUrl } from "../utils/stickers";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const SOCKET_URL = process.env.REACT_APP_WEBSOCKET_URL || API;
@@ -149,6 +151,9 @@ function Media({ url, onOpen }) {
   const src = abs(url);
   if (!src) return null;
   const kind = mediaKind(url);
+  if (isStickerUrl(url)) {
+    return <span className="cx-sticker" onClick={(e) => e.stopPropagation()}><img src={src} alt="Sticker" loading="lazy" /></span>;
+  }
   if (kind === "audio") return <VoicePlayer src={src} />;
   if (kind === "video") {
     return <video className="cx-media" src={src} controls playsInline preload="metadata" onClick={(e) => e.stopPropagation()} />;
@@ -801,17 +806,17 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
             </div>
           )}
           {gifOpen && (
-            <div className="cx-gifs">
-              <label><FiSearch /><input value={gifQ} onChange={(e) => setGifQ(e.target.value)} placeholder="Chercher un GIF" /></label>
-              <div className="cx-gifs__grid">
-                {gifs.map((g) => (
-                  <button key={g.id} type="button" onClick={() => { setGif(g); setFile(null); setVoice(null); setGifOpen(false); }}>
-                    <img src={g.preview || g.url} alt="" loading="lazy" />
-                  </button>
-                ))}
-                {!gifs.length && <small>Aucun GIF pour l’instant.</small>}
-              </div>
-            </div>
+            <ExpressionTray
+              initialTab={gifOpen === "stickers" ? "stickers" : "gif"}
+              showEmojis={false}
+              onClose={() => setGifOpen(false)}
+              onGif={(g) => { setGif(g); setFile(null); setVoice(null); setGifOpen(false); }}
+              onSticker={(st) => {
+                if (st.emoji) { onType(`${text}${st.emoji}`); return; }
+                setGif({ id: st.url, url: st.url, preview: st.url, sticker: true });
+                setFile(null); setVoice(null); setGifOpen(false);
+              }}
+            />
           )}
           {!recording && (
             <div className="cx-quick">
@@ -847,8 +852,9 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
                   }}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } }}
                 />
+                <button type="button" className={`cx-ico cx-stk ${gifOpen === "stickers" ? "is-on" : ""}`} aria-label="Stickers" onClick={() => setGifOpen((v) => (v === "stickers" ? false : "stickers"))}>🏷️</button>
                 {data?.gif && (
-                  <button type="button" className={`cx-gifbtn ${gifOpen ? "is-on" : ""}`} onClick={() => setGifOpen((v) => !v)}>GIF</button>
+                  <button type="button" className={`cx-gifbtn ${gifOpen === "gif" ? "is-on" : ""}`} onClick={() => setGifOpen((v) => (v === "gif" ? false : "gif"))}>GIF</button>
                 )}
                 <label className="cx-ico" aria-label="Photo ou vidéo">
                   <FiImage />
