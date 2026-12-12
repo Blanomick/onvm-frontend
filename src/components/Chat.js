@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useLayoutEffect } from 'react';
 import io from 'socket.io-client';
 import {
   FiArrowLeft as FaArrowLeft,
@@ -431,10 +431,48 @@ useEffect(() => {
 
 
   const scrollToBottom = () => {
+    stickBottomRef.current = true;
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
   };
+
+  // En ouvrant une discussion, on arrive directement sur les derniers messages,
+  // et on y reste pendant que les photos, vocaux et sondages se chargent.
+  const stickBottomRef = useRef(true);
+  const toBottomNow = useCallback(() => {
+    const el = messagesViewportRef.current;
+    if (el && stickBottomRef.current) el.scrollTop = el.scrollHeight;
+  }, []);
+  useEffect(() => {
+    stickBottomRef.current = true;
+  }, [activeChatId]);
+  useLayoutEffect(() => {
+    toBottomNow();
+    const t1 = setTimeout(toBottomNow, 120);
+    const t2 = setTimeout(toBottomNow, 600);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [messages, activeChatId, toBottomNow]);
+  useEffect(() => {
+    const el = messagesViewportRef.current;
+    if (!el) return undefined;
+    const onLoad = () => toBottomNow();
+    el.addEventListener("load", onLoad, true);
+    el.addEventListener("loadedmetadata", onLoad, true);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onLoad) : null;
+    Array.from(el.children).forEach((child) => ro?.observe(child));
+    const mo = new MutationObserver(() => {
+      Array.from(el.children).forEach((child) => ro?.observe(child));
+      onLoad();
+    });
+    mo.observe(el, { childList: true });
+    return () => {
+      el.removeEventListener("load", onLoad, true);
+      el.removeEventListener("loadedmetadata", onLoad, true);
+      ro?.disconnect();
+      mo.disconnect();
+    };
+  }, [activeChatId, toBottomNow]);
 
   // Envoie un message (texte, pièce jointe, sondage, position) au serveur
   const postMessage = async (fields) => {
@@ -1304,7 +1342,10 @@ useEffect(() => {
   ref={messagesViewportRef}
   onScroll={(event) => {
     const el = event.currentTarget;
-    setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 400);
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowJump(gap > 400);
+    // on remonte pour lire : on ne force plus le bas ; revenu en bas : on suit à nouveau
+    stickBottomRef.current = gap < 80;
   }}
 >
         {messages.length === 0 && isGroup && groupMembers.length <= 1 && (
