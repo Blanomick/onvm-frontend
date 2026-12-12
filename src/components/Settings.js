@@ -18,6 +18,7 @@ import BottomNav from "./BottomNav";
 import SafetyReportForm from "./SafetyReportForm";
 import "./Settings.css";
 import { getLang, setLang, LANGUAGES } from "../utils/nouchi";
+import { NotifBanner } from "./NotifReminder";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -157,6 +158,7 @@ const Settings = ({ currentUser }) => {
           />
         </button>
 
+        <NotifBanner />
         <section
           className="onvm-settings__section"
           aria-labelledby="settings-account-title"

@@ -45,6 +45,7 @@ import Programmes from './components/Programmes';
 import PremiumPage from './components/PremiumPage';
 import PremiumAdmin from './components/PremiumAdmin';
 import { PremiumHost } from './utils/premium';
+import NotifReminder from './components/NotifReminder';
 import DataWarnToast from './components/DataWarnToast';
 import { startUsageMeter } from './utils/dataSaver';
 import SavedPosts from './components/SavedPosts';
@@ -156,6 +157,7 @@ const currentUser = user;
         <AfterLoginRedirect user={user} />
         <DataWarnToast />
         <PremiumHost />
+        <NotifReminder user={user} />
         <SharedIntentHandler user={user} />
         <Routes>
 

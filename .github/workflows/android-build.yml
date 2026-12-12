@@ -353,6 +353,25 @@ jobs:
                   public void download(String url, String name, String mime) {
                       startDownload(url, name, mime);
                   }
+
+                  // Rappel « active tes notifications » : ouvre directement le bon réglage
+                  @JavascriptInterface
+                  public void openNotificationSettings() {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                              i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                              startActivity(i);
+                          } catch (Exception e) {
+                              try {
+                                  Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                                  startActivity(i);
+                              } catch (Exception ignored) {
+                              }
+                          }
+                      });
+                  }
               }
 
               private void startDownload(String url, String name, String mime) {

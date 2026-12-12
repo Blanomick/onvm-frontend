@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import BottomNav from "./BottomNav";
+import { NotifBanner } from './NotifReminder';
 
 
 
@@ -179,6 +180,7 @@ const handleClick = async (notif) => {
   }}
 >
       <h2>Mes Notifications</h2>
+      <NotifBanner />
      {error && (
   <p role="alert" style={{ color: "#b42318" }}>
     {error}

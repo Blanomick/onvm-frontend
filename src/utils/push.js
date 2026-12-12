@@ -213,3 +213,36 @@ export async function disablePush() {
     // rien de bloquant à la déconnexion
   }
 }
+
+/* ---------- État des notifications (pour le rappel) ---------- */
+
+// "granted" | "prompt" | "denied" | "unsupported"
+export async function notificationStatus() {
+  try {
+    const PushNotifications = nativePush();
+    if (PushNotifications) {
+      const status = await PushNotifications.checkPermissions();
+      if (status.receive === "granted") return "granted";
+      if (status.receive === "denied") return "denied";
+      return "prompt";
+    }
+    if (!webPushSupported()) return "unsupported";
+    const p = Notification.permission;
+    return p === "default" ? "prompt" : p;
+  } catch {
+    return "unsupported";
+  }
+}
+
+// Ouvre les réglages de notifications du téléphone (nouvelle appli Android)
+export function openNotificationSettings() {
+  try {
+    if (window.OnvmNative && typeof window.OnvmNative.openNotificationSettings === "function") {
+      window.OnvmNative.openNotificationSettings();
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
