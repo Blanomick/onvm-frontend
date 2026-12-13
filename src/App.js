@@ -46,6 +46,7 @@ import PremiumPage from './components/PremiumPage';
 import PremiumAdmin from './components/PremiumAdmin';
 import { PremiumHost } from './utils/premium';
 import NotifReminder from './components/NotifReminder';
+import { BurstHost } from './utils/animoji';
 import DataWarnToast from './components/DataWarnToast';
 import { startUsageMeter } from './utils/dataSaver';
 import SavedPosts from './components/SavedPosts';
@@ -158,6 +159,7 @@ const currentUser = user;
         <DataWarnToast />
         <PremiumHost />
         <NotifReminder user={user} />
+        <BurstHost />
         <SharedIntentHandler user={user} />
         <Routes>
 

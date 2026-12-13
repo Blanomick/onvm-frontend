@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./Discover.css";
 import { displayName } from "../../utils/mentions";
+import { animojiNodes } from "../../utils/animoji";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -46,7 +47,7 @@ export default function RichText({ text, as: Tag = "span", className }) {
     const [whole, url, tagPrefix, tag, mentionPrefix, mention] = match;
     const prefix = tagPrefix ?? mentionPrefix ?? "";
     const start = match.index + (url ? 0 : prefix.length);
-    if (start > last) nodes.push(value.slice(last, start));
+    if (start > last) nodes.push(<React.Fragment key={`t${key++}`}>{animojiNodes(value.slice(last, start))}</React.Fragment>);
 
     if (url) {
       const clean = url.replace(/[.,!?;:)]+$/, "");
@@ -100,7 +101,7 @@ export default function RichText({ text, as: Tag = "span", className }) {
     nodes.push(value.slice(start, match.index + whole.length));
     last = match.index + whole.length;
   }
-  if (last < value.length) nodes.push(value.slice(last));
+  if (last < value.length) nodes.push(<React.Fragment key={`t${key++}`}>{animojiNodes(value.slice(last))}</React.Fragment>);
 
   return <Tag className={className}>{nodes}</Tag>;
 }

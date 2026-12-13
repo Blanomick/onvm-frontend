@@ -7,6 +7,7 @@ import {
   FiShare,
   FiTrash2, FiAperture } from "react-icons/fi";
 import "./ChatExtras.css";
+import { Animoji } from "../../utils/animoji";
 
 export const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
@@ -56,7 +57,7 @@ export default function MessageActions({ message, isOwn, onClose, onReact, onRep
                 aria-label={`Réagir ${emoji}`}
                 onClick={() => onReact(emoji)}
               >
-                {emoji}
+                <Animoji e={emoji} size={34} />
               </button>
             ))}
           </div>

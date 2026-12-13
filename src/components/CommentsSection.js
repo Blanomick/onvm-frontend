@@ -17,6 +17,7 @@ import VerifiedBadge from "./VerifiedBadge";
 import { applyPick, pruneMentions, encodeMentions, displayName, MentionMirror } from "../utils/mentions";
 import ExpressionTray from "./ExpressionTray";
 import { isStickerUrl } from "../utils/stickers";
+import { Animoji, burstEmoji } from "../utils/animoji";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const SOCKET_URL = process.env.REACT_APP_WEBSOCKET_URL || API;
@@ -258,7 +259,7 @@ function Comment({ c, reply, publicationId, flash, onLike, onReply, onHold, onPr
           <button type="button" onClick={(e) => { e.stopPropagation(); onReply(c); }}>Répondre</button>
           {reactTotal > 0 && (
             <button type="button" className={`cx-rx ${c.myReaction ? "is-mine" : ""}`} onClick={(e) => { e.stopPropagation(); onReactors(c); }}>
-              {reactions.slice(0, 3).map(([emo]) => <span key={emo}>{emo}</span>)}
+              {reactions.slice(0, 3).map(([emo]) => <Animoji key={emo} e={emo} size={16} />)}
               <b>{fmt(reactTotal)}</b>
             </button>
           )}
@@ -885,7 +886,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
             <div className="cx-hold__box" onClick={(e) => e.stopPropagation()}>
               <div className="cx-hold__rx">
                 {(moreEmoji ? MORE : PICK).map((e, i) => (
-                  <button key={e} type="button" style={{ animationDelay: `${i * 0.03}s` }} className={holdOn.myReaction === e ? "is-mine" : ""} onClick={() => react(holdOn, e)}>{e}</button>
+                  <button key={e} type="button" style={{ animationDelay: `${i * 0.03}s` }} className={holdOn.myReaction === e ? "is-mine" : ""} onClick={() => { if (holdOn.myReaction !== e) burstEmoji(e); react(holdOn, e); }}><Animoji e={e} size={30} /></button>
                 ))}
                 {!moreEmoji && <button type="button" className="cx-hold__plus" onClick={() => setMoreEmoji(true)}>＋</button>}
               </div>

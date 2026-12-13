@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { MentionName } from "../utils/mentions";
+import { animojiNodes } from "../utils/animoji";
 import { openMention } from "./discover/RichText";
 
 // Affiche un message en toute sécurité (aucun code HTML exécuté)
@@ -28,7 +29,7 @@ function Mentions({ text, me }) {
   const parts = String(text).split(MENTION);
   if (parts.length === 1) return text;
   return parts.map((part, i) => {
-    if (i % 2 === 0) return <React.Fragment key={i}>{part}</React.Fragment>;
+    if (i % 2 === 0) return <React.Fragment key={i}>{animojiNodes(part)}</React.Fragment>;
     const raw = part.slice(1);
     const name = raw.replace(/[.,!?;:-]+$/, "");
     const tail = raw.slice(name.length);

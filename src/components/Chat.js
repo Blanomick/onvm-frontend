@@ -49,6 +49,7 @@ import { ScheduleSheet, scheduleSend, listScheduled, whenLabel } from "../utils/
 import MediaEditor, { applyVideoEdits } from "./MediaEditor";
 import ExpressionTray from "./ExpressionTray";
 import { bigEmoji } from "../utils/stickers";
+import { Animoji, burstEmoji } from "../utils/animoji";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -953,6 +954,8 @@ useEffect(() => {
 
   const react = async (msg, emoji) => {
     setActionFor(null);
+    const already = (msg.reactions || []).some((r) => r.emoji === emoji && Number(r.userId) === Number(currentUser.id));
+    if (!already) burstEmoji(emoji);
     try {
       applyUpdate(await msgApi(`/${msg.id}/react`, "POST", { emoji }));
     } catch (error) {
@@ -1432,7 +1435,9 @@ useEffect(() => {
     msg.media || msg.type === "poll" || msg.type === "location" ? "has-rich" : ""
   } ${sGroup ? "is-story-card" : ""} ${
     ["sticker", "gif"].includes(msg.metadata?.kind) && !msg.deleted ? "is-sticker" : ""
-  } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""}`}
+  } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""} ${
+    groupReactions(msg).length > 0 ? "has-rx" : ""
+  }`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
   {...gestures(msg)}
@@ -1516,24 +1521,32 @@ useEffect(() => {
       isGroup={isGroup}
     />
   )}
-              </div>
-
               {groupReactions(msg).length > 0 && (
                 <div className="onvm-msg-reactions">
-                  {groupReactions(msg).map((reaction) => (
-                    <button
-                      key={reaction.emoji}
-                      type="button"
-                      className={reaction.mine ? "is-mine" : ""}
-                      aria-label={`${reaction.emoji} ${reaction.count}`}
-                      onClick={() => react(msg, reaction.emoji)}
-                    >
-                      {reaction.emoji}
-                      {reaction.count > 1 && <b>{reaction.count}</b>}
-                    </button>
-                  ))}
+                  {(() => {
+                    const list = groupReactions(msg);
+                    const total = list.reduce((sum, r) => sum + r.count, 0);
+                    const mine = list.some((r) => r.mine);
+                    return (
+                      <button
+                        type="button"
+                        className={mine ? "is-mine" : ""}
+                        aria-label={`Réactions : ${list.map((r) => `${r.emoji} ${r.count}`).join(", ")}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          const first = list.find((r) => r.mine) || list[0];
+                          burstEmoji(first.emoji);
+                          setActionFor(msg);
+                        }}
+                      >
+                        {list.slice(0, 3).map((r) => <Animoji key={r.emoji} e={r.emoji} size={18} />)}
+                        {total > 1 && <b>{total}</b>}
+                      </button>
+                    );
+                  })()}
                 </div>
               )}
+              </div>
             </div>
            </React.Fragment>
           );
