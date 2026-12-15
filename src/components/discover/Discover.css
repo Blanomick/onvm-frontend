@@ -234,8 +234,8 @@
   word-break: break-word;
 }
 
-.onvm-tagpost img:not(.onvm-tagpost__author img):not(.onvm-animoji):not(.pm-spoiler img),
-.onvm-tagpost video {
+.onvm-tagpost img:not(.onvm-tagpost__author img):not(.onvm-animoji):not(.pm-spoiler img):not(.onvm-pmedia img),
+.onvm-tagpost video:not(.onvm-pmedia video) {
   display: block;
   width: 100%;
   max-height: 70dvh;

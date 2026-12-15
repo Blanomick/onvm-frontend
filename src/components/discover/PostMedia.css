@@ -113,3 +113,31 @@
 .onvm-dlswitch b { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .onvm-dlswitch.is-on i { background: #7c5cff; }
 .onvm-dlswitch.is-on b { transform: translateX(14px); }
+
+/* ===== Formats façon Threads : chaque média garde sa forme =====
+   Un seul média : paysage = toute la largeur ; portrait = plus étroit, hauteur limitée.
+   Plusieurs médias : même hauteur pour tous, largeur selon leur forme. */
+.onvm-pmedia .onvm-pmedia__item img,
+.onvm-pmedia .onvm-pmedia__item video {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  object-fit: cover;
+  background: transparent;
+  border-radius: 0;
+}
+.onvm-pmedia.is-single .onvm-pmedia__item { aspect-ratio: var(--r, 0.8); }
+.onvm-pmedia.is-single .onvm-pmedia__item.is-wide { width: 100%; }
+.onvm-pmedia.is-single .onvm-pmedia__item.is-square { width: min(100%, 340px); }
+.onvm-pmedia.is-single .onvm-pmedia__item.is-tall { height: min(52vh, 440px); width: auto; max-width: 82%; }
+.onvm-pmedia.is-multi .onvm-pmedia__item {
+  height: min(38vh, 290px);
+  width: auto;
+  aspect-ratio: var(--r, 0.8);
+  max-width: 80vw;
+}
+.onvm-pmedia.is-multi .is-video video { width: 100% !important; }

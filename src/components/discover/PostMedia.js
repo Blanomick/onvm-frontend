@@ -17,7 +17,7 @@ export function isVideoItem(item) {
 }
 
 // Vidéo dans le fil : muette, joue seule quand elle est visible (comme Threads)
-function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
+function InlineVideo({ src, muted, onToggleMute, onOpen, poster, onRatio }) {
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -63,7 +63,11 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster }) {
         playsInline
         preload={canAutoplay() ? "metadata" : "none"}
         onClick={onOpen}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget;
+          setDuration(v.duration || 0);
+          if (v.videoWidth && v.videoHeight) onRatio?.(v.videoWidth / v.videoHeight);
+        }}
       />
       {duration > 0 && (
         <span className="onvm-pmedia__badge">
@@ -235,6 +239,17 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
   const locked = (media || []).filter((item) => item?.locked && item.kind !== "audio");
   const [open, setOpen] = useState(null);
   const [muted, setMuted] = useState(true);
+  // Chaque média garde sa vraie forme (paysage, portrait, carré), comme sur Threads
+  const [ratios, setRatios] = useState({});
+  const setRatio = (i, r) => {
+    if (!r || !Number.isFinite(r)) return;
+    setRatios((m) => (Math.abs((m[i] || 0) - r) < 0.01 ? m : { ...m, [i]: r }));
+  };
+  const ratioOf = (item, i) => {
+    const known = ratios[i] || (item.width && item.height ? item.width / item.height : 0);
+    if (known) return known;
+    return isVideoItem(item) ? 9 / 16 : 4 / 5;
+  };
 
   // 👑 Compte Premium vu par un compte gratuit : médias cachés façon Threads
   if (locked.length) {
@@ -260,7 +275,8 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
           return (
             <div
               key={`${item.url}-${i}`}
-              className={`onvm-pmedia__item ${video ? "is-video" : ""}`}
+              className={`onvm-pmedia__item ${video ? "is-video" : ""} ${ratioOf(item, i) >= 1.05 ? "is-wide" : ratioOf(item, i) <= 0.95 ? "is-tall" : "is-square"}`}
+              style={{ "--r": Math.min(1.9, Math.max(0.56, ratioOf(item, i))) }}
               onClick={() => !video && setOpen(i)}
               role={video ? undefined : "button"}
               aria-label={video ? undefined : `Voir la photo ${i + 1} en grand`}
@@ -272,9 +288,17 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
                   muted={muted}
                   onToggleMute={() => setMuted((m) => !m)}
                   onOpen={() => setOpen(i)}
+                  onRatio={(r) => setRatio(i, r)}
                 />
               ) : (
-                <img src={fastImage(mediaUrl(item.url), 900)} alt="" loading="lazy" decoding="async" draggable={false} />
+                <img
+                  src={fastImage(mediaUrl(item.url), 900)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  onLoad={(e) => setRatio(i, e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
+                />
               )}
             </div>
           );
