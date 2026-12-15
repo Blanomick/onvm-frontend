@@ -1686,3 +1686,14 @@
 .onvm-composer__smile:active, .onvm-composer__smile.is-on { transform: scale(1.15); }
 .onvm-pending__edit { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); font-size: 13px; cursor: pointer; }
 .onvm-pending__badge { position: absolute; left: 4px; bottom: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 10px; font-weight: 800; }
+
+/* Document : toujours contenu dans la bulle, nom coupé avec « … » */
+.mobile-message-bubble .onvm-msg-file {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  overflow: hidden;
+}
+.mobile-message-bubble:has(.onvm-msg-file) { width: min(78vw, 300px); max-width: 100%; box-sizing: border-box; }
