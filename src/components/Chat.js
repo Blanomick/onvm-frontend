@@ -276,6 +276,13 @@ const messageStatus = useMessageStatus({
   };
   socket.on("chat:update", handleUpdate);
 
+  const handleGone = ({ groupId } = {}) => {
+    if (isGroup && String(groupId) === String(currentGroupId)) {
+      navigate("/conversations", { replace: true });
+    }
+  };
+  socket.on("group:gone", handleGone);
+
   if (socket.connected) {
     joinChat();
   }
@@ -285,6 +292,7 @@ const messageStatus = useMessageStatus({
     socket.off("chat:message", handleIncomingMessage);
     socket.off("chat:typing", handleTyping);
     socket.off("chat:update", handleUpdate);
+    socket.off("group:gone", handleGone);
     Object.values(typingTimers).forEach(clearTimeout);
     setTypingUsers({});
 
@@ -319,10 +327,18 @@ useEffect(() => {
         ? `${apiUrl}/api/messages/group/${currentGroupId}`
         : `${apiUrl}/api/messages/${conversationId}?withUser=1&viewerId=${currentUser.id}`;
 
+      const authToken = localStorage.getItem("token");
       const response = await fetch(url, {
         signal: controller.signal,
         cache: "no-store",
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       });
+
+      // Retiré du cercle : il disparaît, comme s'il n'avait jamais existé
+      if (isGroup && (response.status === 404 || response.status === 403)) {
+        if (active) navigate("/conversations", { replace: true });
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(`Chargement impossible : ${response.status}`);
