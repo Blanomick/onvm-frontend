@@ -113,9 +113,47 @@ export default function ChatInfo({
     }
   };
 
+  const togglePrivate = async () => {
+    const next = !group.is_private;
+    setGroup((g) => ({ ...g, is_private: next }));
+    try {
+      const response = await fetch(`${API}/api/groups/${groupId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ is_private: next }),
+      });
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || "Modification impossible.");
+      showToast(next ? "🔒 Le cercle est maintenant privé" : "Le cercle est de nouveau ouvert", "success");
+    } catch (error) {
+      setGroup((g) => ({ ...g, is_private: !next }));
+      showToast(error.message, "error");
+    }
+  };
+
+  const answerRequest = async (request, approve) => {
+    try {
+      const response = await fetch(`${API}/api/groups/${groupId}/requests/${request.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ approve }),
+      });
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || "Action impossible.");
+      setGroup((g) => ({
+        ...g,
+        requests: (g.requests || []).filter((r) => r.id !== request.id),
+        members: approve ? [...g.members, { id: request.id, username: request.username, profilePicture: request.profilePicture, role: "member" }] : g.members,
+      }));
+      showToast(approve ? `${request.username} a rejoint le cercle` : "Demande refusée", "success");
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  };
+
   const removeMember = async (member) => {
     const self = Number(member.id) === Number(currentUser.id);
-    if (!window.confirm(self ? "Quitter ce cercle ?" : `Retirer ${member.username} du cercle ?`)) return;
+    if (!window.confirm(self
+      ? "Quitter ce cercle ?"
+      : `Retirer ${member.username} du cercle ?\n\nC’est silencieux : aucune notification ni message ne sera envoyé.`)) return;
     try {
       const response = await fetch(`${API}/api/groups/${groupId}/members/${member.id}`, { method: "DELETE", headers: authHeaders() });
       const data = await response.json().catch(() => null);
@@ -126,6 +164,7 @@ export default function ChatInfo({
         return;
       }
       setGroup((g) => ({ ...g, members: g.members.filter((m) => m.id !== member.id) }));
+      showToast(`${member.username} a été retiré en silence`, "success");
     } catch (error) {
       showToast(error.message, "error");
     }
@@ -222,7 +261,46 @@ export default function ChatInfo({
         </div>
       </section>
 
-      {isGroup && group && (
+      {isGroup && group && isAdmin && (
+        <section className="onvm-chatinfo__private">
+          <div className="onvm-chatinfo__private-row">
+            <span>🔒</span>
+            <div>
+              <b>Cercle privé</b>
+              <small>
+                {group.is_private
+                  ? "Rejoindre demande l’accord d’un admin. Membres cachés aux curieux, lien réservé aux admins, rien ne peut être partagé en story."
+                  : "Active-le pour contrôler qui entre dans le cercle."}
+              </small>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(group.is_private)}
+              aria-label="Cercle privé"
+              className={`onvm-chatinfo__switch ${group.is_private ? "is-on" : ""}`}
+              onClick={togglePrivate}
+            >
+              <i />
+            </button>
+          </div>
+          {group.is_private && group.requests?.length > 0 && (
+            <div className="onvm-chatinfo__requests">
+              <b>Demandes pour rejoindre ({group.requests.length})</b>
+              {group.requests.map((r) => (
+                <div key={r.id} className="onvm-chatinfo__request">
+                  <ProfileAvatar src={r.profilePicture} name={r.username} size={36} />
+                  <span>{r.username}</span>
+                  <button type="button" className="is-no" onClick={() => answerRequest(r, false)} aria-label="Refuser">✕</button>
+                  <button type="button" className="is-yes" onClick={() => answerRequest(r, true)}>Accepter</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {isGroup && group && (!group.is_private || isAdmin) && (
         <CircleInvite groupId={groupId} groupName={group.name} isAdmin={isAdmin} currentUser={currentUser} />
       )}
 

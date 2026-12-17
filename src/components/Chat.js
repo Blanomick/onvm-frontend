@@ -206,6 +206,7 @@ const messageStatus = useMessageStatus({
     socket.emit("chat:join", {
       chatId: activeChatId,
       userId: currentUser.id,
+      token: localStorage.getItem("token") || undefined,
     });
   };
 
@@ -850,7 +851,19 @@ useEffect(() => {
   const liveMentions = pruneMentions(content, composeMentions);
 
   // Partager un média du groupe en story : « publié par le groupe & moi »
-  const canShareToStory = (msg) =>
+  // 🔒 Cercle privé : rien ne sort du cercle (pas de partage en story)
+  const [groupPrivate, setGroupPrivate] = useState(false);
+  useEffect(() => {
+    setGroupPrivate(false);
+    if (!isGroup || !currentGroupId) return;
+    const token = localStorage.getItem("token");
+    fetch(`${apiUrl}/api/groups/${currentGroupId}/info`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((g) => setGroupPrivate(Boolean(g?.is_private)))
+      .catch(() => {});
+  }, [isGroup, currentGroupId]);
+
+  const canShareToStory = (msg) => !groupPrivate &&
     isGroup && !msg?.deleted && (msg?.media || (msg?.type === "voice" && msg?.voice_url) || ["text", "poll"].includes(msg?.type || "text"));
   const shareToStory = async (msg) => {
     setActionFor(null);

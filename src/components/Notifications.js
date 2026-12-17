@@ -24,6 +24,8 @@ function textFor(n) {
     case 'reply_comment':      return `${actor} a répondu à ton commentaire`;
     case 'follow':             return `${actor} s’est abonné(e) à toi`;
     case 'referral_join':      return `🎉 ${actor} a rejoint ONVM grâce à toi`;
+    case 'group_join_request':  return `🔒 ${actor} veut rejoindre ${n?.metadata?.group_name || 'ton cercle privé'}`;
+    case 'group_join_accepted': return `✅ Tu fais maintenant partie de ${n?.metadata?.group_name || 'ce cercle'}`;
     case 'scheduled_failed':   return `⏰ Ton envoi programmé n’a pas pu partir : ${n?.metadata?.text || ''}`.trim();
     case 'digest':             return n?.metadata?.text || 'Ton résumé du jour';
     default:                   return `${actor} a interagi avec votre contenu`;
