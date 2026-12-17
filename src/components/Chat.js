@@ -633,6 +633,13 @@ useEffect(() => {
     setTimeout(() => textInputRef.current?.focus(), 50);
   };
 
+  const [sendAfterEdit, setSendAfterEdit] = useState(false);
+  useEffect(() => {
+    if (!sendAfterEdit) return;
+    setSendAfterEdit(false);
+    handleSend();
+  }, [sendAfterEdit]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 😊 Emojis, GIF et stickers
   const [trayOpen, setTrayOpen] = useState(false);
   const sendExpression = async (fields) => {
@@ -1561,7 +1568,21 @@ useEffect(() => {
         </button>
       )}
 
-      {editItem && <MediaEditor file={editItem.file} edits={editItem.edits} onCancel={() => setEditItem(null)} onDone={finishEdit} />}
+      {editItem && (
+        <MediaEditor
+          file={editItem.file}
+          edits={editItem.edits}
+          withCaption
+          caption={content}
+          onCancel={() => setEditItem(null)}
+          onDone={(result) => {
+            if (typeof result?.caption === "string") setContent(result.caption);
+            finishEdit(result);
+            // ➤ dans l'éditeur : on envoie directement, comme WhatsApp
+            if (pending.length === 1) setSendAfterEdit(true);
+          }}
+        />
+      )}
       {trayOpen && (
         <ExpressionTray
           initialTab="stickers"
