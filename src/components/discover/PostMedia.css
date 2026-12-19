@@ -141,3 +141,10 @@
   max-width: 80vw;
 }
 .onvm-pmedia.is-multi .is-video video { width: 100% !important; }
+
+/* ===== Tailles calculées en JS (géométrie Threads) ===== */
+.onvm-pmedia-col { display: block; width: 100%; height: 0; overflow: hidden; }
+.onvm-pmedia.is-sized .onvm-pmedia__item { aspect-ratio: auto !important; max-width: none !important; flex: 0 0 auto; }
+.onvm-pmedia.is-single.is-sized { display: block; }
+.onvm-pmedia__item { border-radius: 14px; border: 0.5px solid rgba(0, 0, 0, .12); background: #eee; }
+.onvm-pmedia.is-multi { gap: 6px; scroll-snap-type: x proximity; }

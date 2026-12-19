@@ -12,6 +12,18 @@ import Translatable from "../Translatable";
 import PostMedia from "./PostMedia";
 import VerifiedBadge from "../VerifiedBadge";
 
+// Heure relative façon Threads : « 13 min », « 7 h », « 2 j »
+function timeAgo(value) {
+  const t = new Date(value).getTime();
+  if (!t) return "";
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return "à l’instant";
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} j`;
+  return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
 export function mediaUrl(url) {
@@ -113,9 +125,7 @@ export default function PostCard({ post, onShare }) {
         <img src={mediaUrl(post.profilePicture) || "/default-profile.svg"} alt="" data-avatar="true" />
         <span>
           <strong>{post.username || "Membre ONVM"}<VerifiedBadge userId={post.userId} /></strong>
-          <small>
-            {new Date(post.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
-          </small>
+          <small>{timeAgo(post.created_at)}</small>
         </span>
       </button>
       {mine && hasMedia && (

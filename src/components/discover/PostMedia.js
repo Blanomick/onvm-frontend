@@ -239,6 +239,19 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
   const locked = (media || []).filter((item) => item?.locked && item.kind !== "audio");
   const [open, setOpen] = useState(null);
   const [muted, setMuted] = useState(true);
+  // Largeur réelle de la colonne : les tailles sont calculées comme Threads
+  const boxRef = useRef(null);
+  const [colW, setColW] = useState(0);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return undefined;
+    const measure = () => setColW(Math.round(el.getBoundingClientRect().width) || 0);
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // Chaque média garde sa vraie forme (paysage, portrait, carré), comme sur Threads
   const [ratios, setRatios] = useState({});
   const setRatio = (i, r) => {
@@ -267,16 +280,36 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
   if (!items.length) return null;
   const single = items.length === 1;
 
+  // Géométrie Threads (mesurée sur l'appli) :
+  // - un seul média : toute la largeur de la colonne, hauteur max = 1,6 × largeur
+  //   (un portrait 9:16 devient donc un peu plus étroit) ;
+  // - plusieurs médias : même hauteur pour tous (≈ 0,76 × largeur de colonne),
+  //   largeur selon la forme de chacun, et on fait défiler.
+  const sizeOf = (item, i) => {
+    if (!colW) return undefined;
+    const r = Math.min(1.91, Math.max(0.56, ratioOf(item, i)));
+    if (single) {
+      let w = colW;
+      let h = w / r;
+      const maxH = colW * 1.6;
+      if (h > maxH) { h = maxH; w = h * r; }
+      return { width: Math.round(w), height: Math.round(h) };
+    }
+    const h = Math.round(colW * 0.76);
+    return { width: Math.round(Math.min(colW * 0.92, h * Math.min(r, 1.5))), height: h };
+  };
+
   return (
     <>
-      <div className={`onvm-pmedia ${single ? "is-single" : "is-multi"}`} onClick={(e) => e.stopPropagation()}>
+      <div ref={boxRef} className={`onvm-pmedia-col`} aria-hidden="true" />
+      <div className={`onvm-pmedia ${single ? "is-single" : "is-multi"} ${colW ? "is-sized" : ""}`} onClick={(e) => e.stopPropagation()}>
         {items.map((item, i) => {
           const video = isVideoItem(item);
           return (
             <div
               key={`${item.url}-${i}`}
               className={`onvm-pmedia__item ${video ? "is-video" : ""} ${ratioOf(item, i) >= 1.05 ? "is-wide" : ratioOf(item, i) <= 0.95 ? "is-tall" : "is-square"}`}
-              style={{ "--r": Math.min(1.9, Math.max(0.56, ratioOf(item, i))) }}
+              style={{ "--r": Math.min(1.9, Math.max(0.56, ratioOf(item, i))), ...(sizeOf(item, i) || {}) }}
               onClick={() => !video && setOpen(i)}
               role={video ? undefined : "button"}
               aria-label={video ? undefined : `Voir la photo ${i + 1} en grand`}
