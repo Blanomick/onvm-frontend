@@ -1,0 +1,33 @@
+.onvm-contacts { max-width: 640px; min-height: 100dvh; margin: 0 auto; padding: 0 16px calc(100px + env(safe-area-inset-bottom, 0px)); }
+.onvm-contacts header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 12px; background: var(--onvm-bg, #fff); }
+.onvm-contacts header h1 { margin: 0; font-size: 22px; }
+.onvm-contacts__back { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f3f3f5; font-size: 19px; cursor: pointer; }
+.onvm-contacts__card { margin: 10px 0; padding: 14px; border-radius: 18px; background: #f6f5fa; }
+.onvm-contacts__card.is-accent { background: linear-gradient(135deg, #efe9ff, #f8f5ff); }
+.onvm-contacts__card.is-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 22px 16px; }
+.onvm-contacts__card p { margin: 4px 0 10px; color: #6b6b75; font-size: 13.5px; line-height: 1.45; }
+.onvm-contacts__big { font-size: 34px; color: #7c5cff; }
+.onvm-contacts__field, .onvm-contacts__search { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 6px 0 14px; border-radius: 14px; background: #fff; }
+.onvm-contacts__search { margin: 14px 0 6px; background: #f3f3f5; }
+.onvm-contacts__field input, .onvm-contacts__search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; }
+.onvm-contacts__field button, .onvm-contacts__search button, .onvm-contacts__cta {
+  height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: #7c5cff; color: #fff; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
+}
+.onvm-contacts__field button:disabled { opacity: .5; }
+.onvm-contacts__cta { height: 44px; padding: 0 20px; margin-top: 4px; }
+.onvm-contacts__mine { display: flex; align-items: center; justify-content: space-between; }
+.onvm-contacts__mine small, .onvm-contacts__toggle small { display: block; color: #8a8a93; font-size: 12px; }
+.onvm-contacts__mine b { font-size: 16px; }
+.onvm-contacts__link { border: 0; background: none; color: #e0245e; font: inherit; font-weight: 700; cursor: pointer; }
+.onvm-contacts__toggle { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e6e6ec; cursor: pointer; }
+.onvm-contacts__toggle span { flex: 1; }
+.onvm-contacts__toggle input { width: 22px; height: 22px; accent-color: #7c5cff; }
+.onvm-contacts__list h2 { margin: 18px 0 6px; font-size: 15px; color: #6b6b75; }
+.onvm-contacts__row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid rgba(0, 0, 0, .08); }
+.onvm-contacts__row > div { flex: 1; min-width: 0; }
+.onvm-contacts__row b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onvm-contacts__row small { color: #8a8a93; }
+.onvm-contacts__row button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: #111; color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.onvm-contacts__muted { color: #8a8a93; font-size: 13.5px; line-height: 1.45; }
+.onvm-contacts__error { color: #e0245e; font-size: 13.5px; }
+.onvm-contacts__link.is-plain { display: block; margin: 2px 0 6px; padding: 4px 0; color: #7c5cff; font-size: 13.5px; }

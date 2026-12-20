@@ -397,3 +397,12 @@
 .onvm-inbox-call { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .onvm-inbox-call svg { flex-shrink: 0; width: 15px; height: 15px; }
 .onvm-inbox-call.is-missed { color: #e0244a; font-weight: 600; }
+
+/* 📱 Rappel « ajoute ton numéro » */
+.onvm-inbox-phone { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 4px 6px 4px 4px; border-radius: 16px; background: linear-gradient(135deg, #efe9ff, #f8f5ff); }
+.onvm-inbox-phone button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.onvm-inbox-phone button:first-child { display: flex; flex: 1; align-items: center; gap: 10px; padding: 8px; text-align: left; }
+.onvm-inbox-phone button:first-child > span:first-child { font-size: 22px; }
+.onvm-inbox-phone b { display: block; font-size: 14px; }
+.onvm-inbox-phone small { display: block; color: #6b6b75; font-size: 12px; line-height: 1.35; }
+.onvm-inbox-phone button:last-child { width: 32px; height: 32px; border-radius: 50%; color: #8a8a93; }

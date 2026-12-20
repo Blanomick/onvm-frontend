@@ -6,6 +6,7 @@ import Publication from './components/Publication';
 import AdminAuth from './components/AdminAuth';
 import Admin from './components/Admin';
 import Search from './components/Search';
+import Contacts from './components/Contacts';
 import Notifications from './components/Notifications';
 import Settings from './components/Settings';
 import Communities from './components/Communities';
@@ -301,6 +302,7 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
           />
 
           {/* Page de recherche */}
+          <Route path="/contacts" element={user ? <Contacts user={user} /> : <Navigate to="/auth" />} />
           <Route
             path="/search"
             element={user ? <Search user={user} /> : <Navigate to="/auth" />}

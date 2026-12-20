@@ -148,6 +148,17 @@ const Conversations = ({ currentUser, mode }) => {
   const userId = currentUser?.id;
 
   const [conversations, setConversations] = useState([]);
+  // 📱 Rappel : ajoute ton numéro pour que tes proches te trouvent
+  const [needPhone, setNeedPhone] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem("onvm_phone_banner_off")) return;
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${apiUrl}/api/phone/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && !d.phone && setNeedPhone(true))
+      .catch(() => {});
+  }, []);
   const [activeTab, setActiveTab] = useState(circles ? "groupes" : "principal");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -262,12 +273,25 @@ const Conversations = ({ currentUser, mode }) => {
           <button
             type="button"
             className="onvm-inbox-compose"
-            onClick={() => navigate("/search")}
-            aria-label="Rechercher une personne pour lui écrire"
+            onClick={() => navigate("/contacts")}
+            aria-label="Écrire à un contact"
           >
             <FiEdit3 aria-hidden="true" />
           </button>
         </header>
+
+        {needPhone && (
+          <div className="onvm-inbox-phone">
+            <button type="button" onClick={() => navigate("/contacts")}>
+              <span>📱</span>
+              <span>
+                <b>Ajoute ton numéro</b>
+                <small>Tes proches pourront te trouver et t’écrire, comme sur WhatsApp.</small>
+              </span>
+            </button>
+            <button type="button" aria-label="Plus tard" onClick={() => { localStorage.setItem("onvm_phone_banner_off", "1"); setNeedPhone(false); }}>✕</button>
+          </div>
+        )}
 
         <div className="onvm-inbox-search">
           <FiSearch aria-hidden="true" />

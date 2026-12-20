@@ -222,6 +222,7 @@ jobs:
               "android.permission.WAKE_LOCK",
               "android.permission.ACCESS_COARSE_LOCATION",
               "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.READ_CONTACTS",
           ]
 
           for permission in permissions:
@@ -352,6 +353,50 @@ jobs:
                   @JavascriptInterface
                   public void download(String url, String name, String mime) {
                       startDownload(url, name, mime);
+                  }
+
+                  // Mes contacts sur ONVM : lecture du répertoire (avec la permission de la personne)
+                  @JavascriptInterface
+                  public boolean hasContacts() {
+                      return Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                  }
+
+                  @JavascriptInterface
+                  public void askContacts() {
+                      runOnUiThread(() -> {
+                          try {
+                              if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[] { android.Manifest.permission.READ_CONTACTS }, 7311);
+                          } catch (Exception ignored) {
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public String contacts() {
+                      org.json.JSONArray out = new org.json.JSONArray();
+                      if (!hasContacts()) return out.toString();
+                      Cursor c = null;
+                      try {
+                          c = getContentResolver().query(
+                              android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                              new String[] {
+                                  android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                                  android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER
+                              },
+                              null, null, null);
+                          if (c != null) {
+                              while (c.moveToNext() && out.length() < 5000) {
+                                  JSONObject o = new JSONObject();
+                                  o.put("n", c.getString(0));
+                                  o.put("p", c.getString(1));
+                                  out.put(o);
+                              }
+                          }
+                      } catch (Exception ignored) {
+                      } finally {
+                          if (c != null) c.close();
+                      }
+                      return out.toString();
                   }
 
                   // Rappel « active tes notifications » : ouvre directement le bon réglage

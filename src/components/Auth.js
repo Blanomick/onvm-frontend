@@ -10,6 +10,7 @@ import {
   FiGift,
   FiLock,
   FiMail,
+  FiPhone,
   FiUser,
   FiUsers,
   FiZap,
@@ -42,6 +43,9 @@ const Auth = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  // Inscription avec son numéro (par défaut, comme WhatsApp) ou son e-mail
+  const [method, setMethod] = useState('phone');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
@@ -148,7 +152,10 @@ const Auth = ({ onLogin }) => {
       return;
     }
 
-    if (!email.trim() || !password || (!isLogin && !username.trim())) {
+    const contactMissing = isLogin
+      ? !email.trim()
+      : method === 'phone' ? !phone.trim() : !email.trim();
+    if (contactMissing || !password || (!isLogin && !username.trim())) {
       setError('Merci de remplir tous les champs obligatoires.');
       return;
     }
@@ -171,14 +178,15 @@ const Auth = ({ onLogin }) => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
-          body: JSON.stringify({
-            email: email.trim(),
-            password,
-            ...(!isLogin && {
-              username: username.trim(),
-              referral_code: referralCode.trim(),
-            }),
-          }),
+          body: JSON.stringify(isLogin
+            ? { identifier: email.trim(), email: email.trim(), password }
+            : {
+                ...(method === 'email' ? { email: email.trim() } : {}),
+                ...(phone.trim() ? { phone: phone.trim() } : {}),
+                password,
+                username: username.trim(),
+                referral_code: referralCode.trim(),
+              }),
         }
       );
 
@@ -352,26 +360,85 @@ const Auth = ({ onLogin }) => {
               </div>
             )}
 
-            <div className="onvm-auth__field">
-              <label htmlFor="onvm-email">Adresse e-mail</label>
-              <div className="onvm-auth__input">
-                <FiMail aria-hidden="true" />
-                <input
-                  id="onvm-email"
-                  name="email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="ton@email.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={isSubmitting}
-                  required
-                />
+            {isLogin ? (
+              <div className="onvm-auth__field">
+                <label htmlFor="onvm-email">Numéro, e-mail ou nom d’utilisateur</label>
+                <div className="onvm-auth__input">
+                  <FiUser aria-hidden="true" />
+                  <input
+                    id="onvm-email"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="07 07 12 34 56 ou ton@email.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="onvm-auth__method" role="tablist" aria-label="S’inscrire avec">
+                  <button type="button" role="tab" aria-selected={method === 'phone'} className={method === 'phone' ? 'is-on' : ''} onClick={() => setMethod('phone')}>
+                    <FiPhone aria-hidden="true" /> Mon numéro
+                  </button>
+                  <button type="button" role="tab" aria-selected={method === 'email'} className={method === 'email' ? 'is-on' : ''} onClick={() => setMethod('email')}>
+                    <FiMail aria-hidden="true" /> Mon e-mail
+                  </button>
+                </div>
+
+                {method === 'email' && (
+                  <div className="onvm-auth__field">
+                    <label htmlFor="onvm-email">Adresse e-mail</label>
+                    <div className="onvm-auth__input">
+                      <FiMail aria-hidden="true" />
+                      <input
+                        id="onvm-email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="ton@email.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        disabled={isSubmitting}
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="onvm-auth__field">
+                  <label htmlFor="onvm-phone">
+                    Numéro de téléphone{method === 'email' ? ' (facultatif)' : ''}
+                  </label>
+                  <div className="onvm-auth__input">
+                    <FiPhone aria-hidden="true" />
+                    <input
+                      id="onvm-phone"
+                      name="tel"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="07 07 12 34 56"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      disabled={isSubmitting}
+                      required={method === 'phone'}
+                    />
+                  </div>
+                  <small className="onvm-auth__hint">
+                    Tes proches qui ont ton numéro pourront te trouver et t’écrire, comme sur WhatsApp.
+                  </small>
+                </div>
+              </>
+            )}
 
             <div className="onvm-auth__field">
               <label htmlFor="onvm-password">Mot de passe</label>
