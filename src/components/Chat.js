@@ -458,8 +458,45 @@ useEffect(() => {
 
   // La zone de texte reprend sa taille quand le message est envoyé ou modifié
   useLayoutEffect(() => {
-    autoGrow(textInputRef.current);
+    autoGrow(textInputRef.current, { max: 140 });
   }, [content]);
+
+  // Clavier ouvert : la page de discussion épouse exactement la zone visible
+  // (au-dessus du clavier) et la page elle-même ne défile jamais. Sinon le
+  // navigateur la décale à chaque ligne tapée et les messages « sautent ».
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const prevBody = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    root.classList.add("onvm-chat-lock");
+    let raf = 0;
+    const apply = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const h = vv ? vv.height : window.innerHeight;
+        root.style.setProperty("--chat-vh", `${Math.round(h)}px`);
+        root.style.setProperty("--chat-top", `${Math.max(0, Math.round(vv ? vv.offsetTop : 0))}px`);
+        if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0);
+      });
+    };
+    apply();
+    vv?.addEventListener("resize", apply);
+    vv?.addEventListener("scroll", apply);
+    window.addEventListener("scroll", apply, { passive: true });
+    window.addEventListener("resize", apply);
+    return () => {
+      cancelAnimationFrame(raf);
+      vv?.removeEventListener("resize", apply);
+      vv?.removeEventListener("scroll", apply);
+      window.removeEventListener("scroll", apply);
+      window.removeEventListener("resize", apply);
+      document.body.style.overflow = prevBody;
+      root.classList.remove("onvm-chat-lock");
+      root.style.removeProperty("--chat-vh");
+      root.style.removeProperty("--chat-top");
+    };
+  }, []);
 
   // En ouvrant une discussion, on arrive directement sur les derniers messages,
   // et on y reste pendant que les photos, vocaux et sondages se chargent.
@@ -471,12 +508,13 @@ useEffect(() => {
   useEffect(() => {
     stickBottomRef.current = true;
   }, [activeChatId]);
+  const listSig = `${messages.length}:${messages[messages.length - 1]?.id ?? ""}`;
   useLayoutEffect(() => {
     toBottomNow();
     const t1 = setTimeout(toBottomNow, 120);
     const t2 = setTimeout(toBottomNow, 600);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [messages, activeChatId, toBottomNow]);
+  }, [listSig, activeChatId, toBottomNow]);
   useEffect(() => {
     const el = messagesViewportRef.current;
     if (!el) return undefined;
@@ -1817,7 +1855,7 @@ useEffect(() => {
             onChange={(e) => {
               setContent(e.target.value);
               updateMention(e.target.value, e.target.selectionStart);
-              autoGrow(e.target);
+              autoGrow(e.target, { max: 140 });
               signalTyping(Boolean(e.target.value.trim()));
             }}
             onBlur={() => signalTyping(false)}

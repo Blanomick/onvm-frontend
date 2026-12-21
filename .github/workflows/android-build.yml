@@ -261,6 +261,8 @@ jobs:
           for activity in app.findall("activity"):
               if activity.get("{" + android + "}name", "").endswith("MainActivity"):
                   activity.set("{" + android + "}launchMode", "singleTask")
+                  # Clavier : l'écran rétrécit au-dessus du clavier au lieu d'être décalé
+                  activity.set("{" + android + "}windowSoftInputMode", "adjustResize")
                   has_share = any(
                       action.get("{" + android + "}name") == "android.intent.action.SEND"
                       for f in activity.findall("intent-filter")

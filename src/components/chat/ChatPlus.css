@@ -1732,3 +1732,24 @@
 .onvm-composer__field .onvm-composer__smile { align-self: flex-end; margin-bottom: 4px; }
 /* La liste des messages ne glisse plus toute seule pendant qu'on écrit */
 .onvm-chat-v3 .mobile-chat-messages { overflow-anchor: none; }
+
+/* Discussion calée sur la zone visible (au-dessus du clavier) : plus de sauts */
+html.onvm-chat-lock, html.onvm-chat-lock body { overflow: hidden; overscroll-behavior: none; }
+html.onvm-chat-lock .chat-page.mobile-chat-page.onvm-chat-refined {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--chat-top, 0px);
+  height: var(--chat-vh, 100dvh);
+  margin: 0 auto;
+}
+html.onvm-chat-lock .mobile-chat-messages { overflow-anchor: none; overscroll-behavior: contain; }
+
+/* Zone de texte : plus large, sans barre grise, défilement propre au-delà de 6 lignes */
+.onvm-chat-v3 .onvm-composer { gap: 6px; padding-left: 8px; padding-right: 8px; }
+.onvm-chat-v3 .onvm-composer .mobile-chat-text-input {
+  padding: 11px 6px 11px 14px;
+  max-height: 140px;
+  scrollbar-width: none;
+}
+.onvm-chat-v3 .onvm-composer .mobile-chat-text-input::-webkit-scrollbar { display: none; width: 0; height: 0; }
