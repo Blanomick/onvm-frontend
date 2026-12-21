@@ -1717,3 +1717,18 @@
 .onvm-chatinfo__request .is-no { width: 34px; height: 34px; background: #fff; color: #e0245e; }
 .onvm-chatinfo__request .is-yes { padding: 8px 14px; background: #7c5cff; color: #fff; font-size: 13px; }
 .onvm-join__private { margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: #f4f1ff; color: #4a32c8; font-size: 13px; line-height: 1.4; }
+
+/* Zone de texte : toute la largeur, pas de barre grise, défilement propre au-delà de 5 lignes */
+.onvm-chat-v3 .onvm-composer .mobile-chat-text-input {
+  width: 100%;
+  padding-right: 6px;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  transition: height .12s ease;
+  overscroll-behavior: contain;
+}
+.onvm-chat-v3 .onvm-composer .mobile-chat-text-input::-webkit-scrollbar { display: none; width: 0; }
+.onvm-composer__field { padding-right: 4px; }
+.onvm-composer__field .onvm-composer__smile { align-self: flex-end; margin-bottom: 4px; }
+/* La liste des messages ne glisse plus toute seule pendant qu'on écrit */
+.onvm-chat-v3 .mobile-chat-messages { overflow-anchor: none; }

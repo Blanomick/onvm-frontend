@@ -50,6 +50,7 @@ import MediaEditor, { applyVideoEdits } from "./MediaEditor";
 import ExpressionTray from "./ExpressionTray";
 import { bigEmoji } from "../utils/stickers";
 import { Animoji, burstEmoji } from "../utils/animoji";
+import { autoGrow } from "../utils/autoGrow";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || apiUrl;
@@ -455,6 +456,11 @@ useEffect(() => {
     }, 100);
   };
 
+  // La zone de texte reprend sa taille quand le message est envoyé ou modifié
+  useLayoutEffect(() => {
+    autoGrow(textInputRef.current);
+  }, [content]);
+
   // En ouvrant une discussion, on arrive directement sur les derniers messages,
   // et on y reste pendant que les photos, vocaux et sondages se chargent.
   const stickBottomRef = useRef(true);
@@ -479,6 +485,19 @@ useEffect(() => {
     el.addEventListener("loadedmetadata", onLoad, true);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onLoad) : null;
     Array.from(el.children).forEach((child) => ro?.observe(child));
+    // La zone des messages rétrécit (zone de texte qui grandit, clavier) :
+    // on garde le même écart avec le bas, sans à-coups
+    let lastH = el.clientHeight;
+    let gapFromBottom = 0;
+    const remember = () => { gapFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight; };
+    el.addEventListener("scroll", remember, { passive: true });
+    const roView = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      if (el.clientHeight === lastH) return;
+      lastH = el.clientHeight;
+      if (stickBottomRef.current) el.scrollTop = el.scrollHeight;
+      else el.scrollTop = el.scrollHeight - el.clientHeight - gapFromBottom;
+    }) : null;
+    roView?.observe(el);
     const mo = new MutationObserver(() => {
       Array.from(el.children).forEach((child) => ro?.observe(child));
       onLoad();
@@ -488,6 +507,8 @@ useEffect(() => {
       el.removeEventListener("load", onLoad, true);
       el.removeEventListener("loadedmetadata", onLoad, true);
       ro?.disconnect();
+      roView?.disconnect();
+      el.removeEventListener("scroll", remember);
       mo.disconnect();
     };
   }, [activeChatId, toBottomNow]);
@@ -1796,8 +1817,7 @@ useEffect(() => {
             onChange={(e) => {
               setContent(e.target.value);
               updateMention(e.target.value, e.target.selectionStart);
-              e.target.style.height = "auto";
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
+              autoGrow(e.target);
               signalTyping(Boolean(e.target.value.trim()));
             }}
             onBlur={() => signalTyping(false)}
