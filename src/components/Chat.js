@@ -1234,6 +1234,211 @@ useEffect(() => {
     return [...groups.values()];
   };
 
+
+  // ⚡ La liste des messages n'est redessinée que si les messages changent,
+  // pas à chaque lettre tapée (c'est ce qui rendait l'écriture lente).
+  const live = useRef({});
+  live.current = { gestures, scrollToMessage, vote, calls };
+  const stableGestures = useCallback((msg) => ({
+    onPointerDown: (e) => live.current.gestures(msg).onPointerDown(e),
+    onPointerMove: (e) => live.current.gestures(msg).onPointerMove(e),
+    onPointerUp: (e) => live.current.gestures(msg).onPointerUp(e),
+    onPointerCancel: (e) => live.current.gestures(msg).onPointerCancel(e),
+    onContextMenu: (e) => live.current.gestures(msg).onContextMenu(e),
+  }), []);
+  const messageList = React.useMemo(() => messages.map((msg, index) => {
+          const sMeta = storyMeta(msg);
+          const sGroup = storyGroups.get(String(msg.id));
+          if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
+          const isOwn = Number(msg.sender_id) === Number(currentUser.id);
+
+          // Appel : petite ligne centrée (manqué en rouge) + bouton Rappeler
+          if (msg.type === "call") {
+            let cm = msg.metadata;
+            if (typeof cm === "string") {
+              try {
+                cm = JSON.parse(cm);
+              } catch {
+                cm = null;
+              }
+            }
+            const video = cm?.callType === "video";
+            const kind = video ? "vidéo" : "vocal";
+            const status = cm?.status || "missed";
+            const missed = !isOwn && status !== "completed";
+            const label =
+              status === "completed"
+                ? msg.content || `Appel ${kind}`
+                : isOwn
+                  ? status === "declined"
+                    ? `Appel ${kind} refusé`
+                    : `Appel ${kind} sans réponse`
+                  : `Appel ${kind} manqué`;
+            const day = dayLabel(msg.created_at);
+            const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
+            return (
+              <React.Fragment key={msg.id}>
+                {showDay && <div className="onvm-day-sep"><span>{day}</span></div>}
+                <div className={`onvm-call-log ${missed ? "is-missed" : ""}`}>
+                  <span className="onvm-call-log__icon">{video ? "🎥" : "📞"}</span>
+                  <span>
+                    <b>{label}</b>
+                    <small>{timeLabel(msg.created_at)}</small>
+                  </span>
+                  {!isGroup && calls?.startCall && (
+                    <button type="button" onClick={() => live.current.calls.startCall(conversationId, video ? "video" : "audio")}>
+                      Rappeler
+                    </button>
+                  )}
+                </div>
+              </React.Fragment>
+            );
+          }
+          const day = dayLabel(msg.created_at);
+          const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
+          const sameAuthorAsPrevious =
+            index > 0 &&
+            !showDay &&
+            String(messages[index - 1].sender_id) === String(msg.sender_id);
+          const hasHtmlMedia =
+            msg.content?.includes('<img') ||
+            msg.content?.includes('<video') ||
+            msg.content?.includes('<audio');
+
+          return (
+           <React.Fragment key={`${msg.id}-${index}`}>
+           {showDay && (
+             <div className="onvm-day-sep">
+               <span>{day}</span>
+             </div>
+           )}
+           <div
+  className={`mobile-message-row ${isOwn ? "sent" : "received"} ${
+    String(highlightId) === String(msg.id) ? "is-highlight" : ""
+  } ${sameAuthorAsPrevious ? "is-follow" : ""} ${
+    msg.media || msg.type === "poll" || msg.type === "location" ? "has-rich" : ""
+  } ${sGroup ? "is-story-card" : ""} ${
+    ["sticker", "gif"].includes(msg.metadata?.kind) && !msg.deleted ? "is-sticker" : ""
+  } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""} ${
+    groupReactions(msg).length > 0 ? "has-rx" : ""
+  }`}
+  data-receipt-id={msg.id}
+  data-receipt-incoming={!isOwn ? "true" : "false"}
+  {...stableGestures(msg)}
+>
+             <div className="mobile-message-bubble">
+  {isGroup && !isOwn && !sameAuthorAsPrevious && (
+    <strong className="group-message-author">
+      {groupMembers.find(
+        (member) => String(member.id) === String(msg.sender_id)
+      )?.username || "Membre"}
+    </strong>
+  )}
+
+  {msg.forwarded && !msg.deleted && <span className="onvm-msg-flag">Transféré</span>}
+
+  {msg.reply_to && !msg.deleted && (
+    <button
+      type="button"
+      className="onvm-msg-quote"
+      onClick={(event) => {
+        event.stopPropagation();
+        live.current.scrollToMessage(msg.reply_to.id);
+      }}
+    >
+      <strong>
+        {Number(msg.reply_to.sender_id) === Number(currentUser.id)
+          ? "Toi"
+          : msg.reply_to.username || "Message"}
+      </strong>
+      <span>{msg.reply_to.text}</span>
+    </button>
+  )}
+
+  {msg.deleted && <span className="onvm-msg-deleted">Message supprimé</span>}
+
+  {sGroup && !msg.deleted && (
+    <StoryReactionCard
+      meta={sMeta}
+      emojis={sGroup}
+      ownStory={!isOwn}
+      senderName={isOwn ? "Tu" : authorName(msg)}
+      currentUser={currentUser}
+    />
+  )}
+
+  {sMeta && sMeta.action !== "reaction" && !msg.deleted && (
+    <StoryQuote meta={sMeta} ownStory={!isOwn} currentUser={currentUser} />
+  )}
+
+  {msg.content && !sGroup && !msg.deleted && !["poll", "location"].includes(msg.type) && (
+                  <div className="message-html">
+                    <Translatable text={String(msg.content).replace(/<[^>]*>/g, " ")} compact>
+                      <MessageContent content={msg.content} toAbs={toAbs} me={isGroup ? currentUser.username : null} />
+                    </Translatable>
+                    {msg.edited && <span className="onvm-msg-edited">modifié</span>}
+                  </div>
+                )}
+
+                {msg.type === 'voice' && msg.voice_url && (
+                  <VoiceMessageBubble src={msg.voice_url} isOwn={isOwn} />
+                )}
+
+                <MessageBody
+                  msg={msg}
+                  currentUserId={currentUser.id}
+                  onVote={(m, o) => live.current.vote(m, o)}
+                  onOpenMedia={setViewer}
+                />
+
+                {hasHtmlMedia && (
+  <span className="story-message-label">Story</span>
+)}
+
+<span className="onvm-msg-time">{timeLabel(msg.created_at)}</span>
+{isOwn &&
+  Number.isSafeInteger(Number(msg.id)) &&
+  Number(msg.id) > 0 && (
+    <MessageReceipt
+      messageId={msg.id}
+      readers={{ [String(msg.id)]: readersOf(msg) }}
+      isGroup={isGroup}
+    />
+  )}
+              {groupReactions(msg).length > 0 && (
+                <div className="onvm-msg-reactions">
+                  {(() => {
+                    const list = groupReactions(msg);
+                    const total = list.reduce((sum, r) => sum + r.count, 0);
+                    const mine = list.some((r) => r.mine);
+                    return (
+                      <button
+                        type="button"
+                        className={mine ? "is-mine" : ""}
+                        aria-label={`Réactions : ${list.map((r) => `${r.emoji} ${r.count}`).join(", ")}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          const first = list.find((r) => r.mine) || list[0];
+                          burstEmoji(first.emoji);
+                          setActionFor(msg);
+                        }}
+                      >
+                        {list.slice(0, 3).map((r) => <Animoji key={r.emoji} e={r.emoji} size={18} />)}
+                        {total > 1 && <b>{total}</b>}
+                      </button>
+                    );
+                  })()}
+                </div>
+              )}
+              </div>
+            </div>
+           </React.Fragment>
+          );
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [messages, storyGroups, highlightId, groupMembers, isGroup, currentUser?.id, currentUser?.username, messageStatus, seenBy, chatUser, conversationId, Boolean(calls?.startCall)]
+  );
+
   return (
     <div className="chat-page mobile-chat-page onvm-chat-refined onvm-chat-v3">
       <header className="mobile-chat-header">
@@ -1457,195 +1662,7 @@ useEffect(() => {
           </div>
         )}
 
-        {messages.map((msg, index) => {
-          const sMeta = storyMeta(msg);
-          const sGroup = storyGroups.get(String(msg.id));
-          if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
-          const isOwn = Number(msg.sender_id) === Number(currentUser.id);
-
-          // Appel : petite ligne centrée (manqué en rouge) + bouton Rappeler
-          if (msg.type === "call") {
-            let cm = msg.metadata;
-            if (typeof cm === "string") {
-              try {
-                cm = JSON.parse(cm);
-              } catch {
-                cm = null;
-              }
-            }
-            const video = cm?.callType === "video";
-            const kind = video ? "vidéo" : "vocal";
-            const status = cm?.status || "missed";
-            const missed = !isOwn && status !== "completed";
-            const label =
-              status === "completed"
-                ? msg.content || `Appel ${kind}`
-                : isOwn
-                  ? status === "declined"
-                    ? `Appel ${kind} refusé`
-                    : `Appel ${kind} sans réponse`
-                  : `Appel ${kind} manqué`;
-            const day = dayLabel(msg.created_at);
-            const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
-            return (
-              <React.Fragment key={msg.id}>
-                {showDay && <div className="onvm-day-sep"><span>{day}</span></div>}
-                <div className={`onvm-call-log ${missed ? "is-missed" : ""}`}>
-                  <span className="onvm-call-log__icon">{video ? "🎥" : "📞"}</span>
-                  <span>
-                    <b>{label}</b>
-                    <small>{timeLabel(msg.created_at)}</small>
-                  </span>
-                  {!isGroup && calls?.startCall && (
-                    <button type="button" onClick={() => calls.startCall(conversationId, video ? "video" : "audio")}>
-                      Rappeler
-                    </button>
-                  )}
-                </div>
-              </React.Fragment>
-            );
-          }
-          const day = dayLabel(msg.created_at);
-          const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
-          const sameAuthorAsPrevious =
-            index > 0 &&
-            !showDay &&
-            String(messages[index - 1].sender_id) === String(msg.sender_id);
-          const hasHtmlMedia =
-            msg.content?.includes('<img') ||
-            msg.content?.includes('<video') ||
-            msg.content?.includes('<audio');
-
-          return (
-           <React.Fragment key={`${msg.id}-${index}`}>
-           {showDay && (
-             <div className="onvm-day-sep">
-               <span>{day}</span>
-             </div>
-           )}
-           <div
-  className={`mobile-message-row ${isOwn ? "sent" : "received"} ${
-    String(highlightId) === String(msg.id) ? "is-highlight" : ""
-  } ${sameAuthorAsPrevious ? "is-follow" : ""} ${
-    msg.media || msg.type === "poll" || msg.type === "location" ? "has-rich" : ""
-  } ${sGroup ? "is-story-card" : ""} ${
-    ["sticker", "gif"].includes(msg.metadata?.kind) && !msg.deleted ? "is-sticker" : ""
-  } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""} ${
-    groupReactions(msg).length > 0 ? "has-rx" : ""
-  }`}
-  data-receipt-id={msg.id}
-  data-receipt-incoming={!isOwn ? "true" : "false"}
-  {...gestures(msg)}
->
-             <div className="mobile-message-bubble">
-  {isGroup && !isOwn && !sameAuthorAsPrevious && (
-    <strong className="group-message-author">
-      {groupMembers.find(
-        (member) => String(member.id) === String(msg.sender_id)
-      )?.username || "Membre"}
-    </strong>
-  )}
-
-  {msg.forwarded && !msg.deleted && <span className="onvm-msg-flag">Transféré</span>}
-
-  {msg.reply_to && !msg.deleted && (
-    <button
-      type="button"
-      className="onvm-msg-quote"
-      onClick={(event) => {
-        event.stopPropagation();
-        scrollToMessage(msg.reply_to.id);
-      }}
-    >
-      <strong>
-        {Number(msg.reply_to.sender_id) === Number(currentUser.id)
-          ? "Toi"
-          : msg.reply_to.username || "Message"}
-      </strong>
-      <span>{msg.reply_to.text}</span>
-    </button>
-  )}
-
-  {msg.deleted && <span className="onvm-msg-deleted">Message supprimé</span>}
-
-  {sGroup && !msg.deleted && (
-    <StoryReactionCard
-      meta={sMeta}
-      emojis={sGroup}
-      ownStory={!isOwn}
-      senderName={isOwn ? "Tu" : authorName(msg)}
-      currentUser={currentUser}
-    />
-  )}
-
-  {sMeta && sMeta.action !== "reaction" && !msg.deleted && (
-    <StoryQuote meta={sMeta} ownStory={!isOwn} currentUser={currentUser} />
-  )}
-
-  {msg.content && !sGroup && !msg.deleted && !["poll", "location"].includes(msg.type) && (
-                  <div className="message-html">
-                    <Translatable text={String(msg.content).replace(/<[^>]*>/g, " ")} compact>
-                      <MessageContent content={msg.content} toAbs={toAbs} me={isGroup ? currentUser.username : null} />
-                    </Translatable>
-                    {msg.edited && <span className="onvm-msg-edited">modifié</span>}
-                  </div>
-                )}
-
-                {msg.type === 'voice' && msg.voice_url && (
-                  <VoiceMessageBubble src={msg.voice_url} isOwn={isOwn} />
-                )}
-
-                <MessageBody
-                  msg={msg}
-                  currentUserId={currentUser.id}
-                  onVote={vote}
-                  onOpenMedia={setViewer}
-                />
-
-                {hasHtmlMedia && (
-  <span className="story-message-label">Story</span>
-)}
-
-<span className="onvm-msg-time">{timeLabel(msg.created_at)}</span>
-{isOwn &&
-  Number.isSafeInteger(Number(msg.id)) &&
-  Number(msg.id) > 0 && (
-    <MessageReceipt
-      messageId={msg.id}
-      readers={{ [String(msg.id)]: readersOf(msg) }}
-      isGroup={isGroup}
-    />
-  )}
-              {groupReactions(msg).length > 0 && (
-                <div className="onvm-msg-reactions">
-                  {(() => {
-                    const list = groupReactions(msg);
-                    const total = list.reduce((sum, r) => sum + r.count, 0);
-                    const mine = list.some((r) => r.mine);
-                    return (
-                      <button
-                        type="button"
-                        className={mine ? "is-mine" : ""}
-                        aria-label={`Réactions : ${list.map((r) => `${r.emoji} ${r.count}`).join(", ")}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          const first = list.find((r) => r.mine) || list[0];
-                          burstEmoji(first.emoji);
-                          setActionFor(msg);
-                        }}
-                      >
-                        {list.slice(0, 3).map((r) => <Animoji key={r.emoji} e={r.emoji} size={18} />)}
-                        {total > 1 && <b>{total}</b>}
-                      </button>
-                    );
-                  })()}
-                </div>
-              )}
-              </div>
-            </div>
-           </React.Fragment>
-          );
-        })}
+        {messageList}
 
         <div ref={messagesEndRef} />
       </main>
