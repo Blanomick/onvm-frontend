@@ -52,6 +52,7 @@ try {
           {
             signal: controller.signal,
             timeout: 15000,
+            headers: localStorage.getItem("token") ? { Authorization: `Bearer ${localStorage.getItem("token")}` } : {},
           }
         );
 

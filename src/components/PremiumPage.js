@@ -186,7 +186,10 @@ export default function PremiumPage() {
       </ul>
 
       {me?.admin && (
-        <button type="button" className="l1-link" onClick={() => navigate("/admin-premium")}>🛠️ Administration : recharger un compte</button>
+        <>
+          <button type="button" className="l1-link" onClick={() => navigate("/admin-premium")}>🛠️ Administration : recharger un compte</button>
+          <button type="button" className="l1-link" onClick={() => navigate("/admin-notifications")}>📣 Administration : créer une notification</button>
+        </>
       )}
     </main>
   );

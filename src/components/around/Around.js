@@ -30,7 +30,7 @@ export default function Around({ user }) {
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => data && setCommune(data.commune || null))
       .catch(() => undefined);
-    fetch(`${apiUrl}/api/notifications/${user.id}`)
+    fetch(`${apiUrl}/api/notifications/${user.id}`, { headers: localStorage.getItem("token") ? { Authorization: `Bearer ${localStorage.getItem("token")}` } : {} })
       .then((response) => (response.ok ? response.json() : []))
       .then((list) => Array.isArray(list) && setUnread(list.filter((item) => item.is_read === false).length))
       .catch(() => undefined);

@@ -611,3 +611,15 @@ a.onvm-auth__submit {
 }
 .onvm-auth__method button.is-on { background: #fff; color: #111; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
 .onvm-auth__hint { display: block; margin-top: 6px; color: #8a8a93; font-size: 12px; line-height: 1.4; }
+
+/* Curseur qui glisse entre « Numéro » et « E-mail » */
+.onvm-auth__method { position: relative; }
+.onvm-auth__method::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 7px); border-radius: 11px; background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .08); transition: transform .35s cubic-bezier(.2, 1.2, .3, 1); }
+.onvm-auth__method.is-right::before { transform: translateX(calc(100% + 6px)); }
+.onvm-auth__method button { position: relative; z-index: 1; }
+.onvm-auth__method button.is-on { background: transparent; box-shadow: none; }
+.onvm-auth__req { font-style: normal; color: #e0245e; }
+/* Reflet qui passe sur le bouton principal */
+.onvm-auth__submit { position: relative; overflow: hidden; }
+.onvm-auth__submit::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .4), transparent); animation: onvmShine 2.8s ease-in-out infinite; pointer-events: none; }
+@keyframes onvmShine { 0% { left: -60%; } 60%, 100% { left: 130%; } }

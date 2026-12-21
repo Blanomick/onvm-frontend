@@ -1,42 +1,52 @@
-.notifications-page {
-  padding: 20px;
-  font-family: sans-serif;
-}
-
-.notification-list {
-  list-style: none;
-  padding: 0;
-}
-
-.notification-item {
-  border: 1px solid #ddd;
-  padding: 10px;
-  margin-bottom: 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.3s;
-}
-
-.notification-item.unread {
-  background-color: #e7f3ff;
-}
-
-.notification-item.read {
-  background-color: #f9f9f9;
-  color: #888;
-}
-
-.notification-item strong {
-  display: block;
-  margin-bottom: 5px;
-}
-
-.clear-btn {
-  background-color: #ff5252;
-  color: white;
-  padding: 10px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-top: 15px;
-}
+.nf { max-width: 640px; margin: 0 auto; padding: 0 0 calc(110px + env(safe-area-inset-bottom, 0px)); }
+.nf-hd { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 6px; background: var(--onvm-bg, #fff); }
+.nf-hd h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.4px; }
+.nf-hd__all { height: 34px; padding: 0 12px; border: 0; border-radius: 99px; background: #f4f1ff; color: #5b3fe0; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.nf-hd__ic { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f3f3f5; font-size: 17px; cursor: pointer; }
+.nf-chips { display: flex; gap: 7px; padding: 8px 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.nf-chips::-webkit-scrollbar { display: none; }
+.nf-chips button { flex-shrink: 0; height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: #f3f3f5; color: #55555e; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+.nf-chips button:active { transform: scale(.95); }
+.nf-chips button.is-on { background: #0a0a0b; color: #fff; }
+.nf-sec { margin: 0; padding: 14px 18px 4px; font-size: 13px; font-weight: 800; color: #8a8a93; }
+.nf-err { margin: 8px 18px; color: #b42318; }
+.nf-swipe { position: relative; overflow: hidden; }
+.nf-swipe__back { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
+.nf-swipe__back button { width: 78px; border: 0; color: #fff; font: inherit; font-size: 12px; font-weight: 800; line-height: 1.5; cursor: pointer; }
+.nf-swipe__back .is-mute { background: #8a8a93; }
+.nf-swipe__back .is-read { background: #7c5cff; }
+.nf-swipe__front { position: relative; background: var(--onvm-bg, #fff); }
+.nf-it { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 18px; cursor: pointer; animation: nfIn .5s cubic-bezier(.2, 1, .3, 1) both; }
+.nf-it.is-new { background: linear-gradient(90deg, rgba(124, 92, 255, .09), rgba(124, 92, 255, 0) 80%); }
+.nf-it.is-new::before { content: ""; position: absolute; left: 6px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #7c5cff; }
+.nf-it:active { background: #f6f5fa; }
+@keyframes nfIn { from { opacity: 0; transform: translateY(14px); } }
+.nf-it__tx { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.38; color: #17171b; }
+.nf-it__tx small { display: block; margin-top: 2px; color: #8a8a93; font-size: 12.5px; }
+.nf-it__quote { display: block; margin-top: 3px; color: #55555e; font-size: 13.5px; }
+.nf-av { position: relative; display: block; flex-shrink: 0; overflow: hidden; border-radius: 50%; background: #eeeef3; }
+.nf-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.nf-ring { position: relative; display: grid; place-items: center; flex-shrink: 0; padding: 2.5px; border-radius: 50%; background: conic-gradient(#ff5f8a, #ffb347, #7c5cff, #ff5f8a); animation: nfSpin 4s linear infinite; }
+.nf-ring .nf-av { border: 2.5px solid #fff; animation: nfSpin 4s linear infinite reverse; }
+@keyframes nfSpin { to { transform: rotate(360deg); } }
+.nf-stack { position: relative; width: 46px; height: 46px; flex-shrink: 0; }
+.nf-stack .nf-av { position: absolute; border: 2px solid #fff; }
+.nf-stack .nf-av:first-child { left: 0; top: 0; }
+.nf-stack .nf-av:last-child { left: 12px; top: 12px; }
+.nf-btn { flex-shrink: 0; height: 32px; padding: 0 13px; border: 0; border-radius: 10px; background: #7c5cff; color: #fff; font: inherit; font-size: 13px; font-weight: 800; line-height: 32px; cursor: pointer; }
+.nf-btn.is-done, .nf-btn.is-soft { background: #f0f0f3; color: #111; }
+.nf-card { display: block; width: calc(100% - 28px); margin: 8px 14px; padding: 15px 16px; border: 0; border-radius: 20px; background: linear-gradient(140deg, #fff1d6, #ffe0ea); color: #17171b; font: inherit; text-align: left; cursor: pointer; animation: nfIn .5s cubic-bezier(.2, 1, .3, 1) both; }
+.nf-card.is-admin { background: linear-gradient(140deg, #efe9ff, #e3f2ff); }
+.nf-card__kicker { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .4px; color: #b66a00; }
+.nf-card.is-admin .nf-card__kicker { color: #5b3fe0; }
+.nf-card__title { display: block; margin-top: 5px; font-size: 16px; }
+.nf-card__text { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; }
+.nf-card small { display: block; margin-top: 6px; color: #8a8a93; }
+.nf-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 30px; text-align: center; }
+.nf-empty span { font-size: 44px; animation: nfBell 2.4s ease-in-out infinite; transform-origin: 50% 10%; }
+.nf-empty p { margin: 0; color: #8a8a93; font-size: 14px; line-height: 1.45; }
+@keyframes nfBell { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(14deg); } 80% { transform: rotate(-12deg); } 90% { transform: rotate(6deg); } }
+.nf-skel { padding: 10px 18px; }
+.nf-skel span { display: block; height: 58px; margin: 8px 0; border-radius: 16px; background: linear-gradient(90deg, #f3f3f5 25%, #ebebf0 50%, #f3f3f5 75%); background-size: 200% 100%; animation: nfShim 1.2s linear infinite; }
+@keyframes nfShim { to { background-position: -200% 0; } }
+.nf-toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 50; max-width: 90vw; padding: 11px 16px; border-radius: 14px; background: #111; color: #fff; font-size: 13.5px; font-weight: 700; transform: translateX(-50%); animation: nfIn .3s ease both; }

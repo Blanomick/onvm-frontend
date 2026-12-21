@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiPhone, FiSearch, FiMessageCircle, FiBookOpen } from "react-icons/fi";
 import ProfileAvatar from "./ProfileAvatar";
+import PhoneField from "./PhoneField";
 import "./Contacts.css";
 
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
@@ -151,13 +152,10 @@ export default function Contacts({ user }) {
         <section className="onvm-contacts__card is-accent">
           <b>📱 Ajoute ton numéro</b>
           <p>Ta famille et tes amis qui ont ton numéro pourront te trouver et t’écrire directement.</p>
-          <div className="onvm-contacts__field">
-            <FiPhone />
-            <input type="tel" inputMode="tel" placeholder="07 07 12 34 56" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} />
-            <button type="button" disabled={saving || !phoneInput.trim()} onClick={() => savePhone({ phone: phoneInput })}>
-              {saving ? "…" : "Ajouter"}
-            </button>
-          </div>
+          <PhoneField label="" onChange={(info) => setPhoneInput(info.complete ? info.e164 : "")} />
+          <button type="button" className="onvm-contacts__cta" style={{ width: "100%", marginTop: 10 }} disabled={saving || !phoneInput} onClick={() => savePhone({ phone: phoneInput })}>
+            {saving ? "…" : "Ajouter mon numéro"}
+          </button>
         </section>
       )}
 
