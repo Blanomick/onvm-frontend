@@ -1192,43 +1192,12 @@ useEffect(() => {
 
   scrollToBottom();
 };
-  if (!currentUser?.id) {
-    return (
-      <div className="chat-page mobile-chat-page onvm-chat-refined">
-        <div className="chat-empty-state">
-          Vous devez être connecté pour accéder à la messagerie.
-        </div>
-      </div>
-    );
-  }
-
-  const title = isGroup
-    ? chatUser?.username || `Groupe #${currentGroupId}`
-    : chatUser?.username || `Utilisateur #${conversationId}`;
-
-  const pinnedMessages = messages.filter((msg) => msg.pinned && !msg.deleted);
-  const pinnedShown = pinnedMessages.length
-    ? pinnedMessages[(pinnedMessages.length - 1 - (pinIndex % pinnedMessages.length) + pinnedMessages.length) % pinnedMessages.length]
-    : null;
-
-  const searchTerm = searchQuery.trim().toLowerCase();
-  const searchMatches = searchTerm
-    ? messages.filter((msg) => !msg.deleted && plainText(msg).toLowerCase().includes(searchTerm))
-    : [];
-
-  const goToMatch = (step) => {
-    if (!searchMatches.length) return;
-    const next = (searchIndex + step + searchMatches.length) % searchMatches.length;
-    setSearchIndex(next);
-    scrollToMessage(searchMatches[searchMatches.length - 1 - next].id);
-  };
-
   const groupReactions = (msg) => {
     const groups = new Map();
     (msg.reactions || []).forEach((reaction) => {
       const current = groups.get(reaction.emoji) || { emoji: reaction.emoji, count: 0, mine: false };
       current.count += 1;
-      if (Number(reaction.userId) === Number(currentUser.id)) current.mine = true;
+      if (Number(reaction.userId) === Number(currentUser?.id)) current.mine = true;
       groups.set(reaction.emoji, current);
     });
     return [...groups.values()];
@@ -1246,7 +1215,7 @@ useEffect(() => {
     onPointerCancel: (e) => live.current.gestures(msg).onPointerCancel(e),
     onContextMenu: (e) => live.current.gestures(msg).onContextMenu(e),
   }), []);
-  const messageList = React.useMemo(() => messages.map((msg, index) => {
+  const messageList = React.useMemo(() => !currentUser?.id ? null : messages.map((msg, index) => {
           const sMeta = storyMeta(msg);
           const sGroup = storyGroups.get(String(msg.id));
           if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
@@ -1438,6 +1407,37 @@ useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [messages, storyGroups, highlightId, groupMembers, isGroup, currentUser?.id, currentUser?.username, messageStatus, seenBy, chatUser, conversationId, Boolean(calls?.startCall)]
   );
+
+  if (!currentUser?.id) {
+    return (
+      <div className="chat-page mobile-chat-page onvm-chat-refined">
+        <div className="chat-empty-state">
+          Vous devez être connecté pour accéder à la messagerie.
+        </div>
+      </div>
+    );
+  }
+
+  const title = isGroup
+    ? chatUser?.username || `Groupe #${currentGroupId}`
+    : chatUser?.username || `Utilisateur #${conversationId}`;
+
+  const pinnedMessages = messages.filter((msg) => msg.pinned && !msg.deleted);
+  const pinnedShown = pinnedMessages.length
+    ? pinnedMessages[(pinnedMessages.length - 1 - (pinIndex % pinnedMessages.length) + pinnedMessages.length) % pinnedMessages.length]
+    : null;
+
+  const searchTerm = searchQuery.trim().toLowerCase();
+  const searchMatches = searchTerm
+    ? messages.filter((msg) => !msg.deleted && plainText(msg).toLowerCase().includes(searchTerm))
+    : [];
+
+  const goToMatch = (step) => {
+    if (!searchMatches.length) return;
+    const next = (searchIndex + step + searchMatches.length) % searchMatches.length;
+    setSearchIndex(next);
+    scrollToMessage(searchMatches[searchMatches.length - 1 - next].id);
+  };
 
   return (
     <div className="chat-page mobile-chat-page onvm-chat-refined onvm-chat-v3">
