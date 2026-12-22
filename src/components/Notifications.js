@@ -13,7 +13,7 @@ const auth = () => {
 const GROUPABLE = ["like_publication", "like_comment", "react_comment", "like_story", "retweet_publication"];
 const FILTERS = [
   { id: "all", label: "Tout" },
-  { id: "mentions", label: "Mentions", types: ["mention", "reply_comment", "comment_publication", "comment_story"] },
+  { id: "mentions", label: "Mentions", types: ["mention", "reply_comment", "comment_publication", "comment_story", "photo_piece"] },
   { id: "stories", label: "Stories & moments", types: ["friend_story", "friend_moment", "like_story", "comment_story"] },
   { id: "circles", label: "Cercles", types: ["message", "group_join_request", "group_join_accepted"] },
   { id: "people", label: "Abonnés", types: ["follow", "friend_back", "referral_join"] },
@@ -34,6 +34,7 @@ function textFor(n, names) {
     case "like_comment": return `${actor} ${names?.includes(" et ") ? "ont" : "a"} aimé ton commentaire`;
     case "react_comment": return `${actor} ${names?.includes(" et ") ? "ont" : "a"} réagi ${m.emoji || ""} à ton commentaire`;
     case "reply_comment": return `${actor} t’a répondu`;
+    case "photo_piece": return `${actor} ${m.text || "a répondu avec un morceau de ta photo ✂️"}`;
     case "follow": return `${actor} a commencé à te suivre`;
     case "referral_join": return `🎉 ${actor} a rejoint ONVM grâce à toi`;
     case "group_join_request": return `🔒 ${actor} veut rejoindre ${m.group_name || "ton cercle privé"}`;

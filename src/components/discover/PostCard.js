@@ -10,6 +10,9 @@ import { readUser } from "../../utils/currentUser";
 import "./Discover.css";
 import Translatable from "../Translatable";
 import PostMedia from "./PostMedia";
+import PhotoPiece, { PieceIntro } from "../PhotoPiece";
+import { uploadChatFile } from "../../utils/chatUpload";
+import { fastImage } from "../../utils/fastMedia";
 import VerifiedBadge from "../VerifiedBadge";
 
 // Heure relative façon Threads : « 13 min », « 7 h », « 2 j »
@@ -42,6 +45,9 @@ export default function PostCard({ post, onShare }) {
   const [likes, setLikes] = useState(Number(post.likeCount) || 0);
   const [comments, setComments] = useState(post.comments || []);
   const [showComments, setShowComments] = useState(false);
+  const [piece, setPiece] = useState(null); // ✂️ morceau de photo en cours
+  const [prefill, setPrefill] = useState(null);
+  const [intro, setIntro] = useState(null);
   const [pop, setPop] = useState(false);
   const [saved, setSaved] = useState(Boolean(post.savedByMe));
   const [canDownload, setCanDownload] = useState(post.allowDownload !== false);
@@ -160,7 +166,37 @@ export default function PostCard({ post, onShare }) {
         comments={comments.length}
         onLike={toggleLike}
         onComments={() => setShowComments(true)}
+        onPiece={me?.id ? (p) => setPiece(p) : undefined}
+        onFirstImage={me?.id ? (url) => setIntro(url) : undefined}
       />
+
+      {piece && (
+        <PhotoPiece
+          src={fastImage(mediaUrl(piece.url), 1600)}
+          point={piece.point}
+          index={piece.index}
+          onClose={() => setPiece(null)}
+          onDone={async (out) => {
+            const source = post.username || "ce membre";
+            if (out.kind === "sticker") {
+              try {
+                const file = new File([out.blob], `morceau-${Date.now()}.png`, { type: "image/png" });
+                const up = await uploadChatFile(file);
+                const url = `${up.media_url}${up.media_url.includes("?") ? "&" : "?"}sticker=1`;
+                setPrefill({ gif: { id: url, url, preview: url, sticker: true }, piece: out.piece, source });
+              } catch {
+                showToast("Envoi du sticker impossible, réessaie.", "error");
+                return;
+              }
+            } else {
+              setPrefill({ file: new File([out.blob], `morceau-${Date.now()}.jpg`, { type: "image/jpeg" }), piece: out.piece, source });
+            }
+            setPiece(null);
+            setShowComments(true);
+          }}
+        />
+      )}
+      {intro && <PieceIntro src={intro} onClose={() => setIntro(null)} />}
 
       <footer>
         <button
@@ -200,7 +236,8 @@ export default function PostCard({ post, onShare }) {
         <CommentsSection
           publication={{ ...post, comments }}
           user={me}
-          onClose={() => setShowComments(false)}
+          prefill={prefill}
+          onClose={() => { setShowComments(false); setPrefill(null); }}
           onUpdated={(list) => setComments(list || [])}
         />
       )}

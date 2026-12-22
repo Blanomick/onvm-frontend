@@ -245,3 +245,13 @@ video.cx-media { width: 220px; max-height: 300px; }
 .cx-sticker { display: block; margin: 4px 0; }
 .cx-sticker img { display: block; width: 120px; height: 120px; object-fit: contain; animation: cx-pop 0.35s ease; }
 .cx-comp .xt { margin: 0 -12px 8px; border-top: 0; }
+
+/* ✂️ Morceau de photo */
+.cx-piece-src { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 5px 10px; border-radius: 99px; background: #f4f1ff; color: #5b3fe0; font-size: 12px; font-weight: 800; align-self: center; }
+.cx-piece-chip { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 5px 10px; border: 0; border-radius: 99px; background: #f4f1ff; color: #5b3fe0; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.cx-spot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.cx-spot__wrap { position: relative; max-width: 94vw; max-height: 78vh; }
+.cx-spot__wrap img { display: block; max-width: 94vw; max-height: 78vh; object-fit: contain; }
+.cx-spot__box { position: absolute; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 0 4000px rgba(0, 0, 0, .55); animation: cxSpot 1.6s ease-in-out infinite; }
+@keyframes cxSpot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.cx-spot p { margin: 0; color: #fff; font-weight: 800; }

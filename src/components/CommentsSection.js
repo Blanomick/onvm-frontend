@@ -176,7 +176,23 @@ function Avatar({ c, size = 34, onClick }) {
   );
 }
 
-function Comment({ c, reply, publicationId, flash, onLike, onReply, onHold, onProfile, onOpenMedia, onReactors }) {
+// ✂️ Montre où se trouve le morceau dans la photo d'origine
+function PieceSpot({ publication, piece, onClose }) {
+  const media = (Array.isArray(publication?.media) ? publication.media : []).filter((m) => m?.url);
+  const item = media[piece?.i || 0] || media[0];
+  if (!item) return null;
+  return (
+    <div className="cx-viewer cx-spot" onClick={onClose}>
+      <div className="cx-spot__wrap">
+        <img src={abs(item.url)} alt="" />
+        <span className="cx-spot__box" style={{ left: `${piece.x * 100}%`, top: `${piece.y * 100}%`, width: `${piece.w * 100}%`, height: `${piece.h * 100}%` }} />
+      </div>
+      <p>✂️ Le morceau vient d’ici</p>
+    </div>
+  );
+}
+
+function Comment({ c, reply, publicationId, flash, onLike, onReply, onHold, onProfile, onOpenMedia, onReactors, onOpenPiece }) {
   const [burst, setBurst] = useState(0);
   const [dx, setDx] = useState(0);
   const touch = useRef(null);
@@ -255,6 +271,9 @@ function Comment({ c, reply, publicationId, flash, onLike, onReply, onHold, onPr
           </div>
         )}
         {c.media && <Media url={c.media} onOpen={onOpenMedia} />}
+        {c.media && c.piece && onOpenPiece && (
+          <button type="button" className="cx-piece-chip" onClick={(e) => { e.stopPropagation(); onOpenPiece(c.piece); }}>✂️ Voir dans la photo</button>
+        )}
         <div className="cx-c__actions">
           <button type="button" onClick={(e) => { e.stopPropagation(); onReply(c); }}>Répondre</button>
           {reactTotal > 0 && (
@@ -284,7 +303,7 @@ function Comment({ c, reply, publicationId, flash, onLike, onReply, onHold, onPr
   );
 }
 
-export default function CommentsSection({ publication, user, onClose, onUpdated }) {
+export default function CommentsSection({ publication, user, onClose, onUpdated, prefill }) {
   const navigate = useNavigate();
   const pubId = publication?.id;
   const me = Number(user?.id) || null;
@@ -309,6 +328,17 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [gif, setGif] = useState(null);
+  // ✂️ Réponse préparée avec un morceau de la photo
+  const [piece, setPiece] = useState(null);
+  const [pieceView, setPieceView] = useState(null);
+  useEffect(() => {
+    if (!prefill) return;
+    if (prefill.file) setFile(prefill.file);
+    if (prefill.gif) setGif(prefill.gif);
+    setPiece(prefill.piece ? { ...prefill.piece, source: prefill.source } : null);
+    window.setTimeout(() => inputRef.current?.focus(), 450);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill]);
   const [gifOpen, setGifOpen] = useState(false);
   const [gifQ, setGifQ] = useState("");
   const [gifs, setGifs] = useState([]);
@@ -664,6 +694,10 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
     if (body) form.append("comment", body);
     if (replyTo) form.append("parentId", replyTo.id);
     if (gif) form.append("gifUrl", gif.url);
+    if (piece && (gif || file)) {
+      const { source, ...pos } = piece;
+      form.append("piece", JSON.stringify(pos));
+    }
     if (file) form.append("media", file);
     if (voice) {
       const ext = voice.type.includes("mp4") ? "m4a" : voice.type.includes("ogg") ? "ogg" : "webm";
@@ -671,7 +705,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
     }
     const keep = { text, replyTo, file, voice, gif };
     const keepPicked = picked;
-    setText(""); setFile(null); setVoice(null); setGif(null); setReplyTo(null); setMentions([]); setPicked([]);
+    setText(""); setFile(null); setVoice(null); setGif(null); setReplyTo(null); setMentions([]); setPicked([]); setPiece(null);
     try {
       const res = await fetch(`${API}/api/publications/${pubId}/comment`, { method: "POST", headers: authHeaders(), body: form });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message);
@@ -747,7 +781,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
             const show = expanded[c.id];
             const common = {
               publicationId: pubId, onLike: like, onReply: startReply, onHold: setHoldOn,
-              onProfile: (id) => { close(); navigate(`/profile/${id}`); }, onOpenMedia: setViewer, onReactors: openReactors,
+              onProfile: (id) => { close(); navigate(`/profile/${id}`); }, onOpenMedia: setViewer, onReactors: openReactors, onOpenPiece: (pc) => setPieceView(typeof pc === "string" ? JSON.parse(pc) : pc),
             };
             return (
               <div key={c.id} className="cx-thread">
@@ -803,7 +837,8 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
             <div className="cx-attach">
               {voice ? <VoicePlayer src={preview} /> : gif ? <img src={gif.preview || gif.url} alt="" />
                 : file?.type.startsWith("video/") ? <video src={preview} muted playsInline /> : <img src={preview} alt="" />}
-              <button type="button" onClick={() => { setFile(null); setVoice(null); setGif(null); }} aria-label="Retirer"><FiX /></button>
+              <button type="button" onClick={() => { setFile(null); setVoice(null); setGif(null); setPiece(null); }} aria-label="Retirer"><FiX /></button>
+              {piece && <span className="cx-piece-src">✂️ Morceau de la photo de {piece.source}</span>}
             </div>
           )}
           {gifOpen && (
@@ -936,6 +971,8 @@ export default function CommentsSection({ publication, user, onClose, onUpdated 
             </div>
           </div>
         )}
+
+        {pieceView && <PieceSpot publication={publication} piece={pieceView} onClose={() => setPieceView(null)} />}
 
         {viewer && (
           <div className="cx-viewer" onClick={() => setViewer("")}>

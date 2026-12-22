@@ -234,11 +234,25 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
 // - un seul média : assez grand mais sans couvrir l'écran ;
 // - plusieurs : une rangée qu'on fait défiler horizontalement ;
 // - toucher ouvre le grand écran.
-export default function PostMedia({ media, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload = true }) {
+export default function PostMedia({ media, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload = true, onPiece, onFirstImage }) {
   const items = (media || []).filter((item) => item?.url && !/audio/i.test(item.kind || item.type || ""));
   const locked = (media || []).filter((item) => item?.locked && item.kind !== "audio");
   const [open, setOpen] = useState(null);
   const [muted, setMuted] = useState(true);
+  const pressRef = useRef(null);
+  // Présentation « réponds avec un morceau de photo » : une seule fois, sur la première photo vue
+  const firstImage = (media || []).find((m) => m?.url && !/video|audio/i.test(m.kind || m.type || "") && !/\.(mp4|mov|webm)(\?|$)/i.test(m.url))?.url;
+  useEffect(() => {
+    if (!onFirstImage || !firstImage || window.__onvmPieceIntro) return undefined;
+    try { if (localStorage.getItem("onvm_piece_intro")) return undefined; } catch { return undefined; }
+    window.__onvmPieceIntro = true;
+    const t = window.setTimeout(() => {
+      try { localStorage.setItem("onvm_piece_intro", "1"); } catch { /* ignore */ }
+      onFirstImage(fastImage(mediaUrl(firstImage), 900));
+    }, 3500);
+    return () => { window.clearTimeout(t); window.__onvmPieceIntro = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstImage]);
   // Largeur réelle de la colonne : les tailles sont calculées comme Threads
   const boxRef = useRef(null);
   const [colW, setColW] = useState(0);
@@ -280,6 +294,31 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
   if (!items.length) return null;
   const single = items.length === 1;
 
+  // ✂️ Appui long sur une photo : « répondre avec un morceau »
+  const pressHandlers = (item, i) => {
+    if (!onPiece) return {};
+    return {
+      onPointerDown: (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const el = e.currentTarget.querySelector("img") || e.currentTarget;
+        const r = el.getBoundingClientRect();
+        const p = { sx: e.clientX, sy: e.clientY, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+        p.timer = window.setTimeout(() => {
+          pressRef.current = { ...p, fired: true };
+          onPiece({ index: i, url: item.url, point: { x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) } });
+        }, 450);
+        pressRef.current = p;
+      },
+      onPointerMove: (e) => {
+        const p = pressRef.current;
+        if (p && !p.fired && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 10) { window.clearTimeout(p.timer); pressRef.current = null; }
+      },
+      onPointerUp: () => { const p = pressRef.current; if (p && !p.fired) { window.clearTimeout(p.timer); pressRef.current = null; } },
+      onPointerCancel: () => { const p = pressRef.current; if (p) window.clearTimeout(p.timer); pressRef.current = null; },
+      onContextMenu: (e) => e.preventDefault(),
+    };
+  };
+
   // Géométrie Threads (mesurée sur l'appli) :
   // - un seul média : toute la largeur de la colonne, hauteur max = 1,6 × largeur
   //   (un portrait 9:16 devient donc un peu plus étroit) ;
@@ -310,7 +349,11 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
               key={`${item.url}-${i}`}
               className={`onvm-pmedia__item ${video ? "is-video" : ""} ${ratioOf(item, i) >= 1.05 ? "is-wide" : ratioOf(item, i) <= 0.95 ? "is-tall" : "is-square"}`}
               style={{ "--r": Math.min(1.9, Math.max(0.56, ratioOf(item, i))), ...(sizeOf(item, i) || {}) }}
-              onClick={() => !video && setOpen(i)}
+              onClick={() => {
+                if (pressRef.current?.fired) { pressRef.current = null; return; } // c'était un appui long
+                if (!video) setOpen(i);
+              }}
+              {...(video ? {} : pressHandlers(item, i))}
               role={video ? undefined : "button"}
               aria-label={video ? undefined : `Voir la photo ${i + 1} en grand`}
             >
