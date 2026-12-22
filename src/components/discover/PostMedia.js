@@ -335,7 +335,9 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
       return { width: Math.round(w), height: Math.round(h) };
     }
     const h = Math.round(colW * 0.76);
-    return { width: Math.round(Math.min(colW * 0.92, h * Math.min(r, 1.5))), height: h };
+    // Comme Threads : une photo très haute (9:16) est recadrée en 4:5 dans le carrousel,
+    // donc presque carrée au lieu d'une bande longue et étroite
+    return { width: Math.round(Math.min(colW * 0.92, h * Math.min(Math.max(r, 0.8), 1.5))), height: h };
   };
 
   return (
