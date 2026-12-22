@@ -13,7 +13,7 @@ export const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 // Appui long sur un message : réactions + actions
-export default function MessageActions({ message, isOwn, onClose, onReact, onReply, onForward, onCopy, onPin, onEdit, onDelete, onShareStory }) {
+export default function MessageActions({ message, isOwn, canModerate = false, canPin = true, onClose, onReact, onReply, onForward, onCopy, onPin, onEdit, onDelete, onShareStory }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function MessageActions({ message, isOwn, onClose, onReact, onRep
     { id: "forward", label: "Transférer", icon: <FiShare />, run: onForward },
     onShareStory && { id: "story", label: "Partager en story", icon: <FiAperture />, run: onShareStory },
     text && { id: "copy", label: "Copier", icon: <FiCopy />, run: onCopy },
-    { id: "pin", label: message.pinned ? "Désépingler" : "Épingler", icon: <FiMapPin />, run: onPin },
+    canPin && { id: "pin", label: message.pinned ? "Désépingler" : "Épingler", icon: <FiMapPin />, run: onPin },
     canEdit && { id: "edit", label: "Modifier", hint: "15 min", icon: <FiEdit2 />, run: onEdit },
   ].filter(Boolean);
 
@@ -74,14 +74,14 @@ export default function MessageActions({ message, isOwn, onClose, onReact, onRep
                 {action.icon}
               </button>
             ))}
-            {isOwn && (
+            {(isOwn || canModerate) && (
               <button
                 type="button"
                 role="menuitem"
                 className="is-danger"
                 onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}
               >
-                <span>{confirmDelete ? "Confirmer : supprimer pour tous" : "Supprimer pour tous"}</span>
+                <span>{confirmDelete ? "Confirmer : supprimer pour tous" : isOwn ? "Supprimer pour tous" : "🛡️ Supprimer (admin)"}</span>
                 <FiTrash2 />
               </button>
             )}

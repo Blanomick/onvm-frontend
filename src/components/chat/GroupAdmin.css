@@ -1,0 +1,44 @@
+.ga-sheet { position: fixed; inset: 0; z-index: 3200; display: flex; align-items: flex-end; background: rgba(15, 10, 30, .4); animation: gaFade .2s ease both; }
+.ga-sheet.is-closing { animation: gaFade .2s ease reverse both; }
+.ga-sheet.is-closing .ga-sheet__panel { animation: gaDown .2s ease-in both; }
+@keyframes gaFade { from { opacity: 0; } }
+@keyframes gaDown { to { transform: translateY(100%); } }
+.ga-sheet__panel { width: 100%; padding: 10px 14px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; background: #fff; box-shadow: 0 -20px 50px rgba(0, 0, 0, .25); animation: gaUp .42s cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes gaUp { from { transform: translateY(100%); } }
+.ga-sheet__grab { width: 42px; height: 5px; margin: 0 auto 12px; border-radius: 9px; background: #dadae0; }
+.ga-sheet__who { display: flex; align-items: center; gap: 12px; margin: 0 6px 8px; }
+.ga-sheet__who b { display: block; font-size: 17px; }
+.ga-sheet__who small { color: #8a8a93; font-size: 12.5px; }
+.ga-act { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: #111; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; animation: gaRow .35s ease both; }
+.ga-act:active { background: #f3f2f7; }
+.ga-act span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: #f3f2f7; }
+.ga-act.is-red { color: #e0245e; }
+.ga-act.is-red span { background: #ffeff3; }
+@keyframes gaRow { from { opacity: 0; transform: translateY(8px); } }
+.ga-durs { display: flex; gap: 6px; margin: 0 0 6px 58px; }
+.ga-durs button { padding: 8px 14px; border: 0; border-radius: 99px; background: #0a0a0b; color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; animation: gaRow .3s ease both; }
+.ga-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; vertical-align: middle; }
+.ga-badge.is-admin { background: #fff3d6; color: #b66a00; }
+.ga-badge.is-mod { background: #e6f4ff; color: #1769c2; }
+.ga-badge.is-muted { background: #f0f0f3; color: #6b6b75; }
+.ga-settings { margin: 6px 0 4px; }
+.ga-sec { padding: 14px 18px 6px; font-size: 12px; font-weight: 800; letter-spacing: .4px; color: #8a8a93; }
+.ga-grp { margin: 0 14px; overflow: hidden; border-radius: 20px; background: #f6f5fa; }
+.ga-rw { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid #eae9f0; background: transparent; color: #111; font: inherit; font-size: 14.5px; text-align: left; box-sizing: border-box; }
+.ga-rw:last-child { border-bottom: 0; }
+.ga-rw.is-btn { cursor: pointer; }
+.ga-rw > span:not(.ga-e):not(.ga-chev) { flex: 1; min-width: 0; font-weight: 600; }
+.ga-rw small { display: block; margin-top: 1px; color: #8a8a93; font-size: 12px; font-weight: 500; }
+.ga-e { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: #fff; }
+.ga-chev { color: #b0b0b8; }
+.ga-tg { position: relative; flex-shrink: 0; width: 48px; height: 28px; padding: 0; border: 0; border-radius: 99px; background: #d9d9e0; cursor: pointer; transition: background .25s; }
+.ga-tg i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .15); transition: transform .3s cubic-bezier(.2, 1.4, .4, 1); }
+.ga-tg.is-on { background: #7c5cff; }
+.ga-tg.is-on i { transform: translateX(20px); }
+.ga-edit { padding: 4px 14px 14px; border-bottom: 1px solid #eae9f0; }
+.ga-edit textarea, .ga-edit input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #e3e1ec; border-radius: 12px; outline: 0; background: #fff; font: inherit; font-size: 14px; resize: vertical; }
+.ga-edit textarea:focus, .ga-edit input:focus { border-color: #7c5cff; box-shadow: 0 0 0 4px rgba(124, 92, 255, .14); }
+.ga-edit small { display: block; margin: 6px 0; color: #8a8a93; font-size: 12px; }
+.ga-edit button { height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: #7c5cff; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.ga-unban { height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: #fff; color: #5b3fe0; font: inherit; font-weight: 800; cursor: pointer; }
+.ga-note { margin: 10px 18px 0; color: #8a8a93; font-size: 12.5px; }

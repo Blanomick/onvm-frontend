@@ -5,6 +5,7 @@ import {
   FiFileText, FiLink, FiImage, FiUsers, FiPlay, FiMapPin, FiMic,
 } from "react-icons/fi";
 import ProfileAvatar from "../ProfileAvatar";
+import { MemberSheet, AdminSettings } from "./GroupAdmin";
 import { absUrl, guessKind } from "./MessageBody";
 import { uploadChatFile, formatSize, downloadFile } from "../../utils/chatUpload";
 import { showToast } from "../../utils/toast";
@@ -34,6 +35,9 @@ export default function ChatInfo({
   const [busy, setBusy] = useState(false);
   const photoRef = useRef(null);
 
+  const [reloadKey, setReloadKey] = useState(0);
+  const [sheetFor, setSheetFor] = useState(null);
+  const reloadGroup = () => setReloadKey((k) => k + 1);
   useEffect(() => {
     if (!isGroup) return;
     fetch(`${API}/api/groups/${groupId}/info?userId=${currentUser.id}`, { headers: authHeaders() })
@@ -41,11 +45,13 @@ export default function ChatInfo({
       .then((data) => {
         if (!data) return;
         setGroup(data);
-        setName(data.name || "");
-        setDescription(data.description || "");
+        if (!reloadKey) {
+          setName(data.name || "");
+          setDescription(data.description || "");
+        }
       })
       .catch(() => undefined);
-  }, [isGroup, groupId, currentUser.id]);
+  }, [isGroup, groupId, currentUser.id, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const query = isGroup ? `group_id=${groupId}` : `conversation_id=${conversationId}`;
@@ -56,6 +62,7 @@ export default function ChatInfo({
   }, [isGroup, groupId, conversationId, currentUser.id]);
 
   const isAdmin = group?.myRole === "admin";
+  const isMod = group?.myRole === "mod";
 
   const library = useMemo(() => {
     const media = [];
@@ -300,6 +307,19 @@ export default function ChatInfo({
         </section>
       )}
 
+      {isGroup && group && isAdmin && <AdminSettings group={group} onChanged={reloadGroup} />}
+
+      {sheetFor && (
+        <MemberSheet
+          groupId={groupId}
+          member={sheetFor}
+          myRole={group?.myRole}
+          onClose={() => setSheetFor(null)}
+          onChanged={reloadGroup}
+          onRemove={(m) => removeMember(m)}
+        />
+      )}
+
       {isGroup && group && (!group.is_private || isAdmin) && (
         <CircleInvite groupId={groupId} groupName={group.name} isAdmin={isAdmin} currentUser={currentUser} />
       )}
@@ -322,12 +342,16 @@ export default function ChatInfo({
                   <ProfileAvatar src={member.profilePicture} name={member.username} size={44} />
                   <span>
                     <strong>{Number(member.id) === Number(currentUser.id) ? "Toi" : member.username}</strong>
-                    {member.role === "admin" && <small>Admin</small>}
+                    <small>
+                      {member.role === "admin" && <span className="ga-badge is-admin">👑 Admin</span>}
+                      {member.role === "mod" && <span className="ga-badge is-mod">🛡️ Modo</span>}
+                      {member.muted_until && new Date(member.muted_until) > new Date() && <span className="ga-badge is-muted">🔇 sourdine</span>}
+                    </small>
                   </span>
                 </button>
-                {isAdmin && Number(member.id) !== Number(currentUser.id) && member.role !== "admin" && (
-                  <button type="button" className="onvm-chatinfo__remove" aria-label={`Retirer ${member.username}`} onClick={() => removeMember(member)}>
-                    <FiX />
+                {(isAdmin || (isMod && member.role === "member")) && Number(member.id) !== Number(currentUser.id) && Number(member.id) !== Number(group?.created_by) && (
+                  <button type="button" className="onvm-chatinfo__remove" aria-label={`Gérer ${member.username}`} onClick={() => setSheetFor(member)}>
+                    ⋯
                   </button>
                 )}
               </li>

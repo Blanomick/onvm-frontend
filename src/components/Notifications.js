@@ -15,7 +15,7 @@ const FILTERS = [
   { id: "all", label: "Tout" },
   { id: "mentions", label: "Mentions", types: ["mention", "reply_comment", "comment_publication", "comment_story", "photo_piece"] },
   { id: "stories", label: "Stories & moments", types: ["friend_story", "friend_moment", "like_story", "comment_story"] },
-  { id: "circles", label: "Cercles", types: ["message", "group_join_request", "group_join_accepted"] },
+  { id: "circles", label: "Cercles", types: ["message", "group_join_request", "group_join_accepted", "group_role"] },
   { id: "people", label: "Abonnés", types: ["follow", "friend_back", "referral_join"] },
 ];
 
@@ -38,6 +38,7 @@ function textFor(n, names) {
     case "follow": return `${actor} a commencé à te suivre`;
     case "referral_join": return `🎉 ${actor} a rejoint ONVM grâce à toi`;
     case "group_join_request": return `🔒 ${actor} veut rejoindre ${m.group_name || "ton cercle privé"}`;
+    case "group_role": return m.role === "admin" ? `👑 ${actor} t’a nommé(e) admin de ${m.group_name || "son cercle"}` : `🛡️ ${actor} t’a nommé(e) modérateur de ${m.group_name || "son cercle"}`;
     case "group_join_accepted": return `✅ Tu fais maintenant partie de ${m.group_name || "ce cercle"}`;
     case "scheduled_failed": return `⏰ Ton envoi programmé n’a pas pu partir`;
     case "friend_story":

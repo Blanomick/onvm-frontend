@@ -570,7 +570,10 @@ useEffect(() => {
       body: formData,
     });
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.error || "Le message n’a pas pu être envoyé.");
+    if (!response.ok) {
+      if (data?.muted_until || data?.announce || data?.needs_rules) loadGroupMeta();
+      throw new Error(data?.error || "Le message n’a pas pu être envoyé.");
+    }
     if (data?.id == null) throw new Error("Le serveur n’a pas confirmé le message.");
 
     const savedMessage = normalizeMessage({ ...data, sender_id: data.sender_id ?? data.user_id });
@@ -927,16 +930,40 @@ useEffect(() => {
 
   // Partager un média du groupe en story : « publié par le groupe & moi »
   // 🔒 Cercle privé : rien ne sort du cercle (pas de partage en story)
-  const [groupPrivate, setGroupPrivate] = useState(false);
-  useEffect(() => {
-    setGroupPrivate(false);
-    if (!isGroup || !currentGroupId) return;
+  // 👑 Infos du cercle : privé, mode annonce, sourdine, règles à accepter
+  const [groupMeta, setGroupMeta] = useState(null);
+  const loadGroupMeta = useCallback(() => {
+    if (!isGroup || !currentGroupId) { setGroupMeta(null); return; }
     const token = localStorage.getItem("token");
     fetch(`${apiUrl}/api/groups/${currentGroupId}/info`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       .then((r) => (r.ok ? r.json() : null))
-      .then((g) => setGroupPrivate(Boolean(g?.is_private)))
+      .then((g) => g && setGroupMeta(g))
       .catch(() => {});
   }, [isGroup, currentGroupId]);
+  useEffect(() => { setGroupMeta(null); loadGroupMeta(); }, [loadGroupMeta]);
+  useEffect(() => {
+    if (!isGroup) return undefined;
+    const onSettings = ({ groupId } = {}) => { if (String(groupId) === String(currentGroupId)) loadGroupMeta(); };
+    socket.on("group:settings", onSettings);
+    return () => socket.off("group:settings", onSettings);
+  }, [isGroup, currentGroupId, loadGroupMeta]);
+  // la sourdine se termine toute seule
+  const mutedUntil = groupMeta?.me?.mutedUntil ? new Date(groupMeta.me.mutedUntil) : null;
+  useEffect(() => {
+    if (!mutedUntil) return undefined;
+    const left = mutedUntil.getTime() - Date.now();
+    if (left <= 0) { loadGroupMeta(); return undefined; }
+    const t = window.setTimeout(loadGroupMeta, Math.min(left + 1000, 2147483647));
+    return () => window.clearTimeout(t);
+  }, [groupMeta?.me?.mutedUntil, loadGroupMeta]); // eslint-disable-line react-hooks/exhaustive-deps
+  const groupPrivate = Boolean(groupMeta?.is_private);
+  const myGroupRole = groupMeta?.me?.role || null;
+  const isStaffHere = isGroup && (myGroupRole === "admin" || myGroupRole === "mod");
+  const acceptRules = async () => {
+    const token = localStorage.getItem("token");
+    await fetch(`${apiUrl}/api/group-admin/${currentGroupId}/accept-rules`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => null);
+    loadGroupMeta();
+  };
 
   const canShareToStory = (msg) => !groupPrivate &&
     isGroup && !msg?.deleted && (msg?.media || (msg?.type === "voice" && msg?.voice_url) || ["text", "poll"].includes(msg?.type || "text"));
@@ -1324,7 +1351,7 @@ useEffect(() => {
     </button>
   )}
 
-  {msg.deleted && <span className="onvm-msg-deleted">Message supprimé</span>}
+  {msg.deleted && <span className={`onvm-msg-deleted ${msg.deleted_by_admin ? "is-admin" : ""}`}>{msg.deleted_by_admin ? "🚫 Message supprimé par un admin" : "Message supprimé"}</span>}
 
   {sGroup && !msg.deleted && (
     <StoryReactionCard
@@ -1800,6 +1827,8 @@ useEffect(() => {
       })),
     }}
     isOwn={Number(actionFor.sender_id) === Number(currentUser.id)}
+    canModerate={isStaffHere && Number(actionFor.sender_id) !== Number(currentUser.id)}
+    canPin={!isGroup || isStaffHere}
     onClose={() => setActionFor(null)}
     onReact={(emoji) => react(actionFor, emoji)}
     onReply={() => startReply(actionFor)}
@@ -1828,6 +1857,21 @@ useEffect(() => {
 <input ref={docRef} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 <input ref={audioRef} type="file" accept="audio/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 
+{isGroup && groupMeta && groupMeta.me && !groupMeta.me.canPost && !groupMeta.me.needsRules ? (
+  <footer className="onvm-chat-locked">
+    {groupMeta.me.mutedUntil ? (
+      <>
+        <MuteRing until={groupMeta.me.mutedUntil} />
+        <span><b>Tu es en sourdine</b> jusqu’à {new Date(groupMeta.me.mutedUntil).toLocaleString("fr-FR", { weekday: new Date(groupMeta.me.mutedUntil) - Date.now() > 86400000 ? "short" : undefined, hour: "2-digit", minute: "2-digit" })}. Tu peux lire et réagir, pas écrire.</span>
+      </>
+    ) : (
+      <>
+        <span className="onvm-chat-locked__ic">📣</span>
+        <span><b>Seuls les admins peuvent écrire.</b> Tu peux réagir aux messages ❤️</span>
+      </>
+    )}
+  </footer>
+) : (
 <footer className="mobile-chat-input-bar onvm-composer">
         {mentionQuery !== null && (mentionOptions.length > 0 || "tous".startsWith(mentionQuery)) && (
           <div className="onvm-mention-list" role="listbox" aria-label="Mentionner">
@@ -1938,6 +1982,10 @@ useEffect(() => {
           />
         )}
       </footer>
+)}
+{isGroup && groupMeta?.me?.needsRules && (
+  <RulesSheet name={groupMeta.name} rules={groupMeta.rules || []} onAccept={acceptRules} />
+)}
 
       {inviteOpen && (
         <div className="onvm-sheet__backdrop" onClick={() => setInviteOpen(false)} role="presentation">
@@ -1988,3 +2036,38 @@ useEffect(() => {
 };
 
 export default Chat;
+
+// ⏳ Petit cercle qui montre le temps de sourdine restant
+function MuteRing({ until }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t); }, []);
+  const end = new Date(until).getTime();
+  const total = Math.max(60000, end - (end - 3600000 > now ? now : end - 3600000));
+  const left = Math.max(0, end - now);
+  const pct = Math.round(100 - Math.min(100, (left / total) * 100));
+  return (
+    <span className="onvm-mute-ring" style={{ background: `conic-gradient(#7c5cff 0 ${pct}%, #ece9f6 ${pct}% 100%)` }}>
+      <span>🔇</span>
+    </span>
+  );
+}
+
+// 📜 Règles du cercle à accepter avant d'écrire
+function RulesSheet({ name, rules, onAccept }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="onvm-rules">
+      <div className="onvm-rules__sheet" role="dialog" aria-label="Règles du cercle">
+        <div className="onvm-rules__grab" />
+        <h3>📜 Les règles {name ? `de ${name}` : "du cercle"}</h3>
+        <p>Avant d’écrire, lis et accepte ces règles :</p>
+        <ol>
+          {rules.map((r, i) => <li key={i} style={{ animationDelay: `${0.1 + i * 0.08}s` }}><i>{i + 1}</i>{r}</li>)}
+        </ol>
+        <button type="button" disabled={busy} onClick={async () => { setBusy(true); await onAccept(); setBusy(false); }}>
+          {busy ? "…" : "J’accepte et je rejoins"}
+        </button>
+      </div>
+    </div>
+  );
+}
