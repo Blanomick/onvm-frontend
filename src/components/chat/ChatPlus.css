@@ -1776,3 +1776,9 @@ html.onvm-chat-lock .mobile-chat-messages { overflow-anchor: none; overscroll-be
 .onvm-rules button { position: relative; overflow: hidden; width: 100%; height: 54px; margin-top: 14px; border: 0; border-radius: 18px; background: linear-gradient(135deg, #8a6bff, #6a48f0); color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
 .onvm-rules button::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .4), transparent); animation: onvmRulesShine 2.8s ease-in-out infinite; }
 @keyframes onvmRulesShine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
+
+/* Messages du cercle, au centre */
+.onvm-sysmsg { display: flex; justify-content: center; margin: 10px 16px; text-align: center; }
+.onvm-sysmsg > span { max-width: 88%; padding: 6px 12px; border-radius: 14px; background: rgba(120, 110, 150, .1); color: #6b6b75; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.onvm-sysmsg.is-welcome > span { padding: 14px 18px; border-radius: 20px; background: linear-gradient(140deg, #efe9ff, #ffe9f3); color: #17171b; font-size: 14.5px; animation: onvmLockIn .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+.onvm-sysmsg small { display: block; margin-top: 4px; color: #8a8a93; font-size: 11.5px; }

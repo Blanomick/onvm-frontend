@@ -128,7 +128,7 @@ export function AdminSettings({ group, onChanged }) {
             <button type="button" onClick={() => save({ rules: rules.split("\n").map((r) => r.trim()).filter(Boolean) }, "📜 Règles enregistrées").then(() => setOpen(""))}>Enregistrer les règles</button>
           </div>
         )}
-        <div className="ga-rw"><span className="ga-e">👋</span><span>Message de bienvenue<small>Envoyé tout seul quand quelqu’un rejoint</small></span>
+        <div className="ga-rw"><span className="ga-e">👋</span><span>Message de bienvenue<small>Vu seulement par la personne qui rejoint</small></span>
           <Toggle on={group.welcome_enabled} onClick={() => save({ welcome_enabled: !group.welcome_enabled, welcome_text: welcomeText })} /></div>
         {group.welcome_enabled && (
           <div className="ga-edit">

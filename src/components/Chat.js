@@ -1252,6 +1252,23 @@ useEffect(() => {
           if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
           const isOwn = Number(msg.sender_id) === Number(currentUser.id);
 
+          // Message du cercle (bienvenue, sourdine, mode annonce) : au centre, pas dans une bulle
+          if (msg.metadata?.kind === "system" && !msg.deleted) {
+            const day = dayLabel(msg.created_at);
+            const showDay = day && day !== dayLabel(messages[index - 1]?.created_at);
+            return (
+              <React.Fragment key={msg.id}>
+                {showDay && <div className="onvm-day-sep"><span>{day}</span></div>}
+                <div className={`onvm-sysmsg ${msg.metadata.welcome ? "is-welcome" : ""}`}>
+                  <span>
+                    {msg.content}
+                    {msg.metadata.welcome && <small>Toi seul(e) vois ce message</small>}
+                  </span>
+                </div>
+              </React.Fragment>
+            );
+          }
+
           // Appel : petite ligne centrée (manqué en rouge) + bouton Rappeler
           if (msg.type === "call") {
             let cm = msg.metadata;
@@ -1299,6 +1316,7 @@ useEffect(() => {
           const sameAuthorAsPrevious =
             index > 0 &&
             !showDay &&
+            messages[index - 1].metadata?.kind !== "system" &&
             String(messages[index - 1].sender_id) === String(msg.sender_id);
           const hasHtmlMedia =
             msg.content?.includes('<img') ||
