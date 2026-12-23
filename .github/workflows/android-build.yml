@@ -316,6 +316,7 @@ jobs:
           import java.io.InputStream;
           import java.io.OutputStream;
           import org.json.JSONObject;
+          import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
@@ -326,6 +327,7 @@ jobs:
                   handleShare(getIntent());
                   handleOpen(getIntent());
                   setupDownloads();
+                  setupBack();
                   // Prévient l'appli web que ce téléphone gère la sonnerie d'appel native
                   runJs("try{localStorage.setItem('onvm_native_calls','1');window.dispatchEvent(new Event('onvm:native'));}catch(e){}", 0);
               }
@@ -336,6 +338,27 @@ jobs:
                   setIntent(intent);
                   handleShare(intent);
                   handleOpen(intent);
+              }
+
+              // Bouton retour du téléphone : l'appli web ferme la fenêtre ouverte ou
+              // revient en arrière. Elle répond « exit » pour passer en arrière-plan.
+              private void setupBack() {
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          final WebView web = getBridge() == null ? null : getBridge().getWebView();
+                          if (web == null) {
+                              moveTaskToBack(true);
+                              return;
+                          }
+                          web.evaluateJavascript("(function(){try{return window.onvmBack?window.onvmBack():'none'}catch(e){return 'none'}})()", (answer) -> {
+                              if (answer != null && answer.contains("ok")) return;
+                              boolean leave = answer != null && answer.contains("exit");
+                              if (!leave && web.canGoBack()) web.goBack();
+                              else moveTaskToBack(true);
+                          });
+                      }
+                  });
               }
 
               // Téléchargements : documents, photos, vidéos reçus → dossier Téléchargements

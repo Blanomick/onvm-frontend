@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { deletePublication } from "../utils/postRemoval";
@@ -8,6 +9,7 @@ import "./DeletePost.css";
 export default function DeletePost({ postId, userId, onLeaving, className = "" }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  useBackClose(() => { if (!busy) setAsking(false); }, asking);
   const [pop, setPop] = useState(false);
 
   const open = (event) => {

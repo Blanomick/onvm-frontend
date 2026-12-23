@@ -1,5 +1,6 @@
 // Rappel « Active tes notifications » : vérifie si elles sont autorisées
 // (au démarrage et à chaque retour dans l'appli) et le rappelle gentiment.
+import { useBackClose } from "../utils/backButton";
 import React, { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -53,6 +54,7 @@ export default function NotifReminder({ user }) {
   const [status, setStatus] = useState(null);
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState(false);
+  useBackClose(() => setOpen(false), open);
   const [busy, setBusy] = useState(false);
 
   const check = useCallback(async (force = false) => {

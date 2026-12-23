@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { COUNTRIES, POPULAR, byIso, flagOf, guessCountry, nationalDigits, formatNational, isComplete, toE164 } from "../utils/countries";
@@ -64,6 +65,7 @@ export default function PhoneField({ id = "onvm-phone", label = "Numéro de tél
 }
 
 function CountrySheet({ current, onPick, onClose }) {
+  useBackClose(() => onClose?.());
   const [q, setQ] = useState("");
   const [closing, setClosing] = useState(false);
   const inputRef = useRef(null);

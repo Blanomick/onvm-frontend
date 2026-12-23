@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useRef, useState } from "react";
 import { FiSearch, FiMusic, FiUpload, FiPlay, FiPause } from "react-icons/fi";
 import { musicApi, playMusic, stopMusic, onMusicChange, playingKey, rememberPreview } from "./music";
@@ -20,6 +21,7 @@ export function Cover({ music, size = 50 }) {
 }
 
 export default function MusicSheet({ onPick, onClose }) {
+  useBackClose(() => onClose?.());
   const [tab, setTab] = useState("trending");
   const [query, setQuery] = useState("");
   const [list, setList] = useState(null);

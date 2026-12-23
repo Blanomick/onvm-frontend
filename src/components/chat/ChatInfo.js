@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -25,6 +26,7 @@ function authHeaders(json) {
 export default function ChatInfo({
   isGroup, groupId, conversationId, chatUser, currentUser, onClose, onGroupUpdated, onOpenMedia, onSearch,
 }) {
+  useBackClose(() => onClose?.());
   const navigate = useNavigate();
   const [group, setGroup] = useState(null);
   const [items, setItems] = useState(null);

@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useState } from "react";
 import { FiSearch, FiSend, FiX } from "react-icons/fi";
 import "./ChatExtras.css";
@@ -11,6 +12,7 @@ function avatar(url) {
 
 // Choisir où transférer un message
 export default function ForwardSheet({ userId, onPick, onClose }) {
+  useBackClose(() => onClose?.());
   const [items, setItems] = useState(null);
   const [query, setQuery] = useState("");
   const [sent, setSent] = useState({});

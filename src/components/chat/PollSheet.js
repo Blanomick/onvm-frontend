@@ -1,7 +1,9 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useState } from "react";
 import { FiPlus, FiX } from "react-icons/fi";
 
 export default function PollSheet({ onSend, onClose }) {
+  useBackClose(() => onClose?.());
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
   const [multiple, setMultiple] = useState(false);

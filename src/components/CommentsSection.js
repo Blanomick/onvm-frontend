@@ -1,6 +1,7 @@
 // ONVM — section commentaires nouvelle génération.
 // Feuille plein écran, tri Top / Récents / Amis / Créateur, réactions,
 // appui long, double tap, glisser pour répondre, direct, vocaux, GIF.
+import { useBackClose } from "../utils/backButton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -178,6 +179,7 @@ function Avatar({ c, size = 34, onClick }) {
 
 // ✂️ Montre où se trouve le morceau dans la photo d'origine
 function PieceSpot({ publication, piece, onClose }) {
+  useBackClose(() => onClose?.());
   const media = (Array.isArray(publication?.media) ? publication.media : []).filter((m) => m?.url);
   const item = media[piece?.i || 0] || media[0];
   if (!item) return null;
@@ -304,6 +306,7 @@ function Comment({ c, reply, publicationId, flash, onLike, onReply, onHold, onPr
 }
 
 export default function CommentsSection({ publication, user, onClose, onUpdated, prefill }) {
+  useBackClose(() => onClose?.());
   const navigate = useNavigate();
   const pubId = publication?.id;
   const me = Number(user?.id) || null;
@@ -345,6 +348,9 @@ export default function CommentsSection({ publication, user, onClose, onUpdated,
   const [mentions, setMentions] = useState([]);
   const [recording, setRecording] = useState(false);
   const [recSecs, setRecSecs] = useState(0);
+  useBackClose(() => setHoldOn(null), Boolean(holdOn));
+  useBackClose(() => setReactorsOf(null), Boolean(reactorsOf));
+  useBackClose(() => setViewer(""), Boolean(viewer));
   const [voice, setVoice] = useState(null);
   const [sending, setSending] = useState(false);
   const [kb, setKb] = useState(0);

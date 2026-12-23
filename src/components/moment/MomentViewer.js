@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiX, FiSend, FiZap } from "react-icons/fi";
@@ -29,6 +30,7 @@ function ago(value) {
 
 // Moments en plein écran, façon stories
 export default function MomentViewer({ posts, startIndex = 0, prompt, currentUser, onClose, onReact }) {
+  useBackClose(() => onClose?.());
   const [index, setIndex] = useState(startIndex);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);

@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React from "react";
 import { FiImage, FiCamera, FiFileText, FiBarChart2, FiMapPin, FiMusic } from "react-icons/fi";
 
@@ -11,6 +12,7 @@ const ITEMS = [
 ];
 
 export default function AttachSheet({ onPick, onClose }) {
+  useBackClose(() => onClose?.());
   return (
     <div className="onvm-sheet__backdrop" onClick={onClose} role="presentation">
       <div className="onvm-sheet onvm-attach" role="dialog" aria-label="Joindre" onClick={(e) => e.stopPropagation()}>

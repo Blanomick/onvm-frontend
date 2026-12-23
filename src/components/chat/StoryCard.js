@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import StoryPlayer from "../story/StoryPlayer";
@@ -56,6 +57,7 @@ function useCard(meta) {
 }
 
 function Player({ card, currentUser, onClose }) {
+  useBackClose(() => onClose?.());
   const s = card.story;
   return createPortal(
     <StoryPlayer

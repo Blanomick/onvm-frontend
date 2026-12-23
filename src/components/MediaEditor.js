@@ -1,6 +1,7 @@
 // Retoucher une photo ou une vidéo avant l'envoi — plein écran, façon WhatsApp,
 // avec en plus : flouter une zone, surligneur, rectangle, textes et stickers
 // qu'on déplace / agrandit / fait tourner avec deux doigts.
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EMOJIS } from "../utils/stickers";
@@ -654,6 +655,7 @@ function ImagePanel({ file, onCancel, onDone, withCaption, captionInit }) {
 }
 
 export default function MediaEditor({ file, edits, onCancel, onDone, caption, withCaption = false }) {
+  useBackClose(onCancel);
   const isVideo = /^video\//.test(file?.type || "");
   if (!file) return null;
   return createPortal(

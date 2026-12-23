@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiX, FiRefreshCw, FiImage, FiChevronLeft, FiArrowRight, FiCheck, FiUsers, FiStar, FiCircle, FiMusic, FiSmile, FiMaximize, FiMinimize } from "react-icons/fi";
@@ -261,6 +262,7 @@ function TextTool({ initial, onDone, onCancel }) {
 }
 
 function StickerSheet({ onAdd, onClose }) {
+  useBackClose(() => onClose?.());
   const user = readUser();
   const [ask, setAsk] = useState(null); // { kind, value }
   const [ix, setIx] = useState(null); // { kind, text, a, b, emoji }
@@ -401,6 +403,7 @@ function StickerSheet({ onAdd, onClose }) {
 }
 
 function AudienceSheet({ initial, onSend, onClose, busy, progress }) {
+  useBackClose(() => onClose?.());
   const [data, setData] = useState(null);
   const [choice, setChoice] = useState(initial || "followers");
   const [circleId, setCircleId] = useState(null);
@@ -569,6 +572,8 @@ export default function CreateStory() {
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [retouch, setRetouch] = useState(false);
+  useBackClose(() => { if (!busy) { stopMusic(); setMusic(null); setStory(null); } }, Boolean(story));
+  useBackClose(() => setEditingText(null), Boolean(editingText));
   const publish = async (choice, circleId, scheduleAt) => {
     const when = scheduleAt instanceof Date ? scheduleAt : null;
     if (!user?.id || busy) return;

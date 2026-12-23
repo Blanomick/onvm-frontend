@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { loadImage, cropToBlob, cutoutSticker, warmUpCutout } from "../utils/pieceCut";
@@ -9,6 +10,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // ✂️ Appui long sur une photo : un cadre se pose sur le détail touché.
 // onDone({ kind: "crop" | "sticker", blob, piece })
 export default function PhotoPiece({ src, point, index = 0, onClose, onDone }) {
+  useBackClose(() => onClose?.());
   const [img, setImg] = useState(null);
   const [failed, setFailed] = useState(false);
   const [box, setBox] = useState(null); // zone affichée de l'image (px)
@@ -202,6 +204,7 @@ export default function PhotoPiece({ src, point, index = 0, onClose, onDone }) {
 
 // Présentation, une seule fois
 export function PieceIntro({ src, onClose }) {
+  useBackClose(() => onClose?.());
   return createPortal(
     <div className="pp-intro" onClick={onClose}>
       <div className="pp-intro__card" onClick={(e) => e.stopPropagation()}>

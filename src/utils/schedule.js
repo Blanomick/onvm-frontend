@@ -1,4 +1,5 @@
 // Envois programmés : choisir l'heure, puis le serveur envoie tout seul.
+import { useBackClose } from "./backButton";
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import "./schedule.css";
@@ -69,6 +70,7 @@ function at(hours, minutes = 0, addDays = 0) {
 
 // Feuille « Programmer l'envoi »
 export function ScheduleSheet({ title = "Programmer l’envoi", what = "le message", onClose, onConfirm }) {
+  useBackClose(() => onClose?.());
   const presets = useMemo(() => {
     const now = new Date();
     const list = [["Dans 1 heure", new Date(now.getTime() + 3600 * 1000)]];

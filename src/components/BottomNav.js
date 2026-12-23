@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
@@ -116,6 +117,7 @@ try {
   }, [userId, pathname]);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  useBackClose(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 

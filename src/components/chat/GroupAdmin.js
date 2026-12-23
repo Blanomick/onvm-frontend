@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import ProfileAvatar from "../ProfileAvatar";
@@ -20,6 +21,7 @@ export const ROLE_BADGE = { admin: "👑 Admin", mod: "🛡️ Modo" };
 
 // Menu d'un membre (selon mon rôle)
 export function MemberSheet({ groupId, member, myRole, onClose, onChanged, onRemove }) {
+  useBackClose(() => onClose?.());
   const [muteOpen, setMuteOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const close = () => { setClosing(true); window.setTimeout(onClose, 200); };

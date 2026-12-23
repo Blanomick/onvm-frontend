@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useState } from "react";
 import {
   FiCopy,
@@ -14,6 +15,7 @@ const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 // Appui long sur un message : réactions + actions
 export default function MessageActions({ message, isOwn, canModerate = false, canPin = true, onClose, onReact, onReply, onForward, onCopy, onPin, onEdit, onDelete, onShareStory }) {
+  useBackClose(() => onClose?.());
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {

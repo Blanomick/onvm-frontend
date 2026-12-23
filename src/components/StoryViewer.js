@@ -1,4 +1,5 @@
  import React, { useCallback, useEffect, useState } from 'react';
+import { useBackClose } from "../utils/backButton";
 import axios from 'axios';
 import { FaChevronLeft, FaChevronRight, FaTimes } from 'react-icons/fa';
 import './StoryViewer.css';
@@ -12,6 +13,7 @@ const resolveMediaUrl = (url) => {
 };
 
 const StoryViewer = ({ stories = [], currentIndex, onClose }) => {
+  useBackClose(() => onClose?.());
  
  const [groupIndex, setGroupIndex] = useState(currentIndex);
   const [storyIndex, setStoryIndex] = useState(0);

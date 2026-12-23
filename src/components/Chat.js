@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useState, useRef, useCallback, useLayoutEffect } from 'react';
 import io from 'socket.io-client';
 import {
@@ -721,6 +722,9 @@ useEffect(() => {
 
   // 😊 Emojis, GIF et stickers
   const [trayOpen, setTrayOpen] = useState(false);
+  useBackClose(() => { setSearchOpen(false); setSearchQuery(""); }, searchOpen);
+  useBackClose(() => setInviteOpen(false), Boolean(inviteOpen));
+  useBackClose(() => setViewer(null), Boolean(viewer));
   const sendExpression = async (fields) => {
     try {
       await postMessage(fields);

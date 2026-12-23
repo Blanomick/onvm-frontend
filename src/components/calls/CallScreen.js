@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FiPhone,
@@ -60,6 +61,7 @@ export default function CallScreen({
   actions,
   MediaView,
 }) {
+  useBackClose(() => "exit");
   const dialogRef = useRef(null);
   const [seconds, setSeconds] = useState(0);
   const [soundMuted, setSoundMuted] = useState(false);

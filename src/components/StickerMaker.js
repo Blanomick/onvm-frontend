@@ -1,5 +1,6 @@
 // Créer un sticker : photo → détourer au doigt, rond ou carré, texte,
 // contour blanc automatique → PNG transparent dans « Mes stickers ».
+import { useBackClose } from "../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createSticker } from "../utils/stickers";
@@ -8,6 +9,7 @@ import "./StickerMaker.css";
 const VIEW = 300;
 
 export default function StickerMaker({ file, onClose, onCreated }) {
+  useBackClose(() => onClose?.());
   const canvasRef = useRef(null);
   const inputRef = useRef(null);
   const [img, setImg] = useState(null);

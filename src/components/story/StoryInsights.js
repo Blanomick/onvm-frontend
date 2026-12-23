@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiSend, FiShare2, FiPlus, FiCheck } from "react-icons/fi";
@@ -23,6 +24,7 @@ function headers() {
 
 // « Qui a vu ta story » : chiffres, filtres, réactions, réponses aux stickers
 export function StoryInsights({ story, data, results, currentUser, onClose }) {
+  useBackClose(() => onClose?.());
   const navigate = useNavigate();
   const [tab, setTab] = useState("all");
   const [writing, setWriting] = useState(null); // personne à qui répondre
@@ -182,6 +184,7 @@ const EMOJIS = ["⭐", "🍗", "💼", "⚽", "🎧", "✈️", "❤️", "🎉"
 
 // Garder une story « À la une » sur le profil
 export function HighlightSheet({ story, onClose }) {
+  useBackClose(() => onClose?.());
   const [list, setList] = useState(null);
   const [title, setTitle] = useState("");
   const [emoji, setEmoji] = useState("⭐");

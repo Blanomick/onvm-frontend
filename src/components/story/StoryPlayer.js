@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -82,6 +83,7 @@ function parse(value) {
 
 // Stories en plein écran : groupes par personne, progression, musique, réponse
 export default function StoryPlayer({ groups, startGroup = 0, currentUser, onClose, onDeleted, highlight }) {
+  useBackClose(() => onClose?.());
   const [g, setG] = useState(startGroup);
   const [i, setI] = useState(0);
   const [elapsed, setElapsed] = useState(0);

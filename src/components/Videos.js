@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import ShareSheet from "./ShareSheet";
 import axios from "axios";
@@ -391,6 +392,7 @@ export default function Videos({ user }) {
   const [toast, setToast] = useState("");
   const [shareFor, setShareFor] = useState(null);
   const [hold, setHold] = useState(null); // { item, resume }
+  useBackClose(() => closeHold(), Boolean(hold));
 
   const userId = user?.id;
   const startId = Number(new URLSearchParams(location.search).get("v")) || null;

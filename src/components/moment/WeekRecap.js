@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -22,6 +23,7 @@ function range(from, to) {
 
 // Ta semaine en moments : récap animé, partageable en story
 export default function WeekRecap({ week, onClose }) {
+  useBackClose(() => onClose?.());
   const navigate = useNavigate();
   const [slide, setSlide] = useState(0);
   const moments = week.moments || [];

@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PostMedia.css";
@@ -99,6 +100,7 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster, onRatio }) {
 
 // Grand écran : on glisse horizontalement entre les photos et vidéos
 function Viewer({ items, start, onClose, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload }) {
+  useBackClose(() => onClose?.());
   const trackRef = useRef(null);
   const swipeRef = useRef(null);
   const [index, setIndex] = useState(start);

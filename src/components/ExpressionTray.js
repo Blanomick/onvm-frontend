@@ -1,4 +1,5 @@
 // Plateau Emojis / GIF / Stickers (messages et commentaires)
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useState } from "react";
 import { EMOJIS, PACKS, listMyStickers, deleteSticker } from "../utils/stickers";
 import StickerMaker from "./StickerMaker";
@@ -17,6 +18,7 @@ function remember(item) {
 }
 
 export default function ExpressionTray({ initialTab = "stickers", showEmojis = true, onEmoji, onGif, onSticker, onClose }) {
+  useBackClose(() => onClose?.());
   const [tab, setTab] = useState(initialTab);
   const [pack, setPack] = useState("mine");
   const [mine, setMine] = useState(null);

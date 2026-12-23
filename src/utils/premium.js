@@ -1,5 +1,6 @@
 // ONVM Premium côté appli : statut, fenêtres « Passer Premium » / « Payer »,
 // et téléchargement des médias de publications (quota puis 50 F / 100 F).
+import { useBackClose } from "./backButton";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -114,6 +115,7 @@ export function PremiumHost() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useBackClose(() => { if (!busy) setSheet(null); }, Boolean(sheet));
   const me = usePremium();
 
   useEffect(() => {

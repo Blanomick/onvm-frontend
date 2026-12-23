@@ -1,3 +1,4 @@
+import { useBackClose } from "../../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiBell, FiCamera, FiLock, FiRefreshCw, FiZap, FiImage, FiMusic, FiVolume2, FiVolumeX, FiX, FiShare2 } from "react-icons/fi";
@@ -203,6 +204,8 @@ export default function Moment() {
   const [scope, setScope] = useState("circles");
   const [feed, setFeed] = useState(null);
   const [viewerIndex, setViewerIndex] = useState(null);
+  useBackClose(() => { if (!sending) { stopMusic(); setDraft(null); } }, Boolean(draft));
+  useBackClose(() => setSourceOpen(false), sourceOpen);
 
   const load = useCallback(async () => {
     setError("");

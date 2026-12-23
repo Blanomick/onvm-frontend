@@ -1,3 +1,4 @@
+import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import {
@@ -95,6 +96,7 @@ export default function ShareSheet({
   link = "",
   onClose,
 }) {
+  useBackClose(() => onClose?.());
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
