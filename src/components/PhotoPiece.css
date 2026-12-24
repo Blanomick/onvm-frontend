@@ -1,4 +1,4 @@
-.pp { position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column; background: #000; color: #fff; touch-action: none; animation: ppIn .25s ease both; user-select: none; -webkit-user-select: none; }
+.pp { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; background: #000; color: #fff; touch-action: none; animation: ppIn .25s ease both; user-select: none; -webkit-user-select: none; }
 .pp.is-closing { animation: ppIn .2s ease reverse both; }
 @keyframes ppIn { from { opacity: 0; } }
 .pp__top { display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 0; }

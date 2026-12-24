@@ -98,18 +98,68 @@ function InlineVideo({ src, muted, onToggleMute, onOpen, poster, onRatio }) {
   );
 }
 
+// Point touché, en proportions (0 à 1) de la photo ENTIÈRE : dans le fil la photo
+// est souvent recadrée (object-fit), il faut compter la partie qu'on ne voit pas.
+function pointInImage(img, clientX, clientY) {
+  const r = img.getBoundingClientRect();
+  const nw = img.naturalWidth || r.width;
+  const nh = img.naturalHeight || r.height;
+  const fit = window.getComputedStyle(img).objectFit;
+  const k = (fit === "contain" ? Math.min : Math.max)(r.width / nw, r.height / nh);
+  const w = nw * k;
+  const h = nh * k;
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  return {
+    x: clamp((clientX - r.left - (r.width - w) / 2) / w),
+    y: clamp((clientY - r.top - (r.height - h) / 2) / h),
+  };
+}
+
+// ✂️ Appui long sur une photo : « répondre avec un morceau »
+function pressHandlers(pressRef, onFire) {
+  const cancel = () => {
+    const p = pressRef.current;
+    if (p && !p.fired) { window.clearTimeout(p.timer); pressRef.current = null; }
+  };
+  return {
+    onPointerDown: (e) => {
+      cancel();
+      pressRef.current = null;
+      if (e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
+      const img = e.currentTarget.tagName === "IMG" ? e.currentTarget : e.currentTarget.querySelector("img");
+      if (!img) return;
+      const p = { sx: e.clientX, sy: e.clientY };
+      p.timer = window.setTimeout(() => {
+        p.fired = true;
+        onFire(pointInImage(img, p.sx, p.sy));
+      }, 420);
+      pressRef.current = p;
+    },
+    onPointerMove: (e) => {
+      const p = pressRef.current;
+      if (p && !p.fired && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 10) cancel();
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onContextMenu: (e) => e.preventDefault(),
+  };
+}
+
 // Grand écran : on glisse horizontalement entre les photos et vidéos
-function Viewer({ items, start, onClose, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload }) {
+function Viewer({ items, start, onClose, author, liked, likes, comments, onLike, onComments, publicationId, allowDownload, onPiece }) {
   useBackClose(() => onClose?.());
   const trackRef = useRef(null);
   const swipeRef = useRef(null);
+  const pressRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const [index, setIndex] = useState(start);
   const [drag, setDrag] = useState(0);
 
   useEffect(() => {
     const track = trackRef.current;
     if (track) track.scrollLeft = start * track.clientWidth;
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && closeRef.current?.();
     window.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -117,7 +167,7 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [start, onClose]);
+  }, [start]);
 
   // Seule la vidéo affichée joue
   useEffect(() => {
@@ -174,6 +224,7 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
           <FiDownload />
         </button>
       )}
+      {onPiece && !isVideoItem(items[index]) && <span className="onvm-pviewer__tip">✂️ Appuie longtemps sur un détail pour répondre avec</span>}
       {items.length > 1 && (
         <span className="onvm-pviewer__count">
           {index + 1} / {items.length}
@@ -193,7 +244,12 @@ function Viewer({ items, start, onClose, author, liked, likes, comments, onLike,
             {isVideoItem(item) ? (
               <video data-index={i} src={mediaUrl(item.url)} controls playsInline loop autoPlay={i === start} />
             ) : (
-              <img src={fastImage(mediaUrl(item.url), 1600)} alt="" draggable={false} />
+              <img
+                src={fastImage(mediaUrl(item.url), 1600)}
+                alt=""
+                draggable={false}
+                {...(onPiece ? pressHandlers(pressRef, (point) => { onClose(); onPiece({ index: i, url: item.url, point }); }) : {})}
+              />
             )}
           </div>
         ))}
@@ -296,30 +352,7 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
   if (!items.length) return null;
   const single = items.length === 1;
 
-  // ✂️ Appui long sur une photo : « répondre avec un morceau »
-  const pressHandlers = (item, i) => {
-    if (!onPiece) return {};
-    return {
-      onPointerDown: (e) => {
-        if (e.button !== undefined && e.button !== 0) return;
-        const el = e.currentTarget.querySelector("img") || e.currentTarget;
-        const r = el.getBoundingClientRect();
-        const p = { sx: e.clientX, sy: e.clientY, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-        p.timer = window.setTimeout(() => {
-          pressRef.current = { ...p, fired: true };
-          onPiece({ index: i, url: item.url, point: { x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) } });
-        }, 450);
-        pressRef.current = p;
-      },
-      onPointerMove: (e) => {
-        const p = pressRef.current;
-        if (p && !p.fired && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 10) { window.clearTimeout(p.timer); pressRef.current = null; }
-      },
-      onPointerUp: () => { const p = pressRef.current; if (p && !p.fired) { window.clearTimeout(p.timer); pressRef.current = null; } },
-      onPointerCancel: () => { const p = pressRef.current; if (p) window.clearTimeout(p.timer); pressRef.current = null; },
-      onContextMenu: (e) => e.preventDefault(),
-    };
-  };
+  const startPiece = (item, i) => (point) => onPiece({ index: i, url: item.url, point });
 
   // Géométrie Threads (mesurée sur l'appli) :
   // - un seul média : toute la largeur de la colonne, hauteur max = 1,6 × largeur
@@ -357,7 +390,7 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
                 if (pressRef.current?.fired) { pressRef.current = null; return; } // c'était un appui long
                 if (!video) setOpen(i);
               }}
-              {...(video ? {} : pressHandlers(item, i))}
+              {...(video || !onPiece ? {} : pressHandlers(pressRef, startPiece(item, i)))}
               role={video ? undefined : "button"}
               aria-label={video ? undefined : `Voir la photo ${i + 1} en grand`}
             >
@@ -397,6 +430,7 @@ export default function PostMedia({ media, author, liked, likes, comments, onLik
           onComments={onComments}
           publicationId={publicationId}
           allowDownload={allowDownload}
+          onPiece={onPiece}
         />
       )}
     </>

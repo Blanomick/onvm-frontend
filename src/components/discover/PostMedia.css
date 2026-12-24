@@ -148,3 +148,12 @@
 .onvm-pmedia.is-single.is-sized { display: block; }
 .onvm-pmedia__item { border-radius: 14px; border: 0.5px solid rgba(0, 0, 0, .12); background: #eee; }
 .onvm-pmedia.is-multi { gap: 6px; scroll-snap-type: x proximity; }
+
+/* ✂️ Appui long : pas de menu ni de sélection du téléphone sur les photos */
+.onvm-pmedia__item, .onvm-pviewer__slide img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.onvm-pviewer__tip {
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); z-index: 2; padding: 7px 13px; border-radius: 99px;
+  background: rgba(0, 0, 0, .5); color: #fff; font-size: 12.5px; font-weight: 700; white-space: nowrap; pointer-events: none;
+  transform: translateX(-50%); animation: onvmTip 4s ease both;
+}
+@keyframes onvmTip { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
