@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { hasSpoiler } from "../utils/spoiler";
 import { getLang } from "../utils/nouchi";
 import { toNouchi, hasNouchi } from "../utils/nouchiTranslate";
 import "./Translatable.css";
@@ -40,6 +41,9 @@ export default function Translatable({ text, children, className = "", compact =
   const [state, setState] = useState(cache.has(key) ? "done" : "idle"); // idle | loading | done | error
   const [showOriginal, setShowOriginal] = useState(!cache.has(key));
   const [nouchi, setNouchi] = useState(false);
+
+  // Un texte caché ne se traduit pas : la traduction révélerait ou perdrait le secret
+  if (hasSpoiler(text)) return children;
 
   // Texte en français : on propose la version nouchi 🇨🇮
   if (text && target === "fr" && source !== "en" && source !== "zh" && source !== "ru" && hasNouchi(text)) {

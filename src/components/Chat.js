@@ -1,3 +1,5 @@
+import { HideButton, HidePreview } from "./Spoiler";
+import { encodeSpoilers, decodeSpoilers } from "../utils/spoiler";
 import { useBackClose } from "../utils/backButton";
 import React, { useEffect, useState, useRef, useCallback, useLayoutEffect } from 'react';
 import io from 'socket.io-client';
@@ -638,7 +640,7 @@ useEffect(() => {
     setSendError("");
 
     const typedContent = content;
-    const originalContent = encodeMentions(content, composeMentions);
+    const originalContent = encodeSpoilers(encodeMentions(content, composeMentions));
     const destination = activeChatId;
     const replying = replyTo;
     const files = pending;
@@ -1113,14 +1115,14 @@ useEffect(() => {
     setActionFor(null);
     setReplyTo(null);
     setEditing(msg);
-    const decoded = decodeMentions(plainText(msg));
+    const decoded = decodeMentions(decodeSpoilers(plainText(msg)));
     setContent(decoded.text);
     setComposeMentions(decoded.mentions);
     setTimeout(() => textInputRef.current?.focus(), 50);
   };
 
   const saveEdit = async () => {
-    const text = encodeMentions(content, composeMentions).trim();
+    const text = encodeSpoilers(encodeMentions(content, composeMentions).trim());
     if (!editing || !text) return;
     try {
       applyUpdate(await msgApi(`/${editing.id}`, "PUT", { content: text }));
@@ -1894,6 +1896,8 @@ useEffect(() => {
     )}
   </footer>
 ) : (
+<>
+<HidePreview value={content} />
 <footer className="mobile-chat-input-bar onvm-composer">
         {mentionQuery !== null && (mentionOptions.length > 0 || "tous".startsWith(mentionQuery)) && (
           <div className="onvm-mention-list" role="listbox" aria-label="Mentionner">
@@ -1950,6 +1954,9 @@ useEffect(() => {
               }
             }}
           />
+          {content.trim() && (
+            <HideButton className="onvm-composer__smile" value={content} getInput={() => textInputRef.current} onChange={setContent} />
+          )}
           {!editing && (
             <button
               type="button"
@@ -2004,6 +2011,7 @@ useEffect(() => {
           />
         )}
       </footer>
+</>
 )}
 {isGroup && groupMeta?.me?.needsRules && (
   <RulesSheet name={groupMeta.name} rules={groupMeta.rules || []} onAccept={acceptRules} />

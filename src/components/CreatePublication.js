@@ -1,3 +1,5 @@
+import { HideButton, HidePreview, spoilerNodes } from "./Spoiler";
+import { encodeSpoilers } from "../utils/spoiler";
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -107,7 +109,7 @@ export default function CreatePublication({ currentUser }) {
   const searchTerm = query.replace(/^@/, "").trim();
 
   const mentions = people.map((person) => `@${person.username}`).join(" ");
-  const publicationText = [caption.trim(), mentions].filter(Boolean).join("\n\n");
+  const publicationText = [encodeSpoilers(caption.trim()), mentions].filter(Boolean).join("\n\n");
 
   const canPublish =
     Boolean(userId) &&
@@ -486,7 +488,7 @@ export default function CreatePublication({ currentUser }) {
 
         {preview ? (
           <p className="onvm-compose__text-preview">
-            {publicationText || "Publication sans légende"}
+            {publicationText ? spoilerNodes(publicationText, (part) => part) : "Publication sans légende"}
           </p>
         ) : (
           <MentionTextarea
@@ -500,6 +502,22 @@ export default function CreatePublication({ currentUser }) {
             }}
             disabled={publishing}
           />
+        )}
+        {!preview && (
+          <>
+            <div className="sp-compose__row">
+              <HideButton
+                className="sp-compose"
+                label="Cacher"
+                value={caption}
+                disabled={publishing || !caption.trim()}
+                getInput={() => document.querySelector(".onvm-compose textarea, .onvm-compose__editor textarea")}
+                onChange={setCaption}
+              />
+              <small>Sélectionne des mots, ou rien pour tout cacher</small>
+            </div>
+            <HidePreview value={caption} />
+          </>
         )}
 
        {attachments.length > 0 && (

@@ -1,3 +1,4 @@
+import { decodeSpoilers } from "../utils/spoiler";
   import React, { useState, useEffect, useRef , useCallback} from 'react';
 import ShareSheet from './ShareSheet';
 import RichText from './discover/RichText';
@@ -100,7 +101,7 @@ function PublicationText({ text }) {
   if (!text) return null;
 
   const value = String(text);
-  const canExpand = value.length > 280 || value.split("\n").length > 5;
+  const canExpand = decodeSpoilers(value).length > 280 || value.split("\n").length > 5;
 
   return (
     <div className="onvm-post-copy">

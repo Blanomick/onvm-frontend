@@ -1,4 +1,6 @@
 import React from "react";
+import { spoilerNodes } from "./Spoiler";
+import { hasSpoiler } from "../utils/spoiler";
 import { useNavigate } from "react-router-dom";
 import { MentionName } from "../utils/mentions";
 import { animojiNodes } from "../utils/animoji";
@@ -122,7 +124,9 @@ export default function MessageContent({ content, toAbs, me }) {
   if (/<[a-z][\s\S]*>/i.test(value)) return <LegacyHtml html={value} toAbs={toAbs} />;
   return (
     <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-      <Linkified text={value} me={me} />
+      {hasSpoiler(value)
+        ? spoilerNodes(value, (part) => <Linkified text={part} me={me} />)
+        : <Linkified text={value} me={me} />}
     </span>
   );
 }

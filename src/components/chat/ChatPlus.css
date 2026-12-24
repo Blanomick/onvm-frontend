@@ -1782,3 +1782,5 @@ html.onvm-chat-lock .mobile-chat-messages { overflow-anchor: none; overscroll-be
 .onvm-sysmsg > span { max-width: 88%; padding: 6px 12px; border-radius: 14px; background: rgba(120, 110, 150, .1); color: #6b6b75; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .onvm-sysmsg.is-welcome > span { padding: 14px 18px; border-radius: 20px; background: linear-gradient(140deg, #efe9ff, #ffe9f3); color: #17171b; font-size: 14.5px; animation: onvmLockIn .45s cubic-bezier(.2, 1.3, .4, 1) both; }
 .onvm-sysmsg small { display: block; margin-top: 4px; color: #8a8a93; font-size: 11.5px; }
+
+.onvm-chat-v3 > .sp-preview { flex: 0 0 auto; margin: 6px 12px 0; }

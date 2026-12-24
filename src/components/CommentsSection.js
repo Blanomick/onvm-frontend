@@ -1,6 +1,8 @@
 // ONVM — section commentaires nouvelle génération.
 // Feuille plein écran, tri Top / Récents / Amis / Créateur, réactions,
 // appui long, double tap, glisser pour répondre, direct, vocaux, GIF.
+import { HideButton, HidePreview } from "./Spoiler";
+import { encodeSpoilers, decodeSpoilers } from "../utils/spoiler";
 import { useBackClose } from "../utils/backButton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -583,7 +585,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated,
       await fetch(`${API}/api/safety-reports`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ target: `commentaire #${c.id} de @${c.username}`, description: String(c.comment || "").slice(0, 500) }),
+        body: JSON.stringify({ target: `commentaire #${c.id} de @${c.username}`, description: decodeSpoilers(c.comment).slice(0, 500) }),
       });
     } catch { /* on remercie quand même */ }
     showToast("Merci, l’équipe ONVM va vérifier.");
@@ -680,7 +682,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated,
 
   const send = async () => {
     if (needLogin() || sending || !canSend) return;
-    const body = encodeMentions(text, picked).trim();
+    const body = encodeSpoilers(encodeMentions(text, picked).trim());
     const temp = {
       id: `tmp${Date.now()}`, sending: true, userId: me, username: user.username || "Moi",
       profilePicture: user.profilePicture, comment: body, media: gif?.url || preview || null,
@@ -876,6 +878,8 @@ export default function CommentsSection({ publication, user, onClose, onUpdated,
               <button type="button" className="cx-send is-ready" onClick={stopRec} aria-label="Terminer"><FiSend /></button>
             </div>
           ) : (
+            <>
+            <HidePreview value={text} />
             <div className="cx-inp">
               <Avatar c={user || {}} size={32} />
               <div className="cx-field onvm-mention-field">
@@ -894,6 +898,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated,
                   }}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } }}
                 />
+                {text.trim() && <HideButton className="cx-ico" value={text} getInput={() => inputRef.current} onChange={setText} />}
                 <button type="button" className={`cx-ico cx-stk ${gifOpen === "stickers" ? "is-on" : ""}`} aria-label="Stickers" onClick={() => setGifOpen((v) => (v === "stickers" ? false : "stickers"))}>🏷️</button>
                 {data?.gif && (
                   <button type="button" className={`cx-gifbtn ${gifOpen === "gif" ? "is-on" : ""}`} onClick={() => setGifOpen((v) => (v === "gif" ? false : "gif"))}>GIF</button>
@@ -919,6 +924,7 @@ export default function CommentsSection({ publication, user, onClose, onUpdated,
                 <button key="mic" type="button" className="cx-send is-mic" onClick={startRec} aria-label="Commentaire vocal"><FiMic /></button>
               )}
             </div>
+            </>
           )}
         </footer>
 

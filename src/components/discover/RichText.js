@@ -1,4 +1,6 @@
 import React from "react";
+import { spoilerNodes } from "../Spoiler";
+import { hasSpoiler } from "../../utils/spoiler";
 import { useNavigate } from "react-router-dom";
 import "./Discover.css";
 import { displayName } from "../../utils/mentions";
@@ -39,6 +41,8 @@ export async function openMention(name, navigate) {
 export default function RichText({ text, as: Tag = "span", className }) {
   const navigate = useNavigate();
   const value = String(text || "");
+  // ✨ Texte caché : chaque morceau est affiché normalement, sous la poussière
+  if (hasSpoiler(value)) return <Tag className={className}>{spoilerNodes(value, (part) => <RichText text={part} />)}</Tag>;
   const nodes = [];
   let last = 0;
   let key = 0;
