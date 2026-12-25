@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { io } from "socket.io-client";
+import { personName } from "../utils/mentions";
 
 const MessagingContext = createContext(null);
 
@@ -319,7 +320,7 @@ export function MessageReceipt({ messageId, readers, isGroup }) {
       {expanded && (
         <span className="onvm-readers-names">
           {people
-            .map((person) => person.username || "Membre")
+            .map((person) => personName(person.username))
             .join(", ")}
         </span>
       )}

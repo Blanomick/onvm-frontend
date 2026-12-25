@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { FiEdit3, FiSearch, FiPlus, FiX, FiPhone, FiVideo, FiPhoneMissed } from "react-icons/fi";
 import "./Conversations.css";
 import BottomNav from "./BottomNav";
+import { personName } from "../utils/mentions";
 
 const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
@@ -371,8 +372,7 @@ const Conversations = ({ currentUser, mode }) => {
             {filteredConversations.map((conversation) => {
               const name =
                 conversation.groupName ||
-                conversation.username ||
-                "Compte indisponible";
+                (conversation.username ? personName(conversation.username) : "Compte indisponible");
 
               return (
                 <li

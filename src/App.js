@@ -21,6 +21,7 @@ import EditBio from './components/EditBio';
 import Download from './components/Download';
 import LanguageSettings from './components/LanguageSettings';
 import Chat from './components/Chat';
+import NamePrompt from './components/NamePrompt';
 import Conversations from './components/Conversations';
 import CreateStory from './components/story/CreateStory';
 import CreatePublication from './components/CreatePublication';
@@ -164,6 +165,7 @@ const currentUser = user;
         <DataWarnToast />
         <PremiumHost />
         <NotifReminder user={user} />
+        <NamePrompt user={user} onUpdated={setUser} />
         <BurstHost />
         <SharedIntentHandler user={user} />
         <Routes>

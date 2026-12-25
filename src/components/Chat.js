@@ -47,7 +47,7 @@ import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 import Translatable from './Translatable';
 import VerifiedBadge from './VerifiedBadge';
-import { applyPick, pruneMentions, encodeMentions, decodeMentions, MentionMirror } from "../utils/mentions";
+import { applyPick, pruneMentions, encodeMentions, decodeMentions, MentionMirror, personName } from "../utils/mentions";
 import { ScheduleSheet, scheduleSend, listScheduled, whenLabel } from "../utils/schedule";
 import MediaEditor, { applyVideoEdits } from "./MediaEditor";
 import ExpressionTray from "./ExpressionTray";
@@ -1047,12 +1047,13 @@ useEffect(() => {
     if (Number(msg.sender_id) === Number(currentUser.id)) return "Toi";
     if (isGroup) {
       return (
-        groupMembers.find((member) => String(member.id) === String(msg.sender_id))?.username ||
-        msg.username ||
-        "Membre"
+        personName(
+          groupMembers.find((member) => String(member.id) === String(msg.sender_id))?.username ||
+            msg.username
+        )
       );
     }
-    return chatUser?.username || "Contact";
+    return personName(chatUser?.username, "Contact");
   };
 
   const plainText = (msg) =>
@@ -1471,7 +1472,7 @@ useEffect(() => {
 
   const title = isGroup
     ? chatUser?.username || `Groupe #${currentGroupId}`
-    : chatUser?.username || `Utilisateur #${conversationId}`;
+    : chatUser?.username ? personName(chatUser.username) : `Utilisateur #${conversationId}`;
 
   const pinnedMessages = messages.filter((msg) => msg.pinned && !msg.deleted);
   const pinnedShown = pinnedMessages.length
@@ -1519,7 +1520,7 @@ useEffect(() => {
       <ProfileAvatar
         key={member.id}
         src={member.profilePicture}
-        name={member.username || "Membre"}
+        name={personName(member.username)}
         size={30}
         className="onvm-chat-member-avatar"
       />

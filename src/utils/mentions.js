@@ -11,6 +11,16 @@ export function displayName(username) {
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
 
+// Nom à afficher pour une personne : un compte créé avec son e-mail
+// comme nom affiche « Othnielange53 » au lieu de « othnielange53@gmail.com ».
+export function personName(username, fallback = "Membre") {
+  const raw = String(username || "").trim();
+  if (!raw) return fallback;
+  const base = raw.includes("@") ? raw.split("@")[0].replace(/[._-]+/g, " ").trim() : raw;
+  if (!base) return fallback;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
