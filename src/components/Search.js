@@ -117,7 +117,7 @@ const Search = ({ user }) => {
           followerId: userId,
           followingId: targetUserId,
         },
-        { timeout: 15000 }
+        { timeout: 15000, headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` } }
       );
 
       setFollowedIds((previous) =>

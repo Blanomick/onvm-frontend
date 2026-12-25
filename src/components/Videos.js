@@ -536,7 +536,7 @@ export default function Videos({ user }) {
     if (needLogin()) return;
     setItems((previous) => previous.map((it) => (it.userId === item.userId ? { ...it, isFollowing: true } : it)));
     try {
-      await axios.post(`${apiUrl}/api/users/follow`, { followerId: userId, followingId: item.userId });
+      await axios.post(`${apiUrl}/api/users/follow`, { followerId: userId, followingId: item.userId }, { headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` } });
       setToast(`Tu suis @${item.username} ✨`);
     } catch (followError) {
       if (followError.response?.status === 400) return; // déjà suivi

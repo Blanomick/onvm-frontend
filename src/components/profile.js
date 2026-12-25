@@ -410,6 +410,7 @@ const handleDeletePost = async (postId) => {
         `${apiUrl}/api/users/retweets/${publicationId}/${currentUser.id}`,
         {
           method: 'DELETE',
+          headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
         }
       );
   
@@ -434,7 +435,7 @@ const handleDeletePost = async (postId) => {
       const url = isFollowing ? '/unfollow' : '/follow';
       const response = await fetch(`${apiUrl}/api/users${url}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
         body: JSON.stringify({ followerId: currentUser.id, followingId: profileUser.id })
       });
   
