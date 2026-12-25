@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR, isDefaultAvatar } from "../../utils/avatarFallback";
 import React, { useState } from "react";
 import CommentsSection from "../CommentsSection";
 import { showToast } from "../../utils/toast";
@@ -128,7 +129,7 @@ export default function PostCard({ post, onShare }) {
         className="onvm-tagpost__author"
         onClick={() => navigate(`/profile/${post.userId}`)}
       >
-        <img src={mediaUrl(post.profilePicture) || "/default-profile.svg"} alt="" data-avatar="true" />
+        <img src={isDefaultAvatar(post.profilePicture) ? DEFAULT_AVATAR : mediaUrl(post.profilePicture)} alt="" data-avatar="true" />
         <span>
           <strong>{post.username || "Membre ONVM"}<VerifiedBadge userId={post.userId} /></strong>
           <small>{timeAgo(post.created_at)}</small>
@@ -160,7 +161,7 @@ export default function PostCard({ post, onShare }) {
         media={post.media}
         publicationId={post.id}
         allowDownload={mine || canDownload}
-        author={{ name: post.username || "Membre ONVM", avatar: mediaUrl(post.profilePicture), text: post.content }}
+        author={{ name: post.username || "Membre ONVM", avatar: isDefaultAvatar(post.profilePicture) ? DEFAULT_AVATAR : mediaUrl(post.profilePicture), text: post.content }}
         liked={liked}
         likes={likes}
         comments={comments.length}

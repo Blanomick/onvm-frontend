@@ -37,7 +37,7 @@ export function installAvatarFallback() {
         img.src = failed.replace(/^http:/i, "https:");
         return;
       }
-      if (img.dataset.avatarFallback === failed || /default-profile/.test(failed)) return;
+      if (img.dataset.avatarFallback === failed || failed === DEFAULT_AVATAR) return;
       img.dataset.avatarFallback = failed;
       img.removeAttribute("srcset");
       img.src = DEFAULT_AVATAR;
