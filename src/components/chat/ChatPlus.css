@@ -966,7 +966,9 @@
   margin-bottom: 14px;
 }
 
-.onvm-chatinfo__photo > img,
+.onvm-chatinfo__see { display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: zoom-in; }
+.onvm-chatinfo__see:active { transform: scale(0.97); }
+.onvm-chatinfo__see > img,
 .onvm-chatinfo__initial {
   width: 112px;
   height: 112px;

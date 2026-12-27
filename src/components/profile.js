@@ -27,6 +27,7 @@ import {
   FiMessageCircle,
 } from 'react-icons/fi';
 import VerifiedBadge from './VerifiedBadge';
+import PhotoViewer from './PhotoViewer';
 const apiUrl = process.env.REACT_APP_API_URL;
 
 const normalizeMedia = (media, kind = 'image') => {
@@ -102,6 +103,7 @@ const Profile = ({ currentUser }) => {
   const [profileUser, setProfileUser] = useState(null);
 
   const [profileImageFailed, setProfileImageFailed] = useState(false);
+  const [bigPhoto, setBigPhoto] = useState(false);
 
 useEffect(() => {
   setProfileImageFailed(false);
@@ -481,16 +483,15 @@ const handleMessageClick = async () => {
   };
   
   const handleViewProfilePicture = () => {
-  if (!profileUser?.profilePicture) {
-    alert('Aucune photo de profil.');
+  if (
+    !profileUser?.profilePicture ||
+    profileImageFailed ||
+    /default-profile\.(png|svg)/i.test(profileUser.profilePicture)
+  ) {
+    showToast('Pas encore de photo de profil.', 'info');
     return;
   }
-
-  const imageUrl = resolveMediaUrl(profileUser.profilePicture);
-
-  if (imageUrl) {
-    window.open(imageUrl, '_blank', 'noopener,noreferrer');
-  }
+  setBigPhoto(true);
 };
   const handleOpenFilePicker = () => {
     if (fileInputRef.current) {
@@ -663,6 +664,13 @@ console.log("🧪 Retweets :", retweets);
 <section className="onvm-profile-identity">
   <div className="onvm-profile-cover" aria-hidden="true" />
   <div className="onvm-profile-avatar-area">
+    {bigPhoto && (
+      <PhotoViewer
+        src={resolveMediaUrl(profileUser.profilePicture)}
+        title={profileUser.username}
+        onClose={() => setBigPhoto(false)}
+      />
+    )}
     <button
       type="button"
       className="onvm-profile-avatar-button"

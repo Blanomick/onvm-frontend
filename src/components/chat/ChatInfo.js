@@ -6,6 +6,8 @@ import {
   FiFileText, FiLink, FiImage, FiUsers, FiPlay, FiMapPin, FiMic,
 } from "react-icons/fi";
 import ProfileAvatar from "../ProfileAvatar";
+import PhotoViewer from "../PhotoViewer";
+import { isDefaultAvatar } from "../../utils/avatarFallback";
 import { MemberSheet, AdminSettings } from "./GroupAdmin";
 import { absUrl, guessKind } from "./MessageBody";
 import { uploadChatFile, formatSize, downloadFile } from "../../utils/chatUpload";
@@ -29,6 +31,7 @@ export default function ChatInfo({
   useBackClose(() => onClose?.());
   const navigate = useNavigate();
   const [group, setGroup] = useState(null);
+  const [bigPhoto, setBigPhoto] = useState(false);
   const [items, setItems] = useState(null);
   const [tab, setTab] = useState(isGroup ? "members" : "media");
   const [editing, setEditing] = useState(false);
@@ -199,8 +202,18 @@ export default function ChatInfo({
 
       <section className="onvm-chatinfo__hero">
         <div className="onvm-chatinfo__photo">
-          {photo ? (
-            <img src={absUrl(photo)} alt="" data-avatar="true" />
+          {!isDefaultAvatar(photo) ? (
+            <button
+              type="button"
+              className="onvm-chatinfo__see"
+              aria-label="Voir la photo en grand"
+              onClick={(e) => {
+                // photo introuvable, remplacée par l'icône : rien à agrandir
+                if (!isDefaultAvatar(e.currentTarget.querySelector("img")?.src)) setBigPhoto(true);
+              }}
+            >
+              <img src={absUrl(photo)} alt="" data-avatar="true" />
+            </button>
           ) : isGroup ? (
             <span className="onvm-chatinfo__initial">{(title || "C").slice(0, 1).toUpperCase()}</span>
           ) : (
@@ -211,6 +224,7 @@ export default function ChatInfo({
               <FiCamera />
             </button>
           )}
+          {bigPhoto && <PhotoViewer src={absUrl(photo)} title={title} onClose={() => setBigPhoto(false)} />}
           <input ref={photoRef} type="file" accept="image/*" hidden onChange={changePhoto} />
         </div>
 
