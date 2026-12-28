@@ -296,3 +296,15 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Statut WhatsApp et enregistrement signé */
+.onvm-share__status, .onvm-share__save { display: flex; align-items: center; gap: 13px; width: 100%; margin: 0 0 10px; padding: 12px 14px; border: 0; border-radius: 20px; background: #e7f9ee; color: #0a0a0b; text-align: left; }
+.onvm-share__save { margin-bottom: 14px; padding: 6px 14px; background: none; }
+.onvm-share__status i, .onvm-share__save i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; font-size: 23px; }
+.onvm-share__status i { background: #25d366; color: #fff; box-shadow: 0 0 0 3px #e7f9ee, 0 0 0 5px #25d366; }
+.onvm-share__save i { border-radius: 15px; background: #f0ebff; color: #5b3fe0; font-size: 20px; }
+.onvm-share__status span, .onvm-share__save span { flex: 1; min-width: 0; }
+.onvm-share__status b, .onvm-share__save b { display: block; font-size: 15.5px; }
+.onvm-share__status small, .onvm-share__save small { display: block; margin-top: 2px; color: #4d6b59; font-size: 13px; line-height: 1.35; }
+.onvm-share__save small { color: #6b6b75; }
+.onvm-share__status > svg { flex: none; color: #168a45; font-size: 20px; }

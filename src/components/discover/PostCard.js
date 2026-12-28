@@ -1,9 +1,10 @@
 import { DEFAULT_AVATAR, isDefaultAvatar } from "../../utils/avatarFallback";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import CommentsSection from "../CommentsSection";
 import { showToast } from "../../utils/toast";
 import { useNavigate } from "react-router-dom";
-import { FiHeart, FiMessageCircle, FiShare2, FiBookmark } from "react-icons/fi";
+import { FiHeart, FiMessageCircle, FiShare2, FiBookmark, FiMoreHorizontal, FiEye } from "react-icons/fi";
+import { BsPinAngleFill } from "react-icons/bs";
 import RichText from "./RichText";
 import DeletePost from "../DeletePost";
 import useLeaving from "../../utils/useLeaving";
@@ -14,6 +15,8 @@ import PostMedia from "./PostMedia";
 import PhotoPiece, { PieceIntro } from "../PhotoPiece";
 import { uploadChatFile } from "../../utils/chatUpload";
 import { fastImage } from "../../utils/fastMedia";
+import SaveSheet from "../profile/SaveSheet";
+import { watchPost } from "../../utils/profilePlus";
 import VerifiedBadge from "../VerifiedBadge";
 
 // Heure relative façon Threads : « 13 min », « 7 h », « 2 j »
@@ -37,7 +40,7 @@ export function mediaUrl(url) {
 
 
 // Carte de publication simple (pages hashtag, Près de moi…)
-export default function PostCard({ post, onShare }) {
+export default function PostCard({ post, onShare, onMenu }) {
   const navigate = useNavigate();
   const me = readUser();
   const mine = me?.id && Number(me.id) === Number(post.userId);
@@ -51,7 +54,11 @@ export default function PostCard({ post, onShare }) {
   const [intro, setIntro] = useState(null);
   const [pop, setPop] = useState(false);
   const [saved, setSaved] = useState(Boolean(post.savedByMe));
+  const [ranging, setRanging] = useState(false); // choix de la collection
   const [canDownload, setCanDownload] = useState(post.allowDownload !== false);
+  useEffect(() => setCanDownload(post.allowDownload !== false), [post.allowDownload]);
+  const cardRef = leave.ref;
+  useEffect(() => { if (!mine) watchPost(cardRef.current, post.id); }, [cardRef, mine, post.id]);
   const hasMedia = Array.isArray(post.media) && post.media.some((m) => m && (m.url || m.locked) && !/audio/i.test(m.kind || ""));
 
   // Le créateur autorise ou bloque le téléchargement (bouton glissant)
@@ -74,8 +81,9 @@ export default function PostCard({ post, onShare }) {
   };
 
   // Enregistrer la publication (page « Enregistrés »)
-  const toggleSave = async () => {
+  const toggleSave = async (remove = false) => {
     if (!me?.id) return showToast("Connecte-toi pour enregistrer.", "error");
+    if (saved && remove !== true) return setRanging(true);
     const next = !saved;
     setSaved(next);
     try {
@@ -86,7 +94,8 @@ export default function PostCard({ post, onShare }) {
         body: JSON.stringify({ userId: me.id }),
       });
       if (!r.ok) throw new Error();
-      showToast(next ? "Enregistrée 🔖" : "Retirée de tes enregistrements", "success");
+      if (next) setRanging(true);
+      else showToast("Retirée de tes enregistrements", "success");
     } catch {
       setSaved(!next);
       showToast("Action impossible pour le moment.", "error");
@@ -123,6 +132,7 @@ export default function PostCard({ post, onShare }) {
 
   return (
     <article ref={leave.ref} className={`onvm-tagpost ${leave.className}`}>
+      {post.pinned && <p className="onvm-tagpost__pin"><BsPinAngleFill /> Épinglé</p>}
       <div className="onvm-tagpost__head">
       <button
         type="button"
@@ -135,7 +145,10 @@ export default function PostCard({ post, onShare }) {
           <small>{timeAgo(post.created_at)}</small>
         </span>
       </button>
-      {mine && hasMedia && (
+      {mine && onMenu && (
+        <button type="button" className="onvm-tagpost__menu" onClick={onMenu} aria-label="Options de la publication"><FiMoreHorizontal /></button>
+      )}
+      {mine && !onMenu && hasMedia && (
         <button
           type="button"
           role="switch"
@@ -148,7 +161,7 @@ export default function PostCard({ post, onShare }) {
           <i><b /></i>
         </button>
       )}
-      {mine && <DeletePost postId={post.id} userId={me.id} onLeaving={leave.onLeaving} />}
+      {mine && !onMenu && <DeletePost postId={post.id} userId={me.id} onLeaving={leave.onLeaving} />}
       </div>
 
       {post.content && (
@@ -222,16 +235,19 @@ export default function PostCard({ post, onShare }) {
           className={`onvm-tagpost__save ${saved ? "is-on" : ""}`}
           onClick={toggleSave}
           aria-pressed={saved}
-          aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"}
+          aria-label={saved ? "Ranger ou retirer des enregistrements" : "Enregistrer"}
         >
           <FiBookmark />
         </button>
+        {typeof post.views === "number" && <span className="onvm-tagpost__views"><FiEye /> {post.views}</span>}
         {onShare && (
-          <button type="button" onClick={() => onShare(post)}>
-            <FiShare2 /> Partager
+          <button type="button" onClick={() => onShare(post)} aria-label="Partager">
+            <FiShare2 />{typeof post.views === "number" ? null : " Partager"}
           </button>
         )}
       </footer>
+
+      {ranging && <SaveSheet postId={post.id} onRemove={() => toggleSave(true)} onClose={() => setRanging(false)} />}
 
       {showComments && (
         <CommentsSection

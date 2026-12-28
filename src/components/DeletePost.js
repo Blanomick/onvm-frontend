@@ -6,8 +6,13 @@ import { showToast } from "../utils/toast";
 import "./DeletePost.css";
 
 // Petite croix rouge + confirmation. onLeaving lance l'animation de la carte.
-export default function DeletePost({ postId, userId, onLeaving, className = "" }) {
-  const [asking, setAsking] = useState(false);
+export default function DeletePost({ postId, userId, onLeaving, className = "", direct = false, onClose }) {
+  // direct : la confirmation s'ouvre tout de suite, sans la petite croix
+  const [asking, setAskingState] = useState(direct);
+  const setAsking = (value) => {
+    setAskingState(value);
+    if (!value) onClose?.();
+  };
   const [busy, setBusy] = useState(false);
   useBackClose(() => { if (!busy) setAsking(false); }, asking);
   const [pop, setPop] = useState(false);
@@ -38,7 +43,7 @@ export default function DeletePost({ postId, userId, onLeaving, className = "" }
 
   return (
     <>
-      <button
+      {!direct && <button
         type="button"
         className={`onvm-delx ${pop ? "is-pop" : ""} ${className}`}
         onClick={open}
@@ -48,7 +53,7 @@ export default function DeletePost({ postId, userId, onLeaving, className = "" }
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
-      </button>
+      </button>}
 
       {asking &&
         createPortal(

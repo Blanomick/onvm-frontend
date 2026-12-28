@@ -55,6 +55,7 @@ import { BurstHost } from './utils/animoji';
 import DataWarnToast from './components/DataWarnToast';
 import { startUsageMeter } from './utils/dataSaver';
 import SavedPosts from './components/SavedPosts';
+import ShareSettings from './components/ShareSettings';
 import BadgesAdmin from './components/BadgesAdmin';
 import JoinCircle from './components/chat/JoinCircle';
 import { MessagingProvider } from "./components/MessagingProvider";
@@ -200,6 +201,7 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 <Route path="/programmes" element={<Programmes />} />
 <Route path="/premium" element={<PremiumPage />} />
 <Route path="/admin-premium" element={<PremiumAdmin />} />
+<Route path="/partage-publications" element={user ? <ShareSettings /> : <Navigate to="/auth" />} />
 <Route path="/enregistres" element={<SavedPosts user={user} />} />
 <Route path="/admin-badges" element={<BadgesAdmin />} />
 <Route path="/create-story" element={<CreateStory currentUser={user} />} />

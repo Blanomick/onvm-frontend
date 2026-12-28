@@ -424,6 +424,13 @@ jobs:
                       return out.toString();
                   }
 
+                  // Statut WhatsApp : la vraie photo ou vidéo (déjà signée ONVM) est
+                  // copiée dans le cache puis donnée à WhatsApp.
+                  @JavascriptInterface
+                  public void shareToStatus(String url, String name, String mime) {
+                      new Thread(() -> sendToWhatsApp(url, name, mime)).start();
+                  }
+
                   // Rappel « active tes notifications » : ouvre directement le bon réglage
                   @JavascriptInterface
                   public void openNotificationSettings() {
@@ -442,6 +449,65 @@ jobs:
                           }
                       });
                   }
+              }
+
+              private void statusResult(String result) {
+                  runOnUiThread(() -> {
+                      if (getBridge() == null || getBridge().getWebView() == null) return;
+                      getBridge().getWebView().evaluateJavascript(
+                          "window.dispatchEvent(new CustomEvent('onvm:status',{detail:" + JSONObject.quote(result) + "}))", null);
+                  });
+              }
+
+              private void sendToWhatsApp(String url, String name, String mime) {
+                  try {
+                      if (url == null || !url.startsWith("https://res.cloudinary.com/")) throw new Exception("adresse");
+                      File dir = new File(getCacheDir(), "statut");
+                      File[] old = dir.listFiles();
+                      if (old != null) for (File f : old) f.delete();
+                      dir.mkdirs();
+                      File file = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                      java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                      c.setConnectTimeout(20000);
+                      c.setReadTimeout(60000);
+                      if (c.getResponseCode() != 200) throw new Exception("http");
+                      try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(file)) {
+                          byte[] buffer = new byte[65536];
+                          int n;
+                          while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+                      }
+                      final Uri uri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+                      runOnUiThread(() -> {
+                          for (String app : new String[] { "com.whatsapp", "com.whatsapp.w4b" }) {
+                              try {
+                                  Intent i = statusIntent(uri, mime);
+                                  i.setPackage(app);
+                                  startActivity(i);
+                                  statusResult("ok");
+                                  return;
+                              } catch (Exception ignored) {
+                              }
+                          }
+                          try {
+                              // Pas de WhatsApp : la personne choisit une autre appli
+                              startActivity(Intent.createChooser(statusIntent(uri, mime), "Partager"));
+                              statusResult("ok");
+                          } catch (Exception e) {
+                              statusResult("error");
+                          }
+                      });
+                  } catch (Exception e) {
+                      statusResult("error");
+                  }
+              }
+
+              private Intent statusIntent(Uri uri, String mime) {
+                  Intent i = new Intent(Intent.ACTION_SEND);
+                  i.setType(mime);
+                  i.putExtra(Intent.EXTRA_STREAM, uri);
+                  i.setClipData(android.content.ClipData.newRawUri("", uri));
+                  i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  return i;
               }
 
               private void startDownload(String url, String name, String mime) {

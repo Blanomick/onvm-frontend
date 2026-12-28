@@ -70,13 +70,14 @@ async function askDownload(body) {
 }
 
 // Télécharger une photo ou une vidéo d'une publication
-export async function downloadPublicationMedia({ publicationId, url, kind, name }) {
+export async function downloadPublicationMedia({ publicationId, url, kind, name, run }) {
   if (!url) return;
   if (!localStorage.getItem("token")) { toast("Connecte-toi pour télécharger."); return; }
   const fileName = name || `onvm-${publicationId}-${Date.now()}.${kind === "video" ? "mp4" : "jpg"}`;
   const { status, ok, out } = await askDownload({ publicationId, mediaUrl: url });
   if (ok) {
-    downloadFile(url, fileName);
+    if (run) run();
+    else downloadFile(url, fileName);
     if (out.charged) toast(`Payé ${fcfa(out.charged)} · téléchargement lancé`);
     else if (typeof out.freeLeft === "number") toast(`Téléchargement lancé · encore ${out.freeLeft} gratuit${out.freeLeft > 1 ? "s" : ""} ce mois-ci`);
     fetchPremiumMe(true);
@@ -93,7 +94,8 @@ export async function downloadPublicationMedia({ publicationId, url, kind, name 
       onConfirm: async () => {
         const second = await askDownload({ publicationId, mediaUrl: url, confirm: true });
         if (second.ok) {
-          downloadFile(url, fileName);
+          if (run) run();
+          else downloadFile(url, fileName);
           toast(`Payé ${fcfa(second.out.charged)} · téléchargement lancé`);
           fetchPremiumMe(true);
           return true;

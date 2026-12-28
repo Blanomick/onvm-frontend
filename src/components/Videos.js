@@ -1,3 +1,5 @@
+import SaveSheet from "./profile/SaveSheet";
+import { markSeen } from "../utils/profilePlus";
 import { useBackClose } from "../utils/backButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import ShareSheet from "./ShareSheet";
@@ -470,6 +472,14 @@ export default function Videos({ user }) {
     return () => observer.disconnect();
   }, [items.length]);
 
+  // Vue comptée quand la vidéo reste à l’écran plus d’une seconde
+  const activeId = items[activeIndex]?.id;
+  useEffect(() => {
+    if (!activeId) return undefined;
+    const t = setTimeout(() => markSeen(activeId), 1000);
+    return () => clearTimeout(t);
+  }, [activeId]);
+
   // Charge la suite avant d’arriver au bout
   useEffect(() => {
     if (items.length && activeIndex >= items.length - 2) loadMore();
@@ -518,14 +528,17 @@ export default function Videos({ user }) {
     }
   };
 
-  const handleSave = async (item) => {
+  const [rangeFor, setRangeFor] = useState(null); // vidéo gardée à ranger dans une collection
+  const handleSave = async (item, remove = false) => {
     if (needLogin()) return;
+    if (item.savedByMe && remove !== true) { setRangeFor(item); return; }
     const saved = !item.savedByMe;
     updateItem(item.id, { savedByMe: saved });
     try {
       if (saved) await axios.post(`${apiUrl}/api/publications/${item.id}/save`, { userId });
       else await axios.delete(`${apiUrl}/api/publications/${item.id}/save`, { data: { userId } });
-      setToast(saved ? "Vidéo gardée 🔖" : "Retirée de tes vidéos gardées");
+      if (saved) setRangeFor({ ...item, savedByMe: true });
+      else setToast("Retirée de tes vidéos gardées");
     } catch {
       updateItem(item.id, { savedByMe: item.savedByMe });
       setToast("Action impossible pour le moment.");
@@ -743,7 +756,7 @@ export default function Videos({ user }) {
               <button type="button" onClick={() => { copyLink(hold.item); closeHold(); }}>
                 <i><FiLink /></i>Copier le lien
               </button>
-              <button type="button" onClick={() => { handleSave(hold.item); closeHold(); }}>
+              <button type="button" onClick={() => { handleSave(hold.item, true); closeHold(); }}>
                 <i><FiBookmark /></i>{hold.item.savedByMe ? "Retirer" : "Garder"}
               </button>
             </div>
@@ -779,6 +792,8 @@ export default function Videos({ user }) {
           }}
         />
       )}
+
+      {rangeFor && <SaveSheet postId={rangeFor.id} onRemove={() => handleSave(rangeFor, true)} onClose={() => setRangeFor(null)} />}
 
       {shareFor && (
         <ShareSheet

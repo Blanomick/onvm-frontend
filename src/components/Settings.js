@@ -11,7 +11,7 @@ import {
   FiLogOut,
   FiRefreshCw,
   FiShield,
-  FiTrash2, FiActivity, FiBookmark, FiAward, FiWifi, FiBookOpen, FiClock } from "react-icons/fi";
+  FiTrash2, FiActivity, FiBookmark, FiAward, FiWifi, FiBookOpen, FiClock, FiShare2 } from "react-icons/fi";
 
 import ProfileAvatar from "./ProfileAvatar";
 import BottomNav from "./BottomNav";
@@ -207,6 +207,20 @@ const Settings = ({ currentUser }) => {
               <span className="onvm-settings__option-text">
                 <strong>ONVM Premium</strong>
                 <span>Abonnement, téléchargements et portefeuille</span>
+              </span>
+              <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="onvm-settings__option"
+              onClick={() => navigate("/partage-publications")}
+            >
+              <span className="onvm-settings__icon">
+                <FiShare2 aria-hidden="true" />
+              </span>
+              <span className="onvm-settings__option-text">
+                <strong>Partage de mes publications</strong>
+                <span>Statut WhatsApp et téléchargement par les autres</span>
               </span>
               <FiChevronRight className="onvm-settings__chevron" aria-hidden="true" />
             </button>

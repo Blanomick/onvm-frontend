@@ -1,4 +1,7 @@
 import { useBackClose } from "../utils/backButton";
+import StatusShare from "./StatusShare";
+import { plus, saveBranded } from "../utils/profilePlus";
+import { downloadPublicationMedia } from "../utils/premium";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import {
@@ -11,7 +14,7 @@ import {
   FaEnvelope,
 } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
-import { FiCopy, FiCheck, FiShare2, FiDownload, FiX, FiSend, FiSearch } from "react-icons/fi";
+import { FiCopy, FiCheck, FiShare2, FiDownload, FiX, FiSend, FiSearch, FiPlus, FiChevronRight } from "react-icons/fi";
 import {
   NETWORKS,
   canNativeShare,
@@ -105,6 +108,22 @@ export default function ShareSheet({
   const [query, setQuery] = useState("");
   const [sent, setSent] = useState({});
   const qrRef = useRef(null);
+  // Statut WhatsApp : la vraie photo ou vidéo, signée ONVM
+  const [info, setInfo] = useState(null);
+  const [status, setStatus] = useState(false);
+  useEffect(() => {
+    if (type !== "p" || !id || !localStorage.getItem("token")) return undefined;
+    let stopped = false;
+    plus(`/share-info/${id}`).then((d) => !stopped && setInfo(d)).catch(() => undefined);
+    return () => { stopped = true; };
+  }, [type, id]);
+
+  const saveToGallery = () => {
+    const first = info.media[0];
+    onClose?.();
+    // le quota de téléchargements s'applique, puis on enregistre la version signée
+    downloadPublicationMedia({ publicationId: id, url: first.url, kind: first.kind, run: () => saveBranded(id, 0) });
+  };
   const mobile = useMemo(isMobile, []);
 
   useEffect(() => {
@@ -267,6 +286,27 @@ export default function ShareSheet({
             <span>Fais scanner ce code pour qu’on te retrouve sur ONVM</span>
           </div>
         )}
+
+        {info?.media?.length > 0 && info.status && (
+          <button type="button" className="onvm-share__status" onClick={() => setStatus(true)}>
+            <i><FiPlus /></i>
+            <span>
+              <b>Mon statut WhatsApp</b>
+              <small>{info.media[0].kind === "video" ? "La vraie vidéo" : "La vraie photo"}, avec le logo ONVM. Pas un lien.</small>
+            </span>
+            <FiChevronRight />
+          </button>
+        )}
+        {info?.media?.length > 0 && info.gallery && (
+          <button type="button" className="onvm-share__save" onClick={saveToGallery}>
+            <i><FiDownload /></i>
+            <span>
+              <b>Enregistrer sur mon téléphone</b>
+              <small>Avec le logo ONVM</small>
+            </span>
+          </button>
+        )}
+        {status && <StatusShare publicationId={id} info={info} onClose={() => setStatus(false)} />}
 
         <div className="onvm-share__link">
           <input
