@@ -4,6 +4,7 @@ import { FiArrowLeft, FiPlay } from "react-icons/fi";
 import { useBackClose } from "../utils/backButton";
 import { prepareBranded, saveBranded } from "../utils/profilePlus";
 import { fastImage, videoPoster } from "../utils/fastMedia";
+import DustSign from "./DustSign";
 import "./StatusShare.css";
 
 const MAX = 88; // + 2 secondes de fin = 90 s, le maximum d'un statut
@@ -119,8 +120,7 @@ export default function StatusShare({ publicationId, info, onClose }) {
           ) : (
             <img src={fastImage(item.url, 900)} alt="" />
           )}
-          {isVideo && <Sign name={info.username} className="is-top" />}
-          <Sign name={info.username} className={isVideo ? "is-bottom" : "is-still"} />
+          {isVideo ? <DustSign name={info.username} /> : <Sign name={info.username} className="is-still" />}
         </div>
       </div>
 
@@ -171,7 +171,7 @@ export default function StatusShare({ publicationId, info, onClose }) {
             <button type="button" className="ss-go" onClick={send} disabled={step === "work"}>
               {step === "work" ? <><i /> {isVideo ? "On prépare ta vidéo…" : "On prépare ta photo…"}</> : step === "ready" ? "C’est prêt : envoyer" : "Ouvrir WhatsApp"}
             </button>
-            <p>{step === "work" ? "Quelques secondes la première fois." : "Dans WhatsApp, choisis « Mon statut » puis envoie."}</p>
+            <p>{step === "work" ? isVideo ? "On dessine la poussière sur ta vidéo : 15 à 30 secondes la première fois." : "Quelques secondes la première fois." : "Dans WhatsApp, choisis « Mon statut » puis envoie."}</p>
           </>
         )}
       </footer>
