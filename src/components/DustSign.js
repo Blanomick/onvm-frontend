@@ -3,9 +3,12 @@ import React, { useEffect, useRef } from "react";
 // ✨ Aperçu de la signature en poussière : le logo et le @nom se défont grain
 // par grain, la traînée traverse l'image et se reforme à l'autre coin.
 // (La vraie vidéo est fabriquée par le serveur avec le même dessin.)
-const MOVE = 2.5;
+const MOVE = 3.6;
 const REST = 2.6;
 const smooth = (t) => t * t * (3 - 2 * t);
+const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 0.87;
 
 function loadLogo() {
   return new Promise((resolve, reject) => {
@@ -30,9 +33,9 @@ export default function DustSign({ name }) {
     let logo = null;
 
     const makeSprite = (right, unit, dpr) => {
-      const w0 = unit * 0.31;
+      const w0 = unit * 0.19;
       const h0 = (w0 * logo.height) / logo.width;
-      const size = Math.max(10, unit * 0.039);
+      const size = Math.max(8.5, unit * 0.028);
       const c = document.createElement("canvas");
       const g = c.getContext("2d");
       const font = `700 ${size * dpr}px "Space Grotesk", Inter, sans-serif`;
@@ -65,7 +68,7 @@ export default function DustSign({ name }) {
               }
             }
           }
-          if (a > 0) cells.push({ x, y, r: Math.random() * 0.22 });
+          if (a > 0) cells.push({ x, y, r: Math.random() * 0.2 });
           if (l / (cell * cell) > 80) ink.push(cells[cells.length - 1]);
         }
       }
@@ -85,33 +88,42 @@ export default function DustSign({ name }) {
       B.X = Math.round(cv.width * 0.97 - B.w); B.Y = Math.round(cv.height * 0.86 - B.h);
       const trip = (from, to) => {
         const dir = Math.sign(to.X - from.X) || 1;
-        const leave = (p) => 0.62 * (dir > 0 ? 1 - p.x / from.w : p.x / from.w) + p.r;
-        const land = (p) => 1.45 + 0.75 * (dir > 0 ? 1 - p.x / to.w : p.x / to.w) + p.r;
+        const leave = (p) => 0.95 * (dir > 0 ? 1 - p.x / from.w : p.x / from.w) + p.r;
+        const land = (p) => 2.3 + 0.8 * (dir > 0 ? 1 - p.x / to.w : p.x / to.w) + p.r;
         const dx = to.X - from.X; const dy = to.Y - from.Y;
         const len = Math.hypot(dx, dy) || 1;
-        const bend = 0.24 * Math.min(cv.width, len) * (dy >= 0 ? 1 : -1);
-        const n = Math.min(2600, Math.max(1400, from.ink.length));
-        const grains = Array.from({ length: from.ink.length && to.ink.length ? n : 0 }, () => {
+        const nx = dy / len; const ny = -dx / len;
+        const size = 0.2 * Math.min(cv.width, len);
+        const mid = (from.X + from.w / 2 + to.X + to.w / 2) / 2;
+        const bend = size * (Math.abs(mid + nx * size - cv.width / 2) <= Math.abs(mid - nx * size - cv.width / 2) + 1 ? 1 : -1);
+        const wide = Math.min(0.146 * cv.width, len * 0.2);
+        const grains = Array.from({ length: from.ink.length && to.ink.length ? 2600 : 0 }, () => {
           const p = from.ink[Math.floor(Math.random() * from.ink.length)];
           const q = to.ink[Math.floor(Math.random() * to.ink.length)];
-          const wide = Math.random() < 0.22 ? 1 : 0.34;
-          const s = (Math.random() + Math.random() + Math.random() - 1.5) * 0.9 * wide;
+          const depth = Math.random();
           return {
-            x0: from.X + p.x, y0: from.Y + p.y, x1: to.X + q.x, y1: to.Y + q.y, t0: leave(p), t1: land(q),
-            cx: (dy / len) * bend * (0.7 + s) + (Math.random() - 0.5) * 0.1 * cv.width * wide,
-            cy: (-dx / len) * bend * (0.7 + s) + (Math.random() - 0.5) * 0.1 * cv.width * wide,
-            w: 5 + Math.random() * 6, p: Math.random() * 6.28, r: (0.004 + Math.random() * 0.015) * cv.width,
-            c: Math.random() < 0.3 ? "#b9a8ff" : "#fff", a: 0.65 + Math.random() * 0.35, d: (Math.random() < 0.4 ? 1.5 : 1) * Math.max(1, dpr * 0.7),
+            x0: from.X + p.x, y0: from.Y + p.y, x1: to.X + q.x, y1: to.Y + q.y,
+            t0: leave(p) + Math.random() * 0.12, t1: land(q) + Math.random() * 0.12,
+            side: bend * (0.75 + depth * 0.5) + gauss() * wide, along: gauss() * 0.13 * len,
+            pace: 0.82 + Math.random() * 0.4, wave: Math.random() * 0.9, sway: (0.014 + depth * 0.028) * cv.width,
+            c: Math.random() < 0.22 ? "#b9a8ff" : "#fff", a: 0.5 + Math.random() * 0.5, p: Math.random() * 6.28,
+            d: (0.6 + depth * depth * 0.6) * dpr,
           };
         });
-        return { from, to, leave, land, grains };
+        const nxy = { nx, ny, ax: dx / len, ay: dy / len };
+        return { from, to, leave, land, grains, ...nxy };
       };
       scene = [trip(A, B), trip(B, A)];
     };
 
     const logoAt = (s, seen) => {
       if (!seen) { ctx.drawImage(s.c, s.X, s.Y); return; }
-      for (const p of s.cells) if (seen(p)) ctx.drawImage(s.c, p.x, p.y, s.cell, s.cell, s.X + p.x, s.Y + p.y, s.cell, s.cell);
+      for (const p of s.cells) {
+        const here = seen(p); // 0 … 1 : le logo fond au lieu de clignoter
+        if (here <= 0.02) continue;
+        ctx.globalAlpha = here;
+        ctx.drawImage(s.c, p.x, p.y, s.cell, s.cell, s.X + p.x, s.Y + p.y, s.cell, s.cell);
+      }
     };
 
     const draw = (now) => {
@@ -125,17 +137,19 @@ export default function DustSign({ name }) {
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.globalAlpha = 1;
       if (t < 0 || calm) { logoAt(calm ? scene[0].from : trip.from); return; }
-      logoAt(trip.from, (p) => t < trip.leave(p));
-      logoAt(trip.to, (p) => t >= trip.land(p));
+      logoAt(trip.from, (p) => 1 - smooth(clamp01((t - trip.leave(p)) / 0.3)));
+      logoAt(trip.to, (p) => smooth(clamp01((t - trip.land(p) + 0.21) / 0.3)));
       for (const g of trip.grains) {
         if (t < g.t0 || t >= g.t1) continue;
         const raw = (t - g.t0) / (g.t1 - g.t0);
-        const m = smooth(raw);
-        const arch = 4 * m * (1 - m);
-        const wob = Math.sin(Math.PI * raw) * g.r;
-        ctx.globalAlpha = g.a * (0.75 + 0.25 * Math.sin(t * 13 + g.p));
+        const e = raw ** g.pace;
+        const m = 0.35 * smoother(e) + 0.65 * smooth(e);
+        const open = Math.sin(Math.PI * raw) ** 0.75;
+        const side = (g.side + Math.sin(m * 7 - t * 1.5 + g.wave) * g.sway) * open;
+        const along = g.along * open;
+        ctx.globalAlpha = g.a * Math.min(1, raw / 0.2, (1 - raw) / 0.2) * (0.85 + 0.15 * Math.sin(t * 3 + g.p));
         ctx.fillStyle = g.c;
-        ctx.fillRect(g.x0 + (g.x1 - g.x0) * m + g.cx * arch + Math.cos(t * g.w + g.p) * wob, g.y0 + (g.y1 - g.y0) * m + g.cy * arch + Math.sin(t * g.w * 0.9 + g.p) * wob, g.d, g.d);
+        ctx.fillRect(g.x0 + (g.x1 - g.x0) * m + trip.nx * side + trip.ax * along, g.y0 + (g.y1 - g.y0) * m + trip.ny * side + trip.ay * along, g.d, g.d);
       }
       ctx.globalAlpha = 1;
     };

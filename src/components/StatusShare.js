@@ -7,7 +7,7 @@ import { fastImage, videoPoster } from "../utils/fastMedia";
 import DustSign from "./DustSign";
 import "./StatusShare.css";
 
-const MAX = 88; // + 2 secondes de fin = 90 s, le maximum d'un statut
+const MAX = 87; // + 3 secondes de fin = 90 s, le maximum d'un statut
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function Sign({ name, className }) {
