@@ -856,54 +856,6 @@
   opacity: 0.4;
 }
 
-/* Visionneuse photo */
-.onvm-viewer {
-  position: fixed;
-  inset: 0;
-  z-index: 7000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 20px;
-  background: rgba(10, 10, 11, 0.94);
-  animation: onvm-plus-fade 160ms ease-out;
-}
-
-.onvm-viewer img {
-  max-width: 100%;
-  max-height: 78vh;
-  border-radius: 12px;
-  object-fit: contain;
-}
-
-.onvm-viewer button {
-  position: absolute;
-  top: calc(14px + env(safe-area-inset-top, 0px));
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.onvm-viewer a {
-  padding: 10px 18px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
 /* Panneau d'infos (contact ou cercle) */
 .onvm-chatinfo {
   position: fixed;
@@ -1646,11 +1598,6 @@
 .onvm-message-receipt.is-read .onvm-ticks { opacity: 1; }
 .mobile-message-row.sent .onvm-message-receipt.is-read { color: #9fe3ff; }
 .onvm-readers-toggle { display: inline-flex; align-items: center; gap: 3px; color: inherit; }
-.onvm-viewer .onvm-viewer__save {
-  position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%);
-  padding: 12px 20px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .16); color: #fff;
-  font: 700 14px Inter, sans-serif; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-}
 
 /* Appels dans la discussion */
 .onvm-call-log {
@@ -1786,3 +1733,6 @@ html.onvm-chat-lock .mobile-chat-messages { overflow-anchor: none; overscroll-be
 .onvm-sysmsg small { display: block; margin-top: 4px; color: #8a8a93; font-size: 11.5px; }
 
 .onvm-chat-v3 > .sp-preview { flex: 0 0 auto; margin: 6px 12px 0; }
+
+.onvm-msg-video button.onvm-msg-video__badge { width: 36px; height: 36px; padding: 0; border: 0; color: #fff; font-size: 16px; cursor: pointer; }
+.onvm-chat-v3 .mobile-message-row.has-rx { margin-bottom: 18px; }

@@ -1,5 +1,5 @@
 import { useBackClose } from "../../utils/backButton";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   FiCopy,
   FiCornerUpLeft,
@@ -24,6 +24,8 @@ export default function MessageActions({ message, isOwn, canModerate = false, ca
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const touched = useRef(false);
+
   const myReaction = (message.reactions || []).find((r) => r.mine)?.emoji;
   const canEdit =
     isOwn &&
@@ -45,6 +47,11 @@ export default function MessageActions({ message, isOwn, canModerate = false, ca
   return (
     <div
       className="onvm-msg-actions__backdrop"
+      onPointerDownCapture={() => { touched.current = true; }}
+      onClickCapture={(event) => {
+        // le menu s'ouvre sous le doigt : on ignore le « clic » du doigt qui se lève
+        if (!touched.current && event.detail !== 0) { event.preventDefault(); event.stopPropagation(); }
+      }}
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
       <div className="onvm-msg-actions" role="dialog" aria-label="Actions sur le message">

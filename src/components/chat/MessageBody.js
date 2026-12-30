@@ -1,5 +1,5 @@
 import React from "react";
-import { FiFileText, FiDownload, FiMapPin, FiCheck, FiBarChart2, FiPlay } from "react-icons/fi";
+import { FiFileText, FiDownload, FiMapPin, FiCheck, FiBarChart2, FiPlay, FiMaximize2 } from "react-icons/fi";
 import { formatSize, downloadFile } from "../../utils/chatUpload";
 import { fastImage, videoPoster } from "../../utils/fastMedia";
 import { saveSticker } from "../../utils/stickers";
@@ -159,7 +159,7 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
         className="onvm-msg-photo"
         onClick={(event) => {
           event.stopPropagation();
-          onOpenMedia?.({ url, kind });
+          onOpenMedia?.({ url, kind, id: msg.id });
         }}
       >
         <img src={fastImage(url, 800)} alt={msg.file_name || "Photo"} loading="lazy" decoding="async" />
@@ -171,9 +171,13 @@ export default function MessageBody({ msg, currentUserId, onVote, onOpenMedia })
     return (
       <div className="onvm-msg-video">
         <video src={url} poster={videoPoster(url)} controls playsInline preload="metadata" />
-        <span className="onvm-msg-video__badge" aria-hidden="true">
-          <FiPlay />
-        </span>
+        {onOpenMedia ? (
+          <button type="button" className="onvm-msg-video__badge" aria-label="Voir en plein écran" onClick={(e) => { e.stopPropagation(); onOpenMedia({ url, kind, id: msg.id }); }}>
+            <FiMaximize2 />
+          </button>
+        ) : (
+          <span className="onvm-msg-video__badge" aria-hidden="true"><FiPlay /></span>
+        )}
       </div>
     );
   }

@@ -40,9 +40,11 @@ import AttachSheet from './chat/AttachSheet';
 import PollSheet from './chat/PollSheet';
 import ChatInfo from './chat/ChatInfo';
 import CircleInvite from './chat/CircleInvite';
-import MessageBody from './chat/MessageBody';
+import MessageBody, { absUrl, guessKind } from './chat/MessageBody';
+import MediaAlbum from './chat/MediaAlbum';
+import MediaComposer from './chat/MediaComposer';
+import MediaGallery from './chat/MediaGallery';
 import { storyMeta, StoryReactionCard, StoryQuote } from './chat/StoryCard';
-import { saveToDevice } from '../utils/fastMedia';
 import './chat/ChatPlus.css';
 import { uploadChatFile, kindOf, checkFile, formatSize } from '../utils/chatUpload';
 import Translatable from './Translatable';
@@ -67,6 +69,10 @@ const socket = io(socketUrl, {
       tryAllTransports: true, // WebSocket bloqué par l’opérateur : on passe par « polling »
   withCredentials: true,
 });
+// Photos envoyées ensemble : messages qui se suivent avec le même album
+const albumKey = (msg) => (!msg?.deleted && msg?.metadata?.album?.id && ["image", "video"].includes(guessKind(msg)) ? `${msg.sender_id}|${msg.metadata.album.id}` : null);
+const MAX_FILES = 30;
+
 const toAbs = (url) => {
   if (!url) return url;
   if (/^https?:\/\//i.test(url)) return url;
@@ -647,21 +653,55 @@ useEffect(() => {
 
     try {
       if (files.length) {
-        // Chaque fichier devient un message ; la légende va avec le dernier
-        setUploadState({ index: 0, total: files.length, percent: 0 });
+        // Chaque fichier devient un message. Plusieurs photos ou vidéos forment
+        // un album ; la légende va avec la première (sinon avec le dernier fichier).
+        const isVisual = (f) => ["image", "video"].includes(f.kind);
+        const visuals = files.filter(isVisual);
+        const albumId = visuals.length > 1 ? `${currentUser.id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : null;
+        const captionAt = files.findIndex(isVisual) >= 0 ? files.findIndex(isVisual) : files.length - 1;
+        const done = files.map(() => 0);
+        let sent = 0;
+        const report = () => setUploadState({
+          index: Math.min(sent, files.length - 1), total: files.length,
+          percent: Math.round((done.reduce((x, y) => x + y, 0) / files.length) * 100),
+        });
+        report();
+        // 3 envois à la fois : beaucoup plus rapide qu'un par un
+        let next = 0;
+        const waiting = files.map(() => { let ok; let no; const promise = new Promise((x, y) => { ok = x; no = y; }); promise.catch(() => undefined); return { promise, ok, no }; });
+        const worker = async () => {
+          while (next < files.length) {
+            const i = next;
+            next += 1;
+            try {
+              const file = files[i];
+              if (!file.uploaded) {
+                file.uploaded = await uploadChatFile(file.file, (loaded, total) => { done[i] = loaded / (total || 1); report(); });
+              }
+              done[i] = 1;
+              waiting[i].ok(file.uploaded);
+            } catch (error) {
+              next = files.length; // on n'en commence pas d'autres
+              waiting.forEach((w) => w.no(error));
+            }
+          }
+        };
+        for (let w = 0; w < Math.min(3, files.length); w += 1) worker();
+        let place = 0;
         for (let i = 0; i < files.length; i += 1) {
-          setUploadState({ index: i, total: files.length, percent: 0 });
-          const uploaded = await uploadChatFile(files[i].file, (loaded, total) =>
-            setUploadState({ index: i, total: files.length, percent: Math.round((loaded / (total || 1)) * 100) })
-          );
+          const uploaded = { ...(await waiting[i].promise) };
           if (activeChatRef.current !== destination) return;
           if (files[i].edits) uploaded.media_url = applyVideoEdits(uploaded.media_url, files[i].edits);
-          const last = i === files.length - 1;
           await deliver({
             ...uploaded,
-            content: last ? originalContent.trim() : "",
+            content: i === captionAt ? originalContent.trim() : "",
             reply_to_id: i === 0 && replying?.id ? replying.id : undefined,
+            metadata: albumId && isVisual(files[i]) ? { album: { id: albumId, i: place, n: visuals.length } } : undefined,
           });
+          if (isVisual(files[i])) place += 1;
+          sent = i + 1;
+          report();
+          if (i === captionAt) { setContent((value) => (value === typedContent ? "" : value)); setReplyTo((value) => (value === replying ? null : value)); }
           setPending((list) => list.filter((item) => item !== files[i]));
           URL.revokeObjectURL(files[i].preview);
         }
@@ -688,15 +728,25 @@ useEffect(() => {
     }
   };
 
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const visualPending = pending.filter((x) => ["image", "video"].includes(x.kind));
+  const removePending = (gone) => {
+    gone.forEach((x) => URL.revokeObjectURL(x.preview));
+    setPending((list) => list.filter((x) => !gone.includes(x)));
+  };
   const addFiles = (fileList) => {
-    const files = Array.from(fileList || []).slice(0, 10);
+    const all = Array.from(fileList || []);
+    if (!all.length) return;
+    const room = Math.max(0, MAX_FILES - pending.length);
+    const files = all.slice(0, room);
     const problems = files.map(checkFile).filter(Boolean);
     if (problems.length) showToast(problems[0], "error");
+    else if (all.length > room) showToast(`${MAX_FILES} photos au maximum par envoi.`, "error");
     const ok = files.filter((file) => !checkFile(file));
     const added = ok.map((file) => ({ file, kind: kindOf(file), preview: URL.createObjectURL(file) }));
-    setPending((list) => [...list, ...added].slice(0, 10));
-    // Une seule photo ou vidéo : l'éditeur s'ouvre tout de suite (comme WhatsApp)
-    if (added.length === 1 && ["image", "video"].includes(added[0].kind)) setEditItem(added[0]);
+    setPending((list) => [...list, ...added]);
+    // Photos et vidéos : grand aperçu avec légende et bouton + (comme WhatsApp)
+    if (added.some((x) => ["image", "video"].includes(x.kind))) setReviewOpen(true);
     else setTimeout(() => textInputRef.current?.focus(), 50);
   };
 
@@ -709,24 +759,16 @@ useEffect(() => {
     setPending((list) => list.map((entry) => {
       if (entry !== item) return entry;
       if (result.edits) return { ...entry, edits: result.edits };
+      // la photo a changé : l'ancien envoi ne compte plus
       URL.revokeObjectURL(entry.preview);
-      return { ...entry, file: result.file, preview: URL.createObjectURL(result.file) };
+      return { ...entry, uploaded: null, file: result.file, preview: URL.createObjectURL(result.file) };
     }));
-    setTimeout(() => textInputRef.current?.focus(), 50);
   };
-
-  const [sendAfterEdit, setSendAfterEdit] = useState(false);
-  useEffect(() => {
-    if (!sendAfterEdit) return;
-    setSendAfterEdit(false);
-    handleSend();
-  }, [sendAfterEdit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 😊 Emojis, GIF et stickers
   const [trayOpen, setTrayOpen] = useState(false);
   useBackClose(() => { setSearchOpen(false); setSearchQuery(""); }, searchOpen);
   useBackClose(() => setInviteOpen(false), Boolean(inviteOpen));
-  useBackClose(() => setViewer(null), Boolean(viewer));
   const sendExpression = async (fields) => {
     try {
       await postMessage(fields);
@@ -1238,6 +1280,40 @@ useEffect(() => {
   };
 
 
+  // Toutes les photos et vidéos de la discussion, dans l'ordre, pour la visionneuse
+  const galleryFor = (open) => {
+    const when = (date) => (date ? `${dayLabel(date)}, ${timeLabel(date)}` : "");
+    let items = open.items;
+    if (!items) {
+      items = messages
+        .filter((m) => !m.deleted && m.media && !["sticker", "gif"].includes(m.metadata?.kind) && ["image", "video"].includes(guessKind(m)))
+        .map((m) => ({
+          id: m.id, url: absUrl(m.media), kind: guessKind(m), msg: m, when: when(m.created_at),
+          author: Number(m.sender_id) === Number(currentUser?.id) ? "Toi" : personName(authorName(m) || chatUser?.username || ""),
+        }));
+    }
+    let start = items.findIndex((x) => (open.id ? String(x.id) === String(open.id) : x.url === open.url));
+    if (start < 0) { items = [{ url: open.url, kind: open.kind || "image" }]; start = 0; }
+    return { items, start };
+  };
+
+  // Dans un album, l'appui long vise la photo sous le doigt
+  const albumTarget = useRef(null);
+  const albumGestures = useCallback((list) => {
+    const pick = (e) => {
+      const id = e.target.closest?.("[data-album-id]")?.dataset.albumId;
+      return list.find((m) => String(m.id) === id) || list[0];
+    };
+    const run = (name) => (e) => live.current.gestures(albumTarget.current || list[0])[name](e);
+    return {
+      onPointerDown: (e) => { albumTarget.current = pick(e); run("onPointerDown")(e); },
+      onPointerMove: run("onPointerMove"),
+      onPointerUp: run("onPointerUp"),
+      onPointerCancel: run("onPointerCancel"),
+      onContextMenu: (e) => { albumTarget.current = pick(e); run("onContextMenu")(e); },
+    };
+  }, []);
+
   // ⚡ La liste des messages n'est redessinée que si les messages changent,
   // pas à chaque lettre tapée (c'est ce qui rendait l'écriture lente).
   const live = useRef({});
@@ -1254,6 +1330,19 @@ useEffect(() => {
           const sGroup = storyGroups.get(String(msg.id));
           if (sMeta && sMeta.action === "reaction" && !sGroup) return null; // fusionnée dans la carte précédente
           const isOwn = Number(msg.sender_id) === Number(currentUser.id);
+
+          // Album : la première photo dessine tout le groupe, les suivantes sont déjà dedans
+          const key = albumKey(msg);
+          let album = null;
+          if (key) {
+            if (albumKey(messages[index - 1]) === key) return null;
+            let end = index + 1;
+            while (end < messages.length && albumKey(messages[end]) === key) end += 1;
+            if (end - index > 1) album = messages.slice(index, end);
+          }
+          const tail = album ? album[album.length - 1] : msg;
+          const caption = album ? album.find((m) => m.content) : null;
+          const reacted = album ? { ...msg, reactions: album.flatMap((m) => m.reactions || []) } : msg;
 
           // Message du cercle (bienvenue, sourdine, mode annonce) : au centre, pas dans une bulle
           if (msg.metadata?.kind === "system" && !msg.deleted) {
@@ -1341,11 +1430,11 @@ useEffect(() => {
   } ${sGroup ? "is-story-card" : ""} ${
     ["sticker", "gif"].includes(msg.metadata?.kind) && !msg.deleted ? "is-sticker" : ""
   } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""} ${
-    groupReactions(msg).length > 0 ? "has-rx" : ""
+    groupReactions(reacted).length > 0 ? "has-rx" : ""
   }`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
-  {...stableGestures(msg)}
+  {...(album ? albumGestures(album) : stableGestures(msg))}
 >
              <div className="mobile-message-bubble">
   {isGroup && !isOwn && !sameAuthorAsPrevious && (
@@ -1392,7 +1481,16 @@ useEffect(() => {
     <StoryQuote meta={sMeta} ownStory={!isOwn} currentUser={currentUser} />
   )}
 
-  {msg.content && !sGroup && !msg.deleted && !["poll", "location"].includes(msg.type) && (
+  {album && <MediaAlbum messages={album} own={isOwn} highlightId={highlightId} onOpen={setViewer} />}
+  {caption && (
+    <div className="message-html">
+      <Translatable text={String(caption.content)} compact>
+        <MessageContent content={caption.content} toAbs={toAbs} me={isGroup ? currentUser.username : null} />
+      </Translatable>
+    </div>
+  )}
+
+  {!album && msg.content && !sGroup && !msg.deleted && !["poll", "location"].includes(msg.type) && (
                   <div className="message-html">
                     <Translatable text={String(msg.content).replace(/<[^>]*>/g, " ")} compact>
                       <MessageContent content={msg.content} toAbs={toAbs} me={isGroup ? currentUser.username : null} />
@@ -1405,31 +1503,31 @@ useEffect(() => {
                   <VoiceMessageBubble src={msg.voice_url} isOwn={isOwn} />
                 )}
 
-                <MessageBody
+                {!album && <MessageBody
                   msg={msg}
                   currentUserId={currentUser.id}
                   onVote={(m, o) => live.current.vote(m, o)}
                   onOpenMedia={setViewer}
-                />
+                />}
 
                 {hasHtmlMedia && (
   <span className="story-message-label">Story</span>
 )}
 
-<span className="onvm-msg-time">{timeLabel(msg.created_at)}</span>
+<span className="onvm-msg-time">{timeLabel(tail.created_at)}</span>
 {isOwn &&
-  Number.isSafeInteger(Number(msg.id)) &&
-  Number(msg.id) > 0 && (
+  Number.isSafeInteger(Number(tail.id)) &&
+  Number(tail.id) > 0 && (
     <MessageReceipt
-      messageId={msg.id}
-      readers={{ [String(msg.id)]: readersOf(msg) }}
+      messageId={tail.id}
+      readers={{ [String(tail.id)]: readersOf(tail) }}
       isGroup={isGroup}
     />
   )}
-              {groupReactions(msg).length > 0 && (
+              {groupReactions(reacted).length > 0 && (
                 <div className="onvm-msg-reactions">
                   {(() => {
-                    const list = groupReactions(msg);
+                    const list = groupReactions(reacted);
                     const total = list.reduce((sum, r) => sum + r.count, 0);
                     const mine = list.some((r) => r.mine);
                     return (
@@ -1441,7 +1539,7 @@ useEffect(() => {
                           event.stopPropagation();
                           const first = list.find((r) => r.mine) || list[0];
                           burstEmoji(first.emoji);
-                          setActionFor(msg);
+                          setActionFor(album ? album.find((m) => m.reactions?.length) || msg : msg);
                         }}
                       >
                         {list.slice(0, 3).map((r) => <Animoji key={r.emoji} e={r.emoji} size={18} />)}
@@ -1457,7 +1555,7 @@ useEffect(() => {
           );
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [messages, storyGroups, highlightId, groupMembers, isGroup, currentUser?.id, currentUser?.username, messageStatus, seenBy, chatUser, conversationId, Boolean(calls?.startCall)]
+    [messages, storyGroups, highlightId, groupMembers, isGroup, currentUser?.id, currentUser?.username, albumGestures, messageStatus, seenBy, chatUser, conversationId, Boolean(calls?.startCall)]
   );
 
   if (!currentUser?.id) {
@@ -1729,15 +1827,22 @@ useEffect(() => {
         <MediaEditor
           file={editItem.file}
           edits={editItem.edits}
-          withCaption
-          caption={content}
           onCancel={() => setEditItem(null)}
-          onDone={(result) => {
-            if (typeof result?.caption === "string") setContent(result.caption);
-            finishEdit(result);
-            // ➤ dans l'éditeur : on envoie directement, comme WhatsApp
-            if (pending.length === 1) setSendAfterEdit(true);
-          }}
+          onDone={finishEdit}
+        />
+      )}
+      {reviewOpen && !sending && visualPending.length > 0 && (
+        <MediaComposer
+          items={visualPending}
+          caption={content}
+          setCaption={setContent}
+          to={chatUser?.username}
+          onAdd={() => galleryRef.current?.click()}
+          onEdit={setEditItem}
+          onRemove={(item) => removePending([item])}
+          onSend={() => { setReviewOpen(false); handleSend(); }}
+          onSchedule={() => { setReviewOpen(false); setScheduleOpen(true); }}
+          onClose={() => { setReviewOpen(false); removePending(visualPending); }}
         />
       )}
       {trayOpen && (
@@ -1757,7 +1862,7 @@ useEffect(() => {
           {pending.map((item) => (
             <div key={item.preview} className={`onvm-pending__item is-${item.kind}`}>
               {item.kind === "image" ? (
-                <img src={item.preview} alt="" />
+                <img src={item.preview} alt="" onClick={() => !sending && setReviewOpen(true)} />
               ) : item.kind === "video" ? (
                 <video src={item.preview} muted preload="metadata" />
               ) : (
@@ -1791,7 +1896,7 @@ useEffect(() => {
             <div className="onvm-pending__progress" role="status">
               <span style={{ width: `${uploadState.percent}%` }} />
               <small>
-                Envoi {uploadState.index + 1}/{uploadState.total} · {uploadState.percent}%
+                Envoi {uploadState.total > 1 ? `${uploadState.index + 1} sur ${uploadState.total}, ` : ""}{uploadState.percent} %
               </small>
             </div>
           )}
@@ -2044,23 +2149,13 @@ useEffect(() => {
         />
       )}
       {viewer && (
-        <div className="onvm-viewer" role="dialog" aria-label="Photo" onClick={() => setViewer(null)}>
-          <button type="button" aria-label="Fermer" onClick={() => setViewer(null)}>
-            <FaTimes />
-          </button>
-          <img src={viewer.url} alt="" onClick={(e) => e.stopPropagation()} />
-          <button
-            type="button"
-            className="onvm-viewer__save"
-            onClick={(e) => {
-              e.stopPropagation();
-              saveToDevice(viewer.url, `onvm-${Date.now()}`);
-              showToast("Enregistrement dans ta galerie…", "success");
-            }}
-          >
-            Enregistrer dans la galerie
-          </button>
-        </div>
+        <MediaGallery
+          key={viewer.url}
+          {...galleryFor(viewer)}
+          onReply={(msg) => { setViewer(null); setInfoOpen(false); startReply(msg); }}
+          onForward={(msg) => { setViewer(null); setForwardFor(msg); }}
+          onClose={() => setViewer(null)}
+        />
       )}
     </div>
   );

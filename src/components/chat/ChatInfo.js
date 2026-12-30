@@ -380,7 +380,7 @@ export default function ChatInfo({
           (library.media.length ? (
             <div className="onvm-chatinfo__grid">
               {library.media.map((m) => (
-                <button key={m.id} type="button" onClick={() => (m.kind === "image" ? onOpenMedia?.({ url: m.url, kind: m.kind }) : window.open(m.url, "_blank"))}>
+                <button key={m.id} type="button" onClick={() => onOpenMedia?.({ url: m.url, kind: m.kind, id: m.id, items: library.media.filter((x) => ["image", "video"].includes(x.kind)) })}>
                   {m.kind === "image" ? <img src={m.url} alt="" loading="lazy" /> : <video src={m.url} preload="metadata" muted />}
                   {m.kind === "video" && <FiPlay className="onvm-chatinfo__play" />}
                 </button>
