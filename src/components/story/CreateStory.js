@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { FiX, FiRefreshCw, FiImage, FiChevronLeft, FiArrowRight, FiCheck, FiUsers, FiStar, FiCircle, FiMusic, FiSmile, FiMaximize, FiMinimize } from "react-icons/fi";
 import StoryCanvas, { fitModeOf } from "./StoryCanvas";
 import { BACKGROUNDS, FONTS, COLORS, fontStyle } from "./storyStyles";
+import { fastImage, videoPoster } from "../../utils/fastMedia";
 import MusicSheet from "../moment/MusicSheet";
 import { playMusic, stopMusic } from "../moment/music";
 import { getUploadSignature, uploadToCloudinary } from "../../utils/cloudinaryUpload";
@@ -529,6 +530,8 @@ export default function CreateStory() {
   const [audience, setAudience] = useState("followers");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [choices, setChoices] = useState([]); // publication à plusieurs photos
+  const leaveRef = useRef(false); // venu d'une publication : retour = on y retourne
 
   useEffect(() => () => stopMusic(), []);
 
@@ -538,7 +541,13 @@ export default function CreateStory() {
       const prefill = JSON.parse(sessionStorage.getItem("onvm_story_prefill") || "null");
       if (prefill) {
         sessionStorage.removeItem("onvm_story_prefill");
-        setStory({ type: "text", text: prefill.text || "", background: prefill.background || "violet", font: prefill.font || "classique", overlays: prefill.overlays || [] });
+        const first = prefill.media?.[0];
+        if (prefill.back) leaveRef.current = true;
+        if (first) {
+          // publication partagée : sa photo ou sa vidéo est déjà en ligne
+          setChoices(prefill.media);
+          setStory({ type: first.kind === "video" ? "video" : "image", mediaUrl: first.url, remote: true, overlays: prefill.overlays || [] });
+        } else setStory({ type: "text", text: prefill.text || "", background: prefill.background || "violet", font: prefill.font || "classique", overlays: prefill.overlays || [] });
         if (prefill.music) {
           const m = { ...prefill.music, start: prefill.music.start || 0, duration: 15 };
           setMusic(m);
@@ -572,7 +581,14 @@ export default function CreateStory() {
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [retouch, setRetouch] = useState(false);
-  useBackClose(() => { if (!busy) { stopMusic(); setMusic(null); setStory(null); } }, Boolean(story));
+  const leave = () => {
+    if (busy) return;
+    stopMusic();
+    if (leaveRef.current) { navigate(-1); return; }
+    setMusic(null);
+    setStory(null);
+  };
+  useBackClose(leave, Boolean(story));
   useBackClose(() => setEditingText(null), Boolean(editingText));
   const publish = async (choice, circleId, scheduleAt) => {
     const when = scheduleAt instanceof Date ? scheduleAt : null;
@@ -585,7 +601,8 @@ export default function CreateStory() {
     setProgress(0);
     try {
       let mediaUrl = null;
-      if (story.type !== "text") {
+      if (story.remote) mediaUrl = story.mediaUrl;
+      else if (story.type !== "text") {
         const token = localStorage.getItem("token");
         const signature = await getUploadSignature(API, token, story.type);
         const file = story.type === "image" ? await shrinkImage(story.file) : story.file;
@@ -662,7 +679,7 @@ export default function CreateStory() {
       />
 
       <div className="onvm-editor__top">
-        <button type="button" onClick={() => { stopMusic(); setMusic(null); setStory(null); }} aria-label="Retour à la caméra">
+        <button type="button" onClick={leave} aria-label="Retour">
           <FiChevronLeft />
         </button>
         {isText && (
@@ -675,6 +692,22 @@ export default function CreateStory() {
           </div>
         )}
       </div>
+
+      {choices.length > 1 && (
+        <div className="onvm-editor__pick" role="group" aria-label="Choisir la photo ou la vidéo">
+          {choices.map((m, i) => (
+            <button
+              key={m.url}
+              type="button"
+              className={story.mediaUrl === m.url ? "is-on" : ""}
+              aria-label={`Média ${i + 1}`}
+              onClick={() => setStory((s) => ({ ...s, type: m.kind === "video" ? "video" : "image", mediaUrl: m.url, mediaFit: undefined }))}
+            >
+              <img src={m.kind === "video" ? videoPoster(m.thumb || m.url, 160) : fastImage(m.thumb || m.url, 160)} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="onvm-editor__rail">
         <button type="button" onClick={() => setEditingText({})} aria-label="Ajouter du texte">Aa</button>

@@ -1,4 +1,7 @@
 import { useBackClose } from "../utils/backButton";
+import { useNavigate } from "react-router-dom";
+import { hasSpoiler } from "../utils/spoiler";
+import { personName } from "../utils/mentions";
 import StatusShare from "./StatusShare";
 import { plus, saveBranded } from "../utils/profilePlus";
 import { downloadPublicationMedia } from "../utils/premium";
@@ -100,6 +103,7 @@ export default function ShareSheet({
   onClose,
 }) {
   useBackClose(() => onClose?.());
+  const navigate = useNavigate();
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -117,6 +121,19 @@ export default function ShareSheet({
     plus(`/share-info/${id}`).then((d) => !stopped && setInfo(d)).catch(() => undefined);
     return () => { stopped = true; };
   }, [type, id]);
+
+  // Story ONVM : on ouvre l'éditeur avec la publication déjà posée dedans
+  const storyText = info?.story?.text && !hasSpoiler(info.story.text) ? info.story.text : "";
+  const canStory = Boolean(info?.story && (info.story.media.length || storyText));
+  const toStory = () => {
+    const { media, mine } = info.story;
+    const credit = mine ? [] : [{ id: `ov${Date.now()}`, kind: "sticker", style: "violet", text: `@${personName(info.username)}`, x: 50, y: 88, rotate: 0 }];
+    try {
+      sessionStorage.setItem("onvm_story_prefill", JSON.stringify({ media, text: media.length ? "" : storyText, overlays: credit, back: true }));
+    } catch { return; }
+    onClose?.();
+    navigate("/create-story");
+  };
 
   const saveToGallery = () => {
     const first = info.media[0];
@@ -287,6 +304,16 @@ export default function ShareSheet({
           </div>
         )}
 
+        {canStory && (
+          <button type="button" className="onvm-share__status is-story" onClick={toStory}>
+            <i><FiPlus /></i>
+            <span>
+              <b>Ma story ONVM</b>
+              <small>Ajoute du texte ou de la musique. Visible 24 h.</small>
+            </span>
+            <FiChevronRight />
+          </button>
+        )}
         {info?.media?.length > 0 && info.status && (
           <button type="button" className="onvm-share__status" onClick={() => setStatus(true)}>
             <i><FiPlus /></i>

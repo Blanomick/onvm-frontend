@@ -1769,3 +1769,16 @@ textarea.onvm-story-stage__maintext::placeholder {
   transition: transform 0.15s;
 }
 .onvm-editor__schedule:active { transform: scale(0.9); }
+
+/* Publication à plusieurs photos : on choisit laquelle va en story */
+.onvm-editor__pick { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 70px; right: 14px; z-index: 5; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+.onvm-editor__pick::-webkit-scrollbar { display: none; }
+.onvm-editor__pick button { flex: none; width: 40px; height: 40px; padding: 0; overflow: hidden; border: 2px solid rgba(255, 255, 255, .45); border-radius: 12px; background: #222; }
+.onvm-editor__pick button.is-on { border-color: #fff; box-shadow: 0 0 0 2px #7c5cff; }
+.onvm-editor__pick img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Petits écrans : les quatre boutons tiennent, la flèche n'est plus coupée */
+.onvm-editor__bar { gap: 7px; }
+.onvm-editor__bar .onvm-editor__aud { flex: 1 1 auto; min-width: 0; gap: 7px; padding-right: 10px; font-size: 13px; white-space: nowrap; }
+.onvm-editor__bar .onvm-editor__schedule, .onvm-editor__bar .onvm-editor__send { flex: none; width: 44px; height: 44px; min-width: 0; padding: 0; }
+.onvm-editor__bar .onvm-editor__aud i { flex: none; width: 26px; height: 26px; font-size: 13px; }
+.onvm-editor__bar .onvm-editor__aud { padding-left: 8px; gap: 6px; }

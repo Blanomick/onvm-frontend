@@ -308,3 +308,17 @@
 .onvm-share__status small, .onvm-share__save small { display: block; margin-top: 2px; color: #4d6b59; font-size: 13px; line-height: 1.35; }
 .onvm-share__save small { color: #6b6b75; }
 .onvm-share__status > svg { flex: none; color: #168a45; font-size: 20px; }
+
+/* Story ONVM */
+.onvm-share__status.is-story { background: #f0ebff; }
+.onvm-share__status.is-story i { background: linear-gradient(145deg, #8b6dff, #5b3fe0); box-shadow: 0 0 0 3px #f0ebff, 0 0 0 5px #7c5cff; }
+.onvm-share__status.is-story small { color: #5f5680; }
+.onvm-share__status.is-story > svg { color: #5b3fe0; }
+/* Champs : pas de carte dans la carte */
+.onvm-share .onvm-share__link { align-items: center; }
+.onvm-share .onvm-share__link input,
+.onvm-share .onvm-share__search input { width: auto; min-width: 0; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.onvm-share .onvm-share__search { padding: 2px 12px; }
+.onvm-share .onvm-share__link button { font-size: 14px; }
+.onvm-share .onvm-share__grid { grid-template-columns: repeat(4, 1fr); }
+.onvm-share .onvm-share__grid button { font-size: 12.5px; }

@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiArrowLeft, FiPlay } from "react-icons/fi";
 import { useBackClose } from "../utils/backButton";
-import { prepareBranded, saveBranded } from "../utils/profilePlus";
+import { prepareBranded } from "../utils/profilePlus";
 import { fastImage, videoPoster } from "../utils/fastMedia";
 import DustSign from "./DustSign";
 import "./StatusShare.css";
 
+const apiUrl = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 const MAX = 87; // + 3 secondes de fin = 90 s, le maximum d'un statut
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -41,9 +42,11 @@ export default function StatusShare({ publicationId, info, onClose }) {
   const item = info.media[index];
   const isVideo = item.kind === "video";
   const long = isVideo && duration > MAX + 0.5;
+  // Ancienne appli Android : le navigateur du téléphone donne le fichier à WhatsApp
   const oldApp = inApp() && !canSendFile();
+  const [link, setLink] = useState("");
 
-  const choose = (i) => { run.current += 1; setIndex(i); setDuration(0); setStart(0); setFile(null); setError(""); setStep("idle"); };
+  const choose = (i) => { run.current += 1; setIndex(i); setDuration(0); setStart(0); setFile(null); setLink(""); setError(""); setStep("idle"); };
 
   // Retour de WhatsApp (ou erreur) signalé par l'appli Android
   useEffect(() => {
@@ -57,6 +60,7 @@ export default function StatusShare({ publicationId, info, onClose }) {
 
   const send = async () => {
     if (step === "work") return;
+    if (link) { window.location.href = link; return; }
     if (file) {
       try {
         await navigator.share({ files: [file] });
@@ -79,6 +83,13 @@ export default function StatusShare({ publicationId, info, onClose }) {
       const mime = video ? "video/mp4" : "image/jpeg";
       if (canSendFile()) {
         window.OnvmNative.shareToStatus(out.url, name, mime); // la suite arrive par « onvm:status »
+        return;
+      }
+      if (oldApp) {
+        const page = `${apiUrl}/api/share/statut?f=${encodeURIComponent(out.url)}`;
+        setLink(page);
+        setStep("ready");
+        window.location.href = page; // s'ouvre dans le navigateur, ONVM reste ouvert derrière
         return;
       }
       const blob = await fetch(out.url).then((r) => { if (!r.ok) throw new Error("Téléchargement impossible, réessaie."); return r.blob(); });
@@ -150,6 +161,7 @@ export default function StatusShare({ publicationId, info, onClose }) {
                 run.current += 1;
                 setStart(v);
                 setFile(null);
+                setLink("");
                 setStep("idle");
                 if (videoRef.current) videoRef.current.currentTime = v;
               }}
@@ -159,21 +171,10 @@ export default function StatusShare({ publicationId, info, onClose }) {
           </label>
         )}
         {error && <p className="ss-error" role="alert">{error}</p>}
-        {oldApp ? (
-          <>
-            <p>Ta version d’ONVM ne sait pas encore envoyer la vidéo à WhatsApp. Mets l’appli à jour sur le Play Store, ou enregistre-la et ajoute-la toi-même à ton statut.</p>
-            {info.gallery && (
-              <button type="button" className="ss-go" onClick={() => { onClose?.(); saveBranded(publicationId, index); }}>Enregistrer avec le logo</button>
-            )}
-          </>
-        ) : (
-          <>
             <button type="button" className="ss-go" onClick={send} disabled={step === "work"}>
-              {step === "work" ? <><i /> {isVideo ? "On prépare ta vidéo…" : "On prépare ta photo…"}</> : step === "ready" ? "C’est prêt : envoyer" : "Ouvrir WhatsApp"}
+              {step === "work" ? <><i /> {isVideo ? "On prépare ta vidéo…" : "On prépare ta photo…"}</> : step === "ready" ? link ? "Rouvrir l’envoi" : "C’est prêt : envoyer" : "Ouvrir WhatsApp"}
             </button>
-            <p>{step === "work" ? isVideo ? "On dessine la poussière sur ta vidéo : 15 à 30 secondes la première fois." : "Quelques secondes la première fois." : "Dans WhatsApp, choisis « Mon statut » puis envoie."}</p>
-          </>
-        )}
+            <p>{step === "work" ? isVideo ? "On dessine la poussière sur ta vidéo : 15 à 30 secondes la première fois." : "Quelques secondes la première fois." : oldApp ? "Ton navigateur s’ouvre : touche « Envoyer à WhatsApp », puis « Mon statut »." : "Dans WhatsApp, choisis « Mon statut » puis envoie."}</p>
       </footer>
     </div>,
     document.body
