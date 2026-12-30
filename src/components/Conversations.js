@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { FiEdit3, FiSearch, FiPlus, FiX, FiPhone, FiVideo, FiPhoneMissed } from "react-icons/fi";
@@ -143,12 +143,25 @@ function LastLine({ conversation }) {
   );
 }
 
+// Où on en était : onglet, liste et défilement, gardés quand on ouvre une discussion
+const kept = { userId: null, list: null, scroll: {} };
+const tabKey = (circles) => `onvm_inbox_tab_${circles ? "cercles" : "messages"}`;
+function lastTab(circles) {
+  const list = circles ? circleTabs : tabs;
+  try {
+    const saved = sessionStorage.getItem(tabKey(circles));
+    if (list.some((t) => t.id === saved)) return saved;
+  } catch { /* stockage indisponible */ }
+  return list[0].id;
+}
+
 const Conversations = ({ currentUser, mode }) => {
   const circles = mode === "circles";
   const navigate = useNavigate();
   const userId = currentUser?.id;
 
-  const [conversations, setConversations] = useState([]);
+  const known = kept.userId === userId ? kept.list : null;
+  const [conversations, setConversations] = useState(known || []);
   // 📱 Rappel : ajoute ton numéro pour que tes proches te trouvent
   const [needPhone, setNeedPhone] = useState(false);
   useEffect(() => {
@@ -160,14 +173,17 @@ const Conversations = ({ currentUser, mode }) => {
       .then((d) => d && !d.phone && setNeedPhone(true))
       .catch(() => {});
   }, []);
-  const [activeTab, setActiveTab] = useState(circles ? "groupes" : "principal");
+  const [activeTab, setTab] = useState(() => lastTab(circles));
+  const setActiveTab = (id) => {
+    setTab(id);
+    try { sessionStorage.setItem(tabKey(circles), id); } catch { /* stockage indisponible */ }
+  };
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!known);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    setConversations([]);
     setError("");
 
     if (!userId) {
@@ -179,7 +195,14 @@ const Conversations = ({ currentUser, mode }) => {
     let fetching = false;
     const controller = new AbortController();
 
-    setLoading(true);
+    // la dernière liste connue s'affiche tout de suite, puis se met à jour
+    if (kept.userId !== userId) {
+      kept.userId = userId;
+      kept.list = null;
+      kept.scroll = {};
+      setConversations([]);
+    }
+    setLoading(!kept.list);
 
     const fetchConversations = async () => {
       if (fetching || document.hidden) return;
@@ -199,6 +222,7 @@ const Conversations = ({ currentUser, mode }) => {
         }
 
         if (active) {
+          kept.list = data;
           setConversations(data);
           setError("");
         }
@@ -228,6 +252,21 @@ const Conversations = ({ currentUser, mode }) => {
       document.removeEventListener("visibilitychange", fetchConversations);
     };
   }, [userId, retry]);
+
+  // Revenir exactement à la même hauteur dans la liste
+  const place = `${circles ? "c" : "m"}-${activeTab}`;
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    if (placed.current || loading) return;
+    placed.current = true;
+    const top = kept.scroll[place];
+    if (top) window.scrollTo(0, top);
+  }, [loading, place]);
+  useEffect(() => {
+    const onScroll = () => { if (placed.current) kept.scroll[place] = window.scrollY; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [place]);
 
   const search = query.trim().toLocaleLowerCase("fr");
 
