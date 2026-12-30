@@ -5,11 +5,11 @@ import {
   FiClock,
   FiCompass,
   FiEdit3,
+  FiMessageCircle,
   FiPlayCircle,
   FiPlus,
   FiRadio,
   FiUser,
-  FiUsers,
   FiZap,
 } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -75,7 +75,7 @@ try {
       }
     };
 
-    // Messages non lus : pastille sur « Cercles »
+    // Messages non lus : pastille sur « Messages »
     const refreshMessages = async () => {
       if (document.hidden) return;
       try {
@@ -131,6 +131,7 @@ try {
   const circlesActive =
     pathname === "/cercles" ||
     pathname === "/conversations" ||
+    pathname === "/demandes" ||
     pathname.startsWith("/chat/") ||
     pathname.startsWith("/groups");
   const profileActive =
@@ -258,9 +259,9 @@ try {
           {tab(
             "circles",
             circlesActive,
-            "Cercles",
-            () => navigate("/cercles"),
-            <FiUsers aria-hidden="true" />,
+            "Messages",
+            () => navigate("/conversations"),
+            <FiMessageCircle aria-hidden="true" />,
             messageCount > 0 ? (
               <span className="onvm-nav-count" aria-label={`${messageCount} nouveaux messages`}>
                 {messageCount > 99 ? "99+" : messageCount}

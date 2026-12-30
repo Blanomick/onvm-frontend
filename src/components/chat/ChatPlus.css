@@ -1736,3 +1736,44 @@ html.onvm-chat-lock .mobile-chat-messages { overflow-anchor: none; overscroll-be
 
 .onvm-msg-video button.onvm-msg-video__badge { width: 36px; height: 36px; padding: 0; border: 0; color: #fff; font-size: 16px; cursor: pointer; }
 .onvm-chat-v3 .mobile-message-row.has-rx { margin-bottom: 18px; }
+
+/* Ouverture, envoi et arrivée des messages */
+.onvm-name-wait { display: inline-block !important; width: 120px; height: 13px; border-radius: 99px; background: #eceaf3; }
+.onvm-chat-skel { display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; flex: 1; min-height: 100%; box-sizing: border-box; }
+.onvm-chat-skel i { display: block; height: 42px; border-radius: 20px; background: linear-gradient(100deg, #eceaf3 35%, #f8f7fc 50%, #eceaf3 65%) 0 0 / 300% 100%; animation: onvmChatShine 1.3s linear infinite; }
+.onvm-chat-skel i.is-me { align-self: flex-end; }
+.onvm-chat-skel small { align-self: center; margin-bottom: 8px; color: #6b6b76; font-size: 13px; }
+@keyframes onvmChatShine { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+.onvm-chat-v3 .mobile-message-row.is-flying .mobile-message-bubble { transform-origin: 100% 100%; animation: onvmBubbleFly .42s cubic-bezier(.2, 1.15, .35, 1); }
+@keyframes onvmBubbleFly { from { opacity: .4; transform: translate(-22%, 64px) scale(.86); } }
+.onvm-chat-v3 .mobile-message-row.is-landing .mobile-message-bubble { transform-origin: 0 100%; animation: onvmBubbleLand .36s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes onvmBubbleLand { from { opacity: 0; transform: translateY(10px) scale(.6); } }
+.onvm-typing-bubble { padding: 13px 16px !important; }
+.onvm-message-receipt.is-leaving i { display: inline-block; width: 9px; height: 9px; margin-left: 4px; border: 1.6px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: .7; animation: onvmSpin .8s linear infinite; }
+@keyframes onvmSpin { to { transform: rotate(360deg); } }
+.onvm-chat-v3 .is-failed .mobile-message-bubble { background: #d3224a; box-shadow: none; cursor: pointer; }
+.is-failed .onvm-msg-time { opacity: .95; }
+.is-read .onvm-ticks path { stroke-dasharray: 26; animation: onvmTick .35s ease-out backwards; }
+.is-read .onvm-ticks path + path { animation-delay: .12s; }
+@keyframes onvmTick { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+
+/* Demande de message ouverte */
+.onvm-ask-intro { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; width: 100%; padding: 22px 20px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.onvm-ask-intro .ibx-av { width: 86px; height: 86px; margin-bottom: 7px; }
+.onvm-ask-intro b { font: 700 21px "Space Grotesk", Inter, sans-serif; }
+.onvm-ask-intro small { color: #6b6b75; font-size: 14px; line-height: 1.45; }
+.onvm-ask-panel { flex-shrink: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 30px rgba(42, 21, 85, .08); animation: onvmRulesUp .5s cubic-bezier(.2, 1, .3, 1); }
+.onvm-ask-panel > b { font-size: 16px; }
+.onvm-ask-panel p { margin: 5px 0 14px; color: #6b6b75; font-size: 14px; line-height: 1.4; }
+.onvm-ask-panel button { flex: 1; min-height: 46px; padding: 0 16px; border: 0; border-radius: 15px; background: #f1f0f6; color: #0a0a0b; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.onvm-ask-panel .is-main { width: 100%; min-height: 50px; background: #7c5cff; color: #fff; font-size: 15.5px; }
+.onvm-ask-panel .is-block { background: #ffecef; color: #c41c42; }
+.onvm-ask-panel button:disabled { opacity: .55; }
+.onvm-ask-panel div { display: flex; gap: 8px; margin-top: 8px; }
+.onvm-ask-panel.is-blocked { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #55555e; font-size: 14.5px; }
+.onvm-ask-panel.is-blocked button { flex: 0 0 auto; }
+@media (prefers-reduced-motion: reduce) { .onvm-chat-v3 .mobile-message-bubble, .onvm-ask-panel { animation: none !important; } }
+/* Aller en bas doit être immédiat, sinon la discussion s'ouvre au milieu */
+.onvm-chat-v3 .mobile-chat-messages { scroll-behavior: auto; }
+/* Champ vide : une seule ligne, pas deux */
+.onvm-chat-v3 .onvm-composer .mobile-chat-text-input { box-sizing: border-box; }

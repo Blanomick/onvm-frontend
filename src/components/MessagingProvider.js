@@ -9,7 +9,7 @@ import React, {
 import { io } from "socket.io-client";
 import { personName } from "../utils/mentions";
 
-const MessagingContext = createContext(null);
+export const MessagingContext = createContext(null);
 
 const SERVER_URL = (
   process.env.REACT_APP_WEBSOCKET_URL ||

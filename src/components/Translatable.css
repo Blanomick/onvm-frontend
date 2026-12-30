@@ -12,7 +12,8 @@
 }
 
 .onvm-translate-btn.is-compact {
-  margin: 2px 0 0;
+  display: block;
+  margin: 5px 0 1px;
   font-size: 12px;
 }
 

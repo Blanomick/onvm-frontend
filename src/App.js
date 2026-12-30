@@ -22,7 +22,7 @@ import Download from './components/Download';
 import LanguageSettings from './components/LanguageSettings';
 import Chat from './components/Chat';
 import NamePrompt from './components/NamePrompt';
-import Conversations from './components/Conversations';
+import Conversations, { MessageRequests } from './components/Conversations';
 import CreateStory from './components/story/CreateStory';
 import CreatePublication from './components/CreatePublication';
 import Videos from './components/Videos';
@@ -212,8 +212,9 @@ element={currentUser ? <Chat currentUser={currentUser} /> : <Navigate to="/auth"
 />
 <Route
   path="/cercles"
-  element={user ? <Conversations currentUser={user} mode="circles" /> : <Navigate to="/auth" />}
+  element={user ? <Conversations currentUser={user} /> : <Navigate to="/auth" />}
 />
+<Route path="/demandes" element={user ? <MessageRequests /> : <Navigate to="/auth" />} />
 <Route path="/moment" element={user ? <Moment /> : <Navigate to="/auth" />} />
 <Route path="/autour" element={user ? <Around user={user} /> : <Navigate to="/auth" />} />
 <Route path="/bienvenue" element={user ? <Welcome user={user} /> : <Navigate to="/auth" />} />

@@ -27,6 +27,8 @@ import {
 import ProfileAvatar from "./ProfileAvatar";
 import { usePresence, lastSeenLabel } from "../utils/presence";
 import { useNavigate, useParams } from 'react-router-dom';
+import { InboxAvatar, Dots, answerRequest, fetchRequests, mutualLabel } from './Conversations';
+import { kept, chatKeyOf, knownPeer, keepMessages, keptMessages, draftOf, saveDraft, setFlight, takeFlight, fly, calmMotion } from '../utils/inbox';
 
 import VoiceMessageBubble from './VoiceMessageBubble';
 import MessageContent from './MessageContent';
@@ -118,7 +120,23 @@ function timeLabel(value) {
     : date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 }
 
-const Chat = ({ currentUser }) => {
+// Les messages du serveur remplacent la liste, sans perdre ceux qui partent encore
+function mergeServer(previous, items) {
+  const before = new Map(previous.map((m) => [String(m.id), m]));
+  const waiting = previous.filter((m) => m._temp);
+  const next = items.map((m) => {
+    const old = before.get(String(m.id));
+    if (old) return old._k || old._in ? { ...m, _k: old._k, _in: old._in } : m;
+    // un message en route vient d'arriver au serveur
+    const i = waiting.findIndex((w) => !w._failed && Number(w.sender_id) === Number(m.sender_id) && w.content === m.content);
+    if (i < 0) return m;
+    const [w] = waiting.splice(i, 1);
+    return { ...m, _k: w._k };
+  });
+  return [...next, ...waiting];
+}
+
+const ChatScreen = ({ currentUser }) => {
   const navigate = useNavigate();
   const calls = useCalls();
 const messagesEndRef = useRef(null);
@@ -137,8 +155,12 @@ const sendLockRef = useRef(false);
 const activeChatRef = useRef(activeChatId);
 activeChatRef.current = activeChatId;
 
-  const [messages, setMessages] = useState([]);
-  const [content, setContent] = useState('');
+  const chatKey = isGroup ? `g${currentGroupId}` : `c${conversationId}`;
+  const [messages, setMessages] = useState(() => (currentUser?.id && keptMessages(currentUser.id, chatKey)) || []);
+  const [loaded, setLoaded] = useState(() => messages.length > 0);
+  const [slow, setSlow] = useState(false);
+  const [content, setContent] = useState(() => (currentUser?.id ? draftOf(currentUser.id, chatKey) : ''));
+  const [request, setRequest] = useState(() => (kept.list?.some((c) => c.is_request && chatKeyOf(c) === chatKey) ? { state: "pending" } : null));
   const [typingUsers, setTypingUsers] = useState({});
   const typingSentRef = useRef(0);
   const typingStopRef = useRef(null);
@@ -174,7 +196,7 @@ activeChatRef.current = activeChatId;
   const cameraRef = useRef(null);
   const docRef = useRef(null);
   const audioRef = useRef(null);
-  const [chatUser, setChatUser] = useState(null);
+  const [chatUser, setChatUser] = useState(() => knownPeer(chatKey));
   const [groupMembers, setGroupMembers] = useState([]);
  
  const [sending, setSending] = useState(false);
@@ -200,6 +222,27 @@ const messageStatus = useMessageStatus({
   messages,
   viewportRef: messagesViewportRef,
 });
+
+  /* ---------- Entrée et sortie : la photo vole, la page glisse ---------- */
+  const pageRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = pageRef.current;
+    if (!el) return undefined;
+    const spot = () => el.querySelector(".chat-avatar-stack .onvm-profile-avatar");
+    const f = takeFlight("open", chatKey);
+    if (f) {
+      // les vraies positions, avant de faire glisser la page
+      const root = document.documentElement;
+      root.classList.add("onvm-chat-lock");
+      fly(f, spot());
+      if (!calmMotion()) el.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,.9,.24,1)" });
+    }
+    if (kept.list) kept.list = kept.list.map((c) => (chatKeyOf(c) === chatKey ? { ...c, unread_count: 0, is_unread: false } : c));
+    return () => setFlight("back", chatKey, spot());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (currentUser?.id && messages.length) keepMessages(currentUser.id, chatKey, messages); }, [messages, currentUser?.id, chatKey]);
+  useEffect(() => { if (currentUser?.id && !editing && !pending.length) saveDraft(currentUser.id, chatKey, content); }, [content, editing, pending.length, currentUser?.id, chatKey]);
 
   useEffect(() => {
     document.body.classList.add('hide-logo-bar');
@@ -239,8 +282,20 @@ const messageStatus = useMessageStatus({
       const exists = previous.some(
         (item) => String(item.id) === String(msg.id)
       );
-
-      return exists ? previous : [...previous, msg];
+      if (exists) return previous;
+      if (Number(msg.sender_id) === Number(currentUser.id)) {
+        // l'écho de mon propre message : il prend la place de la bulle en route
+        const i = previous.findIndex((m) => m._temp && !m._failed && m.content === msg.content);
+        if (i >= 0) return previous.map((m, n) => (n === i ? { ...msg, _k: m._k } : m));
+        return [...previous, msg];
+      }
+      return [...previous, { ...msg, _in: true }];
+    });
+    setTypingUsers((current) => {
+      if (!current[String(msg.sender_id)]) return current;
+      const next = { ...current };
+      delete next[String(msg.sender_id)];
+      return next;
     });
   };
 
@@ -363,14 +418,16 @@ useEffect(() => {
 
       if (!active) return;
 
-      setMessages(
-        items.map((message) =>
-          normalizeMessage({
-            ...message,
-            sender_id: message.sender_id ?? message.user_id,
-          })
-        )
+      const fresh = items.map((message) =>
+        normalizeMessage({
+          ...message,
+          sender_id: message.sender_id ?? message.user_id,
+        })
       );
+      setMessages((previous) => mergeServer(previous, fresh));
+      setLoaded(true);
+      setSlow(false);
+      if (!isGroup) setRequest(data.request || null);
 
       if (data.user) {
         setChatUser(data.user);
@@ -386,6 +443,7 @@ useEffect(() => {
     } catch (error) {
       if (active && error.name !== "AbortError") {
         console.error("[MESSAGES] Actualisation :", error);
+        setSlow(true);
       }
 
       // Conserver les messages déjà affichés en cas de problème réseau.
@@ -510,6 +568,7 @@ useEffect(() => {
   // En ouvrant une discussion, on arrive directement sur les derniers messages,
   // et on y reste pendant que les photos, vocaux et sondages se chargent.
   const stickBottomRef = useRef(true);
+  const touchedAt = useRef(0); // seul un geste du doigt permet de quitter le bas
   const toBottomNow = useCallback(() => {
     const el = messagesViewportRef.current;
     if (el && stickBottomRef.current) el.scrollTop = el.scrollHeight;
@@ -561,7 +620,7 @@ useEffect(() => {
   }, [activeChatId, toBottomNow]);
 
   // Envoie un message (texte, pièce jointe, sondage, position) au serveur
-  const postMessage = async (fields) => {
+  const postMessage = async (fields, temp = null) => {
     const formData = new FormData();
     if (isGroup) formData.append("group_id", currentGroupId);
     else formData.append("conversation_id", conversationId);
@@ -586,12 +645,16 @@ useEffect(() => {
     if (data?.id == null) throw new Error("Le serveur n’a pas confirmé le message.");
 
     const savedMessage = normalizeMessage({ ...data, sender_id: data.sender_id ?? data.user_id });
-    setMessages((previous) =>
-      previous.some((message) => String(message.id) === String(savedMessage.id))
-        ? previous
-        : [...previous, savedMessage]
-    );
-    scrollToBottom();
+    setMessages((previous) => {
+      const there = previous.some((message) => String(message.id) === String(savedMessage.id));
+      if (temp) {
+        return there
+          ? previous.filter((message) => message.id !== temp.id)
+          : previous.map((message) => (message.id === temp.id ? { ...savedMessage, _k: temp._k } : message));
+      }
+      return there ? previous : [...previous, savedMessage];
+    });
+    if (!temp) scrollToBottom();
     return savedMessage;
   };
 
@@ -601,7 +664,6 @@ useEffect(() => {
   const [scheduleNote, setScheduleNote] = useState("");
   const holdTimerRef = useRef(null);
   const heldRef = useRef(false);
-  const chatKey = isGroup ? `g${currentGroupId}` : `c${conversationId}`;
   useEffect(() => {
     let alive = true;
     const refresh = () => listScheduled({ target: chatKey }).then((list) => {
@@ -632,6 +694,47 @@ useEffect(() => {
     });
   };
 
+  /* ---------- Envoi immédiat : la bulle part tout de suite, le serveur suit ---------- */
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
+  const sendQueue = useRef(Promise.resolve());
+  const deliverBubble = (temp) => {
+    sendQueue.current = sendQueue.current.then(async () => {
+      try {
+        await postMessage({ content: temp.content, reply_to_id: temp.reply_to?.id || undefined }, temp);
+      } catch (error) {
+        if (!aliveRef.current) {
+          if (!draftOf(currentUser.id, chatKey)) saveDraft(currentUser.id, chatKey, decodeSpoilers(temp.content));
+          return;
+        }
+        setMessages((list) => list.map((m) => (m.id === temp.id ? { ...m, _failed: true } : m)));
+        showToast(error.message === "Failed to fetch" ? "Pas de connexion. Touche le message pour réessayer." : error.message || "Envoi impossible.", "error");
+      }
+    });
+  };
+  const sendBubble = () => {
+    const text = encodeSpoilers(encodeMentions(content, composeMentions)).trim();
+    if (!text) return;
+    const id = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const temp = {
+      id, _k: id, _temp: true, type: "text", content: text, sender_id: currentUser.id, created_at: new Date().toISOString(), reactions: [],
+      reply_to: replyTo?.id ? { id: replyTo.id, sender_id: replyTo.sender_id, username: authorName(replyTo), text: plainText(replyTo).slice(0, 140) } : null,
+    };
+    stickBottomRef.current = true;
+    setMessages((list) => [...list, temp]);
+    setContent("");
+    setComposeMentions([]);
+    setReplyTo(null);
+    setSendError("");
+    try { navigator.vibrate?.(6); } catch { /* pas de vibreur */ }
+    deliverBubble(temp);
+  };
+  const retryBubble = (msg) => {
+    const again = { ...msg, _failed: false };
+    setMessages((list) => list.map((m) => (m.id === msg.id ? again : m)));
+    deliverBubble(again);
+  };
+
   const handleSend = async (scheduleAt) => {
     const when = scheduleAt instanceof Date ? scheduleAt : null;
     const deliver = when ? scheduleMessage(when) : postMessage;
@@ -639,6 +742,7 @@ useEffect(() => {
       saveEdit();
       return;
     }
+    if (!when && !pending.length && currentUser?.id) { sendBubble(); return; }
     if (sendLockRef.current || !currentUser?.id || (!content.trim() && !pending.length)) return;
 
     sendLockRef.current = true;
@@ -1111,6 +1215,7 @@ useEffect(() => {
       showToast("Ce message n’est plus chargé.");
       return;
     }
+    stickBottomRef.current = false;
     element.scrollIntoView({ block: "center", behavior: "smooth" });
     setHighlightId(messageId);
     setTimeout(() => setHighlightId((value) => (value === messageId ? null : value)), 1500);
@@ -1317,7 +1422,7 @@ useEffect(() => {
   // ⚡ La liste des messages n'est redessinée que si les messages changent,
   // pas à chaque lettre tapée (c'est ce qui rendait l'écriture lente).
   const live = useRef({});
-  live.current = { gestures, scrollToMessage, vote, calls };
+  live.current = { gestures, scrollToMessage, vote, calls, retryBubble };
   const stableGestures = useCallback((msg) => ({
     onPointerDown: (e) => live.current.gestures(msg).onPointerDown(e),
     onPointerMove: (e) => live.current.gestures(msg).onPointerMove(e),
@@ -1416,7 +1521,7 @@ useEffect(() => {
             msg.content?.includes('<audio');
 
           return (
-           <React.Fragment key={`${msg.id}-${index}`}>
+           <React.Fragment key={msg._k || msg.id}>
            {showDay && (
              <div className="onvm-day-sep">
                <span>{day}</span>
@@ -1431,10 +1536,10 @@ useEffect(() => {
     ["sticker", "gif"].includes(msg.metadata?.kind) && !msg.deleted ? "is-sticker" : ""
   } ${!msg.media && !msg.deleted && msg.type === "text" && bigEmoji(msg.content) ? "is-bigemoji" : ""} ${
     groupReactions(reacted).length > 0 ? "has-rx" : ""
-  }`}
+  } ${msg._k ? "is-flying" : msg._in ? "is-landing" : ""} ${msg._failed ? "is-failed" : ""}`}
   data-receipt-id={msg.id}
   data-receipt-incoming={!isOwn ? "true" : "false"}
-  {...(album ? albumGestures(album) : stableGestures(msg))}
+  {...(msg._temp ? { onClick: () => msg._failed && live.current.retryBubble(msg) } : album ? albumGestures(album) : stableGestures(msg))}
 >
              <div className="mobile-message-bubble">
   {isGroup && !isOwn && !sameAuthorAsPrevious && (
@@ -1514,7 +1619,8 @@ useEffect(() => {
   <span className="story-message-label">Story</span>
 )}
 
-<span className="onvm-msg-time">{timeLabel(tail.created_at)}</span>
+<span className="onvm-msg-time">{msg._failed ? "Non envoyé · toucher pour réessayer" : timeLabel(tail.created_at)}</span>
+{msg._temp && !msg._failed && <span className="onvm-message-receipt is-leaving" aria-label="Envoi en cours"><i /></span>}
 {isOwn &&
   Number.isSafeInteger(Number(tail.id)) &&
   Number(tail.id) > 0 && (
@@ -1569,8 +1675,8 @@ useEffect(() => {
   }
 
   const title = isGroup
-    ? chatUser?.username || `Groupe #${currentGroupId}`
-    : chatUser?.username ? personName(chatUser.username) : `Utilisateur #${conversationId}`;
+    ? chatUser?.username || ""
+    : chatUser?.username ? personName(chatUser.username) : "";
 
   const pinnedMessages = messages.filter((msg) => msg.pinned && !msg.deleted);
   const pinnedShown = pinnedMessages.length
@@ -1590,7 +1696,7 @@ useEffect(() => {
   };
 
   return (
-    <div className="chat-page mobile-chat-page onvm-chat-refined onvm-chat-v3">
+    <div className="chat-page mobile-chat-page onvm-chat-refined onvm-chat-v3" ref={pageRef}>
       <header className="mobile-chat-header">
         <button
           type="button"
@@ -1639,7 +1745,7 @@ useEffect(() => {
   )}
 </div>
          <div className="chat-header-text">
-  <strong>{title}{!isGroup && chatUser?.id && <VerifiedBadge userId={chatUser.id} />}</strong>
+  <strong>{title || <span className="onvm-name-wait" aria-label="Chargement" />}{!isGroup && chatUser?.id && <VerifiedBadge userId={chatUser.id} />}</strong>
 <small
   className={`onvm-presence ${
     Object.keys(typingUsers).length > 0 ||
@@ -1681,13 +1787,9 @@ useEffect(() => {
         ? "En ligne"
         : "Hors ligne"}
 </small>
-  <span>
-    {isGroup
-  ? groupMembers.length > 0
-    ? `${groupMembers.length} membre${groupMembers.length > 1 ? "s" : ""}`
-    : "Discussion de groupe"
-  : "Conversation"}
-  </span>
+  {isGroup && groupMembers.length > 0 && (
+    <span>{`${groupMembers.length} membre${groupMembers.length > 1 ? "s" : ""}`}</span>
+  )}
 
 
 </div>
@@ -1797,15 +1899,28 @@ useEffect(() => {
     const el = event.currentTarget;
     const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
     setShowJump(gap > 400);
-    // on remonte pour lire : on ne force plus le bas ; revenu en bas : on suit à nouveau
-    stickBottomRef.current = gap < 80;
+    // on remonte pour lire : on ne force plus le bas ; revenu en bas : on suit à nouveau.
+    // Une photo qui se charge agrandit la page : ça ne compte pas comme « remonter ».
+    if (gap < 80) stickBottomRef.current = true;
+    else if (Date.now() - touchedAt.current < 1200) stickBottomRef.current = false;
   }}
+  onTouchMove={() => { touchedAt.current = Date.now(); }}
+  onWheel={() => { touchedAt.current = Date.now(); }}
+  onPointerDown={() => { touchedAt.current = Date.now(); }}
 >
-        {messages.length === 0 && isGroup && groupMembers.length <= 1 && (
+        {!loaded && messages.length === 0 && (
+          <div className="onvm-chat-skel" role="status" aria-label="Chargement des messages">
+            {slow && <small>Connexion lente, on réessaie…</small>}
+            <i style={{ width: "58%", height: 58 }} /><i className="is-me" style={{ width: "44%" }} /><i style={{ width: "34%" }} />
+            <i className="is-me" style={{ width: "62%", height: 58 }} /><i style={{ width: "48%" }} />
+          </div>
+        )}
+        {request?.state === "pending" && <RequestIntro user={chatUser} conversationId={conversationId} onProfile={(uid) => navigate(`/profile/${uid}`)} />}
+        {loaded && messages.length === 0 && isGroup && groupMembers.length <= 1 && (
           <CircleInvite compact groupId={currentGroupId} groupName={chatUser?.username} currentUser={currentUser} />
         )}
 
-        {messages.length === 0 && !(isGroup && groupMembers.length <= 1) && (
+        {loaded && messages.length === 0 && !(isGroup && groupMembers.length <= 1) && (
           <div className="chat-empty-state">
             Aucun message pour le moment.
             <span>Commence la discussion.</span>
@@ -1813,6 +1928,9 @@ useEffect(() => {
         )}
 
         {messageList}
+        {Object.keys(typingUsers).length > 0 && (
+          <div className="mobile-message-row received is-landing"><div className="mobile-message-bubble onvm-typing-bubble" aria-label="En train d’écrire"><Dots /></div></div>
+        )}
 
         <div ref={messagesEndRef} />
       </main>
@@ -1987,7 +2105,23 @@ useEffect(() => {
 <input ref={docRef} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 <input ref={audioRef} type="file" accept="audio/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 
-{isGroup && groupMeta && groupMeta.me && !groupMeta.me.canPost && !groupMeta.me.needsRules ? (
+{request ? (
+  <RequestPanel
+    state={request.state}
+    name={chatUser?.username ? personName(chatUser.username) : "Cette personne"}
+    onAnswer={async (action) => {
+      try {
+        await answerRequest(conversationId, action);
+      } catch (error) {
+        showToast(error.message, "error");
+        return;
+      }
+      if (action === "accept") { setRequest(null); burstEmoji("💜"); showToast("Vous pouvez discuter", "success"); }
+      else if (action === "unblock") { setRequest(null); showToast("Personne débloquée", "success"); }
+      else { showToast(action === "block" ? "Personne bloquée" : "Demande refusée", "success"); navigate(-1); }
+    }}
+  />
+) : isGroup && groupMeta && groupMeta.me && !groupMeta.me.canPost && !groupMeta.me.needsRules ? (
   <footer className="onvm-chat-locked">
     {groupMeta.me.mutedUntil ? (
       <>
@@ -2084,6 +2218,7 @@ useEffect(() => {
           <button
             type="button"
             className="chat-send-btn onvm-composer__send"
+            onMouseDown={(e) => e.preventDefault()} // le clavier reste ouvert
             onPointerDown={() => {
               heldRef.current = false;
               clearTimeout(holdTimerRef.current);
@@ -2161,7 +2296,56 @@ useEffect(() => {
   );
 };
 
-export default Chat;
+// Une discussion = un écran neuf (rien ne reste de la précédente)
+export default function Chat(props) {
+  const { id, groupId } = useParams();
+  return <ChatScreen key={groupId ? `g${groupId}` : `c${id}`} {...props} />;
+}
+
+// 🚪 Demande de message : qui est cette personne ?
+function RequestIntro({ user, conversationId, onProfile }) {
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetchRequests(conversationId).then((l) => alive && setInfo(l[0] || null)).catch(() => undefined);
+    return () => { alive = false; };
+  }, [conversationId]);
+  const facts = [info?.commune, info && `${info.posts} publication${info.posts > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
+  const names = info?.mutual_names || [];
+  const more = (info?.mutual || 0) - names.length;
+  return (
+    <button type="button" className="onvm-ask-intro" onClick={() => user?.id && onProfile(user.id)}>
+      <InboxAvatar source={user?.profilePicture} />
+      <b>{user?.username ? personName(user.username) : ""}</b>
+      <small>{facts}</small>
+      {info && <small>{names.length ? `Suivi par ${names.map((n) => personName(n)).join(", ")}${more > 0 ? ` et ${more} autre${more > 1 ? "s" : ""}` : ""}` : mutualLabel(0)}</small>}
+    </button>
+  );
+}
+
+function RequestPanel({ state, name, onAnswer }) {
+  const [busy, setBusy] = useState(false);
+  const go = async (action) => { setBusy(true); await onAnswer(action); setBusy(false); };
+  if (state === "blocked") {
+    return (
+      <footer className="onvm-ask-panel is-blocked">
+        <span>Tu as bloqué {name}.</span>
+        <button type="button" disabled={busy} onClick={() => go("unblock")}>Débloquer</button>
+      </footer>
+    );
+  }
+  return (
+    <footer className="onvm-ask-panel">
+      <b>{name} veut discuter avec toi</b>
+      <p>La personne ne saura pas que tu as lu tant que tu n’as pas accepté.</p>
+      <button type="button" className="is-main" disabled={busy} onClick={() => go("accept")}>Accepter</button>
+      <div>
+        <button type="button" disabled={busy} onClick={() => go("refuse")}>Refuser</button>
+        <button type="button" className="is-block" disabled={busy} onClick={() => go("block")}>Bloquer</button>
+      </div>
+    </footer>
+  );
+}
 
 // ⏳ Petit cercle qui montre le temps de sourdine restant
 function MuteRing({ until }) {
